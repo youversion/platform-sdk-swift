@@ -51,7 +51,7 @@ public struct YouVersionImageSearchResults: Sendable {
 }
 
 /// A video search hit. Resolve `id` with the Videos API for metadata and playback URLs.
-public struct YouVersionSearchVideo: Codable, Equatable, Sendable {
+public struct YouVersionSearchVideo: Sendable {
     public let id: String
 }
 
@@ -140,7 +140,7 @@ private struct SearchResultsResponse: Decodable {
     let references: [VerseSearchResultResponse]
     let topics: [TopicSearchResultResponse]
     let images: [SearchImageResponse]
-    let videos: [YouVersionSearchVideo]
+    let videos: [SearchVideoResponse]
     let userIntent: String?
     let didYouMean: [String]
     let searchInsteadFor: String?
@@ -160,11 +160,15 @@ private struct SearchResultsResponse: Decodable {
         references = try container.decodeIfPresent([VerseSearchResultResponse].self, forKey: .references) ?? []
         topics = try container.decodeIfPresent([TopicSearchResultResponse].self, forKey: .topics) ?? []
         images = try container.decodeIfPresent([SearchImageResponse].self, forKey: .images) ?? []
-        videos = try container.decodeIfPresent([YouVersionSearchVideo].self, forKey: .videos) ?? []
+        videos = try container.decodeIfPresent([SearchVideoResponse].self, forKey: .videos) ?? []
         userIntent = try container.decodeIfPresent(String.self, forKey: .userIntent)
         didYouMean = try container.decodeIfPresent([String].self, forKey: .didYouMean) ?? []
         searchInsteadFor = try container.decodeIfPresent(String.self, forKey: .searchInsteadFor)
     }
+}
+
+private struct SearchVideoResponse: Decodable {
+    let id: String
 }
 
 private struct SearchImageResponse: Decodable {
@@ -302,7 +306,7 @@ public extension YouVersionAPI.Search {
                 YouVersionSearchTopic(id: $0.id, text: $0.text, subtopics: $0.subtopics)
             },
             images: response.images.map { YouVersionSearchImage(id: $0.id, passageID: $0.passageID) },
-            videos: response.videos,
+            videos: response.videos.map { YouVersionSearchVideo(id: $0.id) },
             userIntent: response.userIntent.map { YouVersionSearchUserIntent(rawValue: $0) },
             didYouMean: response.didYouMean,
             searchInsteadFor: response.searchInsteadFor
