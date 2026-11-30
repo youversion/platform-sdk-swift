@@ -1,8 +1,8 @@
 import Foundation
 
-/// A user's note returned by the beta Notes API.
+/// A user's note returned by the Notes API.
 public struct YouVersionNote: Codable, Equatable, Identifiable, Sendable {
-    /// Note visibility. The beta API supports private and public notes.
+    /// Note visibility. The Notes API supports private and public notes.
     public struct Status: RawRepresentable, Codable, Equatable, Sendable {
         public static let `private` = Self(rawValue: "private")
         public static let `public` = Self(rawValue: "public")

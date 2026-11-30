@@ -1,6 +1,6 @@
 import Foundation
 
-/// A beta note creation request. Reuse this value when retrying a create to preserve idempotency.
+/// A note creation request. Reuse this value when retrying a create to preserve idempotency.
 public struct YouVersionNoteCreateRequest: Encodable, Sendable {
     public let requestID: UUID
     public let content: String

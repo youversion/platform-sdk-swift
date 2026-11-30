@@ -25,7 +25,7 @@ struct NotesAPITests {
         HTTPMocking.setHandler(token: token) { request in
             let components = try #require(URLComponents(url: request.url!, resolvingAgainstBaseURL: false))
             #expect(request.httpMethod == "GET")
-            #expect(components.path == "/v1-beta/notes")
+            #expect(components.path == "/v1/notes")
             #expect(components.queryItems == [
                 URLQueryItem(name: "page_size", value: "99"), URLQueryItem(name: "page_token", value: pageToken)
             ])
@@ -267,7 +267,7 @@ struct NotesAPITests {
                 #expect(attachment["bible_id"] as? Int == 3034)
                 #expect(attachment["passage_id"] as? String == "GEN.1.1+GEN.1.3+GEN.1.5")
             }
-            let isList = request.httpMethod == "GET" && request.url?.path == "/v1-beta/notes"
+            let isList = request.httpMethod == "GET" && request.url?.path == "/v1/notes"
             if isList {
                 let components = try #require(URLComponents(url: request.url!, resolvingAgainstBaseURL: false))
                 #expect(components.queryItems == [URLQueryItem(name: "passage_id", value: "GEN.1.1+GEN.1.3+GEN.1.5")])
@@ -364,7 +364,7 @@ struct NotesAPITests {
         let json = Data(noteJSON.utf8)
         HTTPMocking.setHandler(token: token) { request in
             #expect(request.httpMethod == "POST")
-            #expect(request.url?.path == "/v1-beta/notes")
+            #expect(request.url?.path == "/v1/notes")
             #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
             #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer notes-tests")
             let body = try #require(request.bodyStreamAsJSON() as? [String: Any])
@@ -422,7 +422,7 @@ struct NotesAPITests {
         let json = Data(noteJSON.utf8)
         HTTPMocking.setHandler(token: token) { request in
             #expect(request.httpMethod == "PATCH")
-            #expect(request.url?.path == "/v1-beta/notes/40638")
+            #expect(request.url?.path == "/v1/notes/40638")
             #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
             let body = try #require(request.bodyStreamAsJSON() as? [String: Any])
             #expect(body.count == 4)
@@ -477,7 +477,7 @@ struct NotesAPITests {
         let json = Data(noteJSON.utf8)
         HTTPMocking.setHandler(token: token) { request in
             let components = try #require(URLComponents(url: request.url!, resolvingAgainstBaseURL: false))
-            let prefix = "/v1-beta/notes/"
+            let prefix = "/v1/notes/"
             #expect(components.percentEncodedPath.hasPrefix(prefix))
             let segment = String(components.percentEncodedPath.dropFirst(prefix.count))
             #expect(!segment.contains("/"))

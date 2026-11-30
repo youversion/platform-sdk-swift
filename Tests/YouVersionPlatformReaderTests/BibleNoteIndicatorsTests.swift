@@ -47,7 +47,7 @@ struct BibleNoteIndicatorsTests {
         #expect(model.notes(for: verse(4)).map(\.id) == ["range"])
         #expect(model.notes(for: verse(5)).map(\.id) == ["gapped"])
         #expect(model.notes(for: verse(3, versionID: 111)).isEmpty)
-        #expect(!model.loadFailed)
+        #expect(!model.hasLoadFailed)
     }
 
     @Test
@@ -79,7 +79,7 @@ struct BibleNoteIndicatorsTests {
             return first
         }
         await model.load(chapter)
-        #expect(model.loadFailed)
+        #expect(model.hasLoadFailed)
         #expect(model.notes(for: verse(1)).isEmpty)
     }
 
@@ -101,14 +101,14 @@ struct BibleNoteIndicatorsTests {
         await model.load(chapter)
         refresh.isRefreshing = true
         await model.load(chapter)
-        #expect(model.loadFailed)
+        #expect(model.hasLoadFailed)
         #expect(model.notes(for: verse(3)).map(\.id) == ["old"])
         #expect(!model.hasNotes(for: verse(4)))
         refresh.isSwitchingChapters = true
         await model.load(verse(1, chapter: 2))
         #expect(!model.hasNotes(for: verse(3)))
         model.clear()
-        #expect(!model.loadFailed)
+        #expect(!model.hasLoadFailed)
     }
 
     @Test(arguments: [YouVersionAPIError.notPermitted, .missingAuthentication])
@@ -123,7 +123,7 @@ struct BibleNoteIndicatorsTests {
         #expect(model.hasNotes(for: verse(3)))
         failure.isAllowed = false
         await model.load(chapter)
-        #expect(model.loadFailed)
+        #expect(model.hasLoadFailed)
         #expect(!model.hasNotes(for: verse(3)))
     }
 
@@ -209,7 +209,7 @@ struct BibleNoteIndicatorsTests {
         continuation?.resume(throwing: YouVersionAPIError.notPermitted)
         await task.value
         #expect(model.hasNotes(for: verse(3)))
-        #expect(!model.loadFailed)
+        #expect(!model.hasLoadFailed)
     }
 
     @Test(arguments: ["other-user", "signed-out", "no-access", "unknown-user"])
@@ -279,7 +279,7 @@ struct BibleNoteIndicatorsTests {
         completion?.resume(returning: try collection([note("private-a", passage: "GEN.1.3")]))
         await task.value
         #expect(!model.hasNotes(for: verse(3)))
-        #expect(!model.loadFailed)
+        #expect(!model.hasLoadFailed)
     }
 
     private func identityToken(_ userID: String) throws -> String {
@@ -299,7 +299,7 @@ struct BibleNoteIndicatorsTests {
         }
         await model.load(chapter)
         #expect(requests == 2)
-        #expect(model.loadFailed)
+        #expect(model.hasLoadFailed)
     }
 
     @Test(arguments: [false, true])

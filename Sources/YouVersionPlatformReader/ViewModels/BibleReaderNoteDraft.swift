@@ -54,7 +54,7 @@ final class BibleReaderNoteDraft: Identifiable {
         self.savedNotes = savedNotes
         self.account = account
         self.currentAccount = currentAccount
-        self.hasValidReferences = normalizedNoteReferences(self.references) != nil
+        hasValidReferences = normalizedNoteReferences(self.references) != nil
         self.createNote = createNote
         self.deleteNote = deleteNote
         self.updateNote = updateNote

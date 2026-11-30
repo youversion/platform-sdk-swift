@@ -4,7 +4,7 @@ import FoundationNetworking
 #endif
 
 public extension YouVersionAPI {
-    /// Authenticated beta Notes endpoints. Sign in with `read_notes` and/or `write_notes` permissions.
+    /// Authenticated Notes endpoints. Sign in with `read_notes` and/or `write_notes` permissions.
     struct Notes {
         /// Returns one page of the signed-in user's notes, optionally restricted to a Bible version.
         /// Requires `read_notes`. Nil `bibleID` returns all versions, including unattached notes.
@@ -50,9 +50,9 @@ public extension YouVersionAPI {
             }
             let response = try await responseData(
                 url: URLBuilder.notesURL(bibleID: bibleID, passageID: passageID, pageSize: pageSize, pageToken: pageToken),
-                allowsNoContent: true,
                 accessToken: providedToken,
-                session: session
+                session: session,
+                allowsNoContent: true
             )
             if response.statusCode == 204 {
                 return YouVersionNoteCollection(notes: [], nextPageToken: nil)
@@ -88,11 +88,11 @@ public extension YouVersionAPI {
         ) async throws -> YouVersionNote {
             let response = try await responseData(
                 url: URLBuilder.notesURL(bibleID: nil, passageID: nil, pageSize: nil, pageToken: nil),
+                accessToken: providedToken,
+                session: session,
                 method: "POST",
                 body: try JSONEncoder().encode(note),
-                successStatus: 201,
-                accessToken: providedToken,
-                session: session
+                successStatus: 201
             )
             return try JSONDecoder().decode(YouVersionNote.self, from: response.data)
         }
@@ -113,10 +113,10 @@ public extension YouVersionAPI {
             }
             let response = try await responseData(
                 url: URLBuilder.noteURL(id: id),
-                method: "PATCH",
-                body: try JSONEncoder().encode(update),
                 accessToken: providedToken,
-                session: session
+                session: session,
+                method: "PATCH",
+                body: try JSONEncoder().encode(update)
             )
             return try JSONDecoder().decode(YouVersionNote.self, from: response.data)
         }
@@ -132,20 +132,20 @@ public extension YouVersionAPI {
                 throw YouVersionAPIRequestError(code: .invalidParameter)
             }
             _ = try await responseData(
-                url: URLBuilder.noteURL(id: id), method: "DELETE", successStatus: 204,
-                accessToken: providedToken, session: session
+                url: URLBuilder.noteURL(id: id), accessToken: providedToken, session: session,
+                method: "DELETE", successStatus: 204
             )
             return true
         }
 
         private static func responseData(
             url: URL?,
+            accessToken providedToken: String?,
+            session: URLSession,
             method: String = "GET",
             body: Data? = nil,
             successStatus: Int = 200,
-            allowsNoContent: Bool = false,
-            accessToken providedToken: String?,
-            session: URLSession
+            allowsNoContent: Bool = false
         ) async throws -> (data: Data, statusCode: Int) {
             guard let accessToken = await YouVersionAPI.accessToken(providedToken: providedToken, session: session) else {
                 throw YouVersionAPIError.missingAuthentication

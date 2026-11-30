@@ -113,10 +113,7 @@ enum BibleReaderViewModelTestSupport {
             },
             signOut: signOut,
             hasPermission: hasPermission,
-            account: {
-                if let readAccount {
-                    return readAccount()
-                }
+            account: readAccount ?? {
                 guard readIsSignedIn?() ?? isSignedIn else {
                     return nil
                 }

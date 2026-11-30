@@ -21,6 +21,7 @@ struct BibleReaderHighlightColors: View {
         let id: UInt32
         let hex: String
         let isSelected: Bool
+        let isPartiallySelected: Bool
     }
 
     /// Builds one chip per RGB value, keeping palette positions and the saved alpha for selected colors.
@@ -36,19 +37,33 @@ struct BibleReaderHighlightColors: View {
                 return nil
             }
             let isSelected = !availableRGB.contains(rgb)
-            return Swatch(id: rgb, hex: isSelected ? selectedByRGB[rgb] ?? hex : hex, isSelected: isSelected)
+            return Swatch(
+                id: rgb,
+                hex: isSelected ? selectedByRGB[rgb] ?? hex : hex,
+                isSelected: isSelected,
+                isPartiallySelected: !isSelected && selectedByRGB[rgb] != nil
+            )
         }
     }
 
     var body: some View {
         HStack(spacing: 0) {
             ForEach(Self.swatches(selectedHexes: selectedHexes, availableHexes: availableHexes)) { swatch in
-                HighlightChip(hex: swatch.hex, isSelected: swatch.isSelected) {
+                let chip = HighlightChip(hex: swatch.hex, isSelected: swatch.isSelected) {
                     if swatch.isSelected {
                         onRemove(swatch.hex)
                     } else {
                         onAdd(swatch.hex)
                     }
+                }
+                if swatch.isPartiallySelected {
+                    chip
+                        .contextMenu {
+                            Button(NoteStrings.delete, role: .destructive) { onRemove(swatch.hex) }
+                        }
+                        .accessibilityAction(named: Text(NoteStrings.delete)) { onRemove(swatch.hex) }
+                } else {
+                    chip
                 }
             }
         }

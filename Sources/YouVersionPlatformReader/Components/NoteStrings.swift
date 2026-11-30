@@ -1,19 +1,21 @@
-// TODO: Move Notes copy to platform-localization and use String.localized after its sync.
+import YouVersionPlatformUI
+
 enum NoteStrings {
-    static let previouslySaved = "Previously Saved"
+    static let previouslySaved = String.localized("notesPreviouslySaved")
+    // TODO: Use the shared key when its placeholder and translations describe a passage.
     static let addedNote = "You added a note on %@"
-    static let replaceTitle = "Replace unsaved changes?"
-    static let replaceMessage = "Your unsaved changes will be discarded when you open this saved note."
-    static let replace = "Replace"
-    static let delete = "Delete"
-    static let deleteTitle = "Delete saved note?"
-    static let deleteMessage = "This note will be permanently deleted. Your unsaved note text will be kept."
-    static let save = "Save"
-    static let privateVisibility = "Private"
-    static let publicVisibility = "Public"
-    static let placeholder = "Add Note…"
-    static let discardTitle = "Discard note?"
-    static let discardMessage = "Your note hasn’t been saved. Discard your changes?"
-    static let discard = "Discard"
-    static let verseIndicatorAccessibilityLabel = "Notes %@"
+    static let replaceTitle = String.localized("notesReplaceTitle")
+    static let replaceMessage = String.localized("notesReplaceMessage")
+    static let replace = String.localized("notesReplace")
+    static let delete = String.localized("notesDelete")
+    static let deleteTitle = String.localized("notesDeleteTitle")
+    static let deleteMessage = String.localized("notesDeleteMessage")
+    static let save = String.localized("notesSave")
+    static let privateVisibility = String.localized("notesPrivate")
+    static let publicVisibility = String.localized("notesPublic")
+    static let placeholder = String.localized("notesPlaceholder")
+    static let discardTitle = String.localized("notesDiscardTitle")
+    static let discardMessage = String.localized("notesDiscardMessage")
+    static let discard = String.localized("notesDiscard")
+    static let verseIndicatorAccessibilityLabel = String.localized("notesVerseIndicatorAccessibilityLabel")
 }
