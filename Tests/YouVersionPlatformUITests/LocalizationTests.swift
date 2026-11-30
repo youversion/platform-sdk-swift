@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import YouVersionPlatformUI
+@testable import YouVersionPlatformUI
 
 @Suite struct LocalizationTests {
     @Test
@@ -72,6 +72,42 @@ import YouVersionPlatformUI
         #expect(
             localizedString(forKey: "suggested", languageCode: "en") == "Suggested"
         )
+    }
+
+    /// Confirms the shared sign-in paragraph resolves with its `{{appName}}` token and renders without it.
+    @Test
+    func signInParagraphTemplateRendersAppName() {
+        let template = localizedString(forKey: "signInParagraph", languageCode: "en")
+        let paragraph = SignInWithYouVersionView.paragraph(template: template, appName: "My Church App")
+
+        #expect(template.contains("{{appName}}"))
+        #expect(
+            paragraph == "My Church App wants to connect to your YouVersion Bible App account. " +
+                "This will allow them to see and interact with your Bible App activity. Would you like to proceed?"
+        )
+    }
+
+    @Test
+    func signInParagraphTemplateKeepsAppNameTokenInTranslations() {
+        for languageCode in ["de", "fr", "es-MX"] {
+            let template = localizedString(forKey: "signInParagraph", languageCode: languageCode)
+            let paragraph = SignInWithYouVersionView.paragraph(template: template, appName: "100% Grace")
+
+            #expect(template.contains("{{appName}}"), "\(languageCode) template is missing {{appName}}")
+            #expect(paragraph.contains("100% Grace"))
+            #expect(!paragraph.contains("{{appName}}"))
+        }
+    }
+
+    @Test
+    func signInParagraphResolvesThroughRuntimeLookup() {
+        let template = String.localized("signInParagraph")
+        let paragraph = SignInWithYouVersionView.paragraph(template: template, appName: "My Church App")
+
+        #expect(template != "signInParagraph")
+        #expect(template.contains("{{appName}}"))
+        #expect(paragraph.contains("My Church App"))
+        #expect(!paragraph.contains("{{appName}}"))
     }
 }
 
