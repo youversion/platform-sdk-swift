@@ -490,7 +490,7 @@ extension ConfigurationStateTests.VideosAPITests {
             case "imageSearch":
                 _ = try await YouVersionAPI.Search.images(query: "love", bibleID: 3034, accessToken: accessToken, session: session)
             case "videoSearch":
-                _ = try await YouVersionAPI.Search.videos(query: "love", accessToken: accessToken, session: session)
+                _ = try await YouVersionAPI.Search.videos(query: "love", forLanguageTag: "en", accessToken: accessToken, session: session)
             case "playlist": _ = try await YouVersionAPI.Videos.playlist(organizationID: "org", id: 3669, accessToken: accessToken, session: session)
             default: _ = try await YouVersionAPI.Videos.video(id: "video", accessToken: accessToken, session: session)
             }

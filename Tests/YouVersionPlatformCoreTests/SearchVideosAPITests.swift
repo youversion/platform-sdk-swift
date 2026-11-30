@@ -62,14 +62,24 @@ extension ConfigurationStateTests {
             #expect(page.nextPageToken == "next+opaque/=")
         }
 
-        /// Preserves continuation on an empty page and allows the next page size to change.
-        @Test func emptyPageCanContinueWithDifferentPageSize() async throws {
-            let (session, token) = HTTPMocking.makeSession()
-            defer { HTTPMocking.clear(token: token) }
+        /// Preserves explicit language preferences across empty-page continuation, overriding existing preferences without mutating them.
+        @Test(arguments: ["en", "fr", "zh-Hant", "fr-CA,fr;q=0.9,en;q=0.5"], [nil, "de-DE,de;q=0.9"] as [String?])
+        func emptyPageContinuationPreservesLanguageWithDifferentPageSize(languageTag: String, existingLanguage: String?) async throws {
+            let (baseSession, token) = HTTPMocking.makeSession()
+            let configuration = baseSession.configuration
+            var headers = configuration.httpAdditionalHeaders ?? [:]
+            headers["Accept-Language"] = existingLanguage
+            configuration.httpAdditionalHeaders = headers
+            let session = URLSession(configuration: configuration)
+            defer {
+                HTTPMocking.clear(token: token)
+                session.invalidateAndCancel()
+                baseSession.invalidateAndCancel()
+            }
             let emptyPage = emptyPage
             HTTPMocking.setHandler(token: token) { @Sendable request in
                 let components = try #require(URLComponents(url: request.url!, resolvingAgainstBaseURL: false))
-                #expect(request.value(forHTTPHeaderField: "Accept-Language") == "en")
+                #expect(request.value(forHTTPHeaderField: "Accept-Language") == languageTag)
                 let sentToken = components.queryItems?.first { $0.name == "page_token" }?.value
                 let body: String
                 if sentToken == "next+opaque/=" {
@@ -84,14 +94,15 @@ extension ConfigurationStateTests {
                 }
                 return (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
             }
-            let first = try await YouVersionAPI.Search.videos(query: "love", accessToken: "search-tests", session: session)
+            let first = try await YouVersionAPI.Search.videos(query: "love", forLanguageTag: languageTag, accessToken: "search-tests", session: session)
             #expect(first.videos.isEmpty)
             #expect(first.nextPageToken == "next+opaque/=")
             let second = try await YouVersionAPI.Search.videos(
-                query: "love", pageSize: 1, pageToken: first.nextPageToken, accessToken: "search-tests", session: session
+                query: "love", forLanguageTag: languageTag, pageSize: 1, pageToken: first.nextPageToken, accessToken: "search-tests", session: session
             )
             #expect(second.videos.map(\.id) == ["last"])
             #expect(second.nextPageToken == nil)
+            #expect(session.configuration.httpAdditionalHeaders?["Accept-Language"] as? String == existingLanguage)
         }
 
         /// Treats HTTP 204 without a body as an empty final page.
@@ -101,7 +112,7 @@ extension ConfigurationStateTests {
             HTTPMocking.setHandler(token: token) { @Sendable request in
                 (Data(), HTTPURLResponse(url: request.url!, statusCode: 204, httpVersion: nil, headerFields: nil)!)
             }
-            let page = try await YouVersionAPI.Search.videos(query: "love", accessToken: "search-tests", session: session)
+            let page = try await YouVersionAPI.Search.videos(query: "love", forLanguageTag: "en", accessToken: "search-tests", session: session)
             #expect(page.videos.isEmpty)
             #expect(page.userIntent == nil)
             #expect(page.didYouMean.isEmpty)
@@ -119,7 +130,7 @@ extension ConfigurationStateTests {
         ])
         func invalidParametersFailBeforeNetworking(query: String, organizationIDs: [String], pageSize: Int?) async {
             await #expect {
-                try await YouVersionAPI.Search.videos(query: query, organizationIDs: organizationIDs, pageSize: pageSize)
+                try await YouVersionAPI.Search.videos(query: query, organizationIDs: organizationIDs, forLanguageTag: "en", pageSize: pageSize)
             } throws: { ($0 as? YouVersionAPIRequestError)?.code == .invalidParameter }
         }
 
@@ -138,7 +149,7 @@ extension ConfigurationStateTests {
                 (Data(), HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
             }
             await #expect(throws: expected) {
-                try await YouVersionAPI.Search.videos(query: "love", accessToken: "search-tests", session: session)
+                try await YouVersionAPI.Search.videos(query: "love", forLanguageTag: "en", accessToken: "search-tests", session: session)
             }
         }
 
@@ -151,7 +162,7 @@ extension ConfigurationStateTests {
                 (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
             }
             await #expect(throws: DecodingError.self) {
-                try await YouVersionAPI.Search.videos(query: "love", accessToken: "search-tests", session: session)
+                try await YouVersionAPI.Search.videos(query: "love", forLanguageTag: "en", accessToken: "search-tests", session: session)
             }
         }
     }
