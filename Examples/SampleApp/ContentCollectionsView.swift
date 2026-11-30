@@ -20,10 +20,13 @@ struct ContentCollectionsView: View {
                     } actions: {
                         Button("Retry") { retryID = UUID() }
                     }
-                } else if isLoading {
+                }
+                if isLoading && collections.isEmpty {
                     ProgressView().frame(maxWidth: .infinity)
                 } else if collections.isEmpty {
-                    ContentUnavailableView("No collections available", systemImage: "play.rectangle")
+                    if errorMessage == nil {
+                        ContentUnavailableView("No collections available", systemImage: "play.rectangle")
+                    }
                 } else {
                     if let featured = collections.first {
                         Text("Featured").font(.title3.bold())
@@ -68,7 +71,7 @@ struct ContentCollectionsView: View {
     }
 
     private func loadCollections() async {
-        guard collections.isEmpty else {
+        guard collections.isEmpty || errorMessage != nil else {
             return
         }
         isLoading = true
@@ -90,9 +93,10 @@ struct ContentCollectionsView: View {
                 pageToken = page.nextPageToken
             } while pageToken != nil
             let organizationIDs = Set(loadedVideos.compactMap(\.organizationID))
-            let loadedCollections = try await publisherCollections(organizationIDs: organizationIDs)
+            let result = await publisherCollections(organizationIDs: organizationIDs)
             try Task.checkCancellation()
-            collections = loadedCollections.sorted {
+            errorMessage = result.errorMessage
+            collections = Dictionary((collections + result.collections).map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest }).values.sorted {
                 ($0.playlist.title ?? "").localizedStandardCompare($1.playlist.title ?? "") == .orderedAscending
             }
         } catch {
@@ -100,38 +104,46 @@ struct ContentCollectionsView: View {
         }
     }
 
-    private func publisherCollections(organizationIDs: Set<String>) async throws -> [ContentCollection] {
+    private func publisherCollections(organizationIDs: Set<String>) async -> (collections: [ContentCollection], errorMessage: String?) {
         let languageTag = language.tag
-        return try await withThrowingTaskGroup(of: [ContentCollection].self) { group in
+        return await withTaskGroup(of: ([ContentCollection], String?).self) { group in
             for organizationID in organizationIDs {
                 group.addTask {
                     var loaded: [ContentCollection] = []
-                    var pageToken: String?
-                    var visitedTokens: Set<String> = []
-                    repeat {
-                        if let pageToken {
-                            guard visitedTokens.insert(pageToken).inserted else {
-                                throw YouVersionAPIError.invalidResponse
+                    do {
+                        var pageToken: String?
+                        var visitedTokens: Set<String> = []
+                        repeat {
+                            if let pageToken {
+                                guard visitedTokens.insert(pageToken).inserted else {
+                                    throw YouVersionAPIError.invalidResponse
+                                }
                             }
-                        }
-                        let page = try await YouVersionAPI.Videos.playlists(
-                            organizationID: organizationID, forLanguageTag: languageTag, pageSize: "99", pageToken: pageToken
-                        )
-                        try Task.checkCancellation()
-                        loaded += try page.playlists.map { playlist in
-                            guard let id = playlist.id else {
-                                throw YouVersionAPIError.invalidResponse
+                            let page = try await YouVersionAPI.Videos.playlists(
+                                organizationID: organizationID, forLanguageTag: languageTag, pageSize: "99", pageToken: pageToken
+                            )
+                            try Task.checkCancellation()
+                            loaded += try page.playlists.map { playlist in
+                                guard let id = playlist.id else {
+                                    throw YouVersionAPIError.invalidResponse
+                                }
+                                return ContentCollection(id: "\(organizationID)/\(id)", playlist: playlist)
                             }
-                            return ContentCollection(id: "\(organizationID)/\(id)", playlist: playlist)
-                        }
-                        pageToken = page.nextPageToken
-                    } while pageToken != nil
-                    return loaded
+                            pageToken = page.nextPageToken
+                        } while pageToken != nil
+                        return (loaded, nil)
+                    } catch {
+                        return (loaded, error.localizedDescription)
+                    }
                 }
             }
-            return try await group.reduce(into: []) { $0 += $1 }
+            return await group.reduce(into: (collections: [], errorMessage: nil)) { result, publisher in
+                result.collections += publisher.0
+                result.errorMessage = result.errorMessage ?? publisher.1
+            }
         }
     }
+
 }
 
 struct ContentVideoThumbnailView: View {
