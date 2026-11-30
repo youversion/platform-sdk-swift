@@ -22,6 +22,17 @@ import Testing
     }
 
     @Test
+    func mixedSelectionKeepsOneSwatchWithBothActions() {
+        let palette = BibleReaderHighlightColors.palette
+        let purple = "dfdcff"
+        let swatches = BibleReaderHighlightColors.swatches(selectedHexes: ["#80DFDCFF"], availableHexes: palette)
+
+        #expect(swatches.map(\.hex) == palette)
+        #expect(swatches.filter(\.isPartiallySelected).map(\.hex) == [purple])
+        #expect(swatches.allSatisfy { !$0.isSelected })
+    }
+
+    @Test
     func equivalentLegacyColorsShareOneSwatch() {
         let palette = BibleReaderHighlightColors.palette
         let swatches = BibleReaderHighlightColors.swatches(selectedHexes: ["#abc", "aabbcc"], availableHexes: palette)

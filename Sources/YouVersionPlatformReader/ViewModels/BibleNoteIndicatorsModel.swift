@@ -10,7 +10,7 @@ final class BibleNoteIndicatorsModel {
     private var requestID = UUID()
     private let hasAccess: @MainActor () -> Bool
     private let notesPage: @MainActor (BibleReference, String?) async throws -> YouVersionNoteCollection
-    private(set) var loadFailed = false
+    private(set) var hasLoadFailed = false
 
     /// Creates a chapter Notes loader with an access check and a paginated Notes API client.
     init(
@@ -20,6 +20,9 @@ final class BibleNoteIndicatorsModel {
         self.hasAccess = hasAccess
         self.notesPage = notesPage
     }
+
+    /// Whether the caller may start loading Notes for the signed-in user.
+    var canReadNotes: Bool { hasAccess() }
 
     // A function is needed here as the initializer’s authorization callback.
     // swiftlint:disable:next var_over_func
@@ -38,7 +41,7 @@ final class BibleNoteIndicatorsModel {
     func clear() {
         requestID = UUID()
         snapshot = nil
-        loadFailed = false
+        hasLoadFailed = false
     }
 
     /// Invalidates pending requests, retaining a snapshot only while its account still has read access.
@@ -48,12 +51,9 @@ final class BibleNoteIndicatorsModel {
             clear()
         } else {
             requestID = UUID()
-            loadFailed = false
+            hasLoadFailed = false
         }
     }
-
-    /// Whether the caller may start loading Notes for the signed-in user.
-    var canReadNotes: Bool { hasAccess() }
 
     /// Fetches every page and publishes one complete snapshot. The caller checks `canReadNotes` first.
     /// A same-account, same-chapter refresh retains its snapshot until success, including on transient failure.
@@ -64,7 +64,7 @@ final class BibleNoteIndicatorsModel {
             self.snapshot = nil
         }
         requestID = UUID()
-        loadFailed = false
+        hasLoadFailed = false
         let loadingRequestID = requestID
         do {
             var notes: [YouVersionNote] = []
@@ -99,7 +99,7 @@ final class BibleNoteIndicatorsModel {
             default:
                 break
             }
-            loadFailed = true
+            hasLoadFailed = true
             YouVersionPlatformLogger.error("Could not load Notes indicators: \(error)", category: "BibleText")
         }
     }

@@ -44,10 +44,10 @@ public enum URLBuilder {
         return components.url
     }
 
-    /// Returns a beta notes collection URL, preserving the opaque continuation token.
+    /// Returns the Notes collection URL, preserving the opaque continuation token.
     static func notesURL(bibleID: Int?, passageID: String?, pageSize: Int?, pageToken: String?) -> URL? {
         var components = baseURLComponents
-        components.path = "/v1-beta/notes"
+        components.path = "/v1/notes"
         var queryItems: [URLQueryItem] = []
         if let bibleID { queryItems.append(URLQueryItem(name: "bible_id", value: String(bibleID))) }
         if let passageID { queryItems.append(URLQueryItem(name: "passage_id", value: passageID)) }
@@ -58,14 +58,14 @@ public enum URLBuilder {
         return components.url
     }
 
-    /// Returns a beta note URL with the opaque ID encoded as a single path segment.
+    /// Returns a note URL with the opaque ID encoded as a single path segment.
     static func noteURL(id: String) -> URL? {
         var components = baseURLComponents
         let allowedCharacters = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-_~"))
         guard let encodedID = id.addingPercentEncoding(withAllowedCharacters: allowedCharacters) else {
             return nil
         }
-        components.percentEncodedPath = "/v1-beta/notes/" + encodedID
+        components.percentEncodedPath = "/v1/notes/" + encodedID
         return components.url
     }
 
