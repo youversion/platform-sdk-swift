@@ -35,7 +35,7 @@ public extension YouVersionAPI.Search {
     /// - Parameters:
     ///   - query: Search text containing 1 through 100 characters.
     ///   - organizationIDs: Publisher UUIDs to match with OR, or an empty array to search all accessible organizations.
-    ///   - acceptLanguage: The HTTP language preference, such as `en-US,en;q=0.9`. Defaults to `en`, matching the API default.
+    ///   - languageTag: The HTTP language preference, such as `en-US,en;q=0.9`. Defaults to `en`, matching the API default.
     ///   - pageSize: A page size from 1 through 99. Omit for the server default, 25.
     ///   - pageToken: The previous page's continuation token. Keep query, organization filters, and language unchanged;
     ///     page size may change. Empty pages may still have a continuation token.
@@ -48,7 +48,7 @@ public extension YouVersionAPI.Search {
     static func videos(
         query: String,
         organizationIDs: [String] = [],
-        acceptLanguage: String = "en",
+        forLanguageTag languageTag: String = "en",
         pageSize: Int? = nil,
         pageToken: String? = nil,
         accessToken providedToken: String? = nil,
@@ -63,7 +63,7 @@ public extension YouVersionAPI.Search {
         ) else {
             throw URLError(.badURL)
         }
-        let headers = ["Accept": "application/json", "Accept-Language": acceptLanguage]
+        let headers = ["Accept": "application/json", "Accept-Language": languageTag]
         guard let data = try await YouVersionAPI.dataIfPresent(
             at: url, accessToken: await YouVersionAPI.accessToken(providedToken: providedToken, session: session),
             session: session, headers: headers

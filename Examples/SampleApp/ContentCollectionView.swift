@@ -123,7 +123,7 @@ struct ContentCollectionView: View {
             for id in pendingIDs {
                 group.addTask {
                     do {
-                        return (id, try await YouVersionAPI.Videos.video(id: id, size: "card", session: language.videoSession), nil)
+                        return (id, try await YouVersionAPI.Videos.video(id: id, size: "card", forLanguageTag: language.tag), nil)
                     } catch {
                         return (id, nil, error.localizedDescription)
                     }

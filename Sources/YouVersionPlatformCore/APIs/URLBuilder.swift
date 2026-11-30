@@ -54,18 +54,29 @@ public enum URLBuilder {
             queryItems.append(URLQueryItem(name: "page_size", value: pageSize))
         }
         if let pageToken { queryItems.append(URLQueryItem(name: "page_token", value: pageToken)) }
-        return url(pathSegments: ["v1-beta", "organizations", organizationID, "playlists"], queryItems: queryItems)
+        return url(pathSegments: ["v1", "organizations", organizationID, "playlists"], queryItems: queryItems)
     }
 
     /// Returns a playlist resource URL within its organization.
     static func videoPlaylistURL(organizationID: String, id: Int) -> URL? {
-        url(pathSegments: ["v1-beta", "organizations", organizationID, "playlists", String(id)])
+        url(pathSegments: ["v1", "organizations", organizationID, "playlists", String(id)])
     }
 
-    // TODO: Return video metadata to /v1 after the CDN thumbnail contract is promoted to stable.
+    /// Returns the accessible video collection URL with optional pagination.
+    static func videosURL(pageSize: Int?, pageToken: String?) -> URL? {
+        var queryItems: [URLQueryItem] = []
+        if let pageSize {
+            queryItems.append(URLQueryItem(name: "page_size", value: String(pageSize)))
+        }
+        if let pageToken {
+            queryItems.append(URLQueryItem(name: "page_token", value: pageToken))
+        }
+        return url(pathSegments: ["v1", "videos"], queryItems: queryItems)
+    }
+
     /// Returns a video URL with the ID encoded as a single path segment.
     static func videoURL(id: String) -> URL? {
-        url(pathSegments: ["v1-beta", "videos", id])
+        url(pathSegments: ["v1", "videos", id])
     }
 
     /// Returns the Notes collection URL, preserving the opaque continuation token.
@@ -117,7 +128,6 @@ public enum URLBuilder {
         return components.url
     }
 
-    // TODO: Return video search to /v1 once the endpoint is promoted to stable.
     /// Returns a video-search URL preserving repeated organization filters and opaque continuation tokens.
     static func searchVideosURL(query: String, organizationIDs: [String], pageSize: Int?, pageToken: String?) -> URL? {
         var queryItems = [URLQueryItem(name: "query", value: query)]
@@ -128,7 +138,7 @@ public enum URLBuilder {
         if let pageToken {
             queryItems.append(URLQueryItem(name: "page_token", value: pageToken))
         }
-        return url(pathSegments: ["v1-beta", "search-videos"], queryItems: queryItems)
+        return url(pathSegments: ["v1", "search-videos"], queryItems: queryItems)
     }
 
     static func userURL(accessToken: String) -> URL? {

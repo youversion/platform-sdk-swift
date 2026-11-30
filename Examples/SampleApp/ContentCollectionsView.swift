@@ -4,12 +4,10 @@ import YouVersionPlatform
 struct ContentCollectionsView: View {
     let language: ContentLanguage
     @Environment(\.locale) private var locale
-    @State private var collections: [YouVersionVideoPlaylist] = []
+    @State private var collections: [ContentCollection] = []
     @State private var errorMessage: String?
     @State private var isLoading = true
     @State private var retryID = UUID()
-
-    private let organizationID = "6a4552c4-96eb-4df9-aa89-b2cae8db310d"
 
     var body: some View {
         ScrollView {
@@ -22,20 +20,23 @@ struct ContentCollectionsView: View {
                     } actions: {
                         Button("Retry") { retryID = UUID() }
                     }
-                } else if isLoading {
+                }
+                if isLoading && collections.isEmpty {
                     ProgressView().frame(maxWidth: .infinity)
                 } else if collections.isEmpty {
-                    ContentUnavailableView("No collections available", systemImage: "play.rectangle")
+                    if errorMessage == nil {
+                        ContentUnavailableView("No collections available", systemImage: "play.rectangle")
+                    }
                 } else {
                     if let featured = collections.first {
                         Text("Featured").font(.title3.bold())
                         NavigationLink {
-                            ContentCollectionView(collection: featured, language: language)
+                            ContentCollectionView(collection: featured.playlist, language: language)
                         } label: {
                             VStack(alignment: .leading, spacing: 8) {
-                                ContentCollectionThumbnailView(videoID: featured.videoIDs?.first, language: language, showsPlayIndicator: true)
-                                Text(featured.title ?? String(localized: "Collection", locale: locale)).font(.headline)
-                                if let total = featured.total {
+                                ContentCollectionThumbnailView(videoID: featured.playlist.videoIDs?.first, language: language, showsPlayIndicator: true)
+                                Text(featured.playlist.title ?? String(localized: "Collection", locale: locale)).font(.headline)
+                                if let total = featured.playlist.total {
                                     Text("\(total) videos").font(.caption).foregroundStyle(.secondary)
                                 }
                             }
@@ -45,14 +46,14 @@ struct ContentCollectionsView: View {
                     Text("All collections").font(.title3.bold())
                     ForEach(collections, id: \.id) { collection in
                         NavigationLink {
-                            ContentCollectionView(collection: collection, language: language)
+                            ContentCollectionView(collection: collection.playlist, language: language)
                         } label: {
                             HStack(spacing: 12) {
-                                ContentCollectionThumbnailView(videoID: collection.videoIDs?.first, language: language)
+                                ContentCollectionThumbnailView(videoID: collection.playlist.videoIDs?.first, language: language)
                                     .frame(width: 112)
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text(collection.title ?? String(localized: "Collection", locale: locale)).font(.headline)
-                                    if let total = collection.total {
+                                    Text(collection.playlist.title ?? String(localized: "Collection", locale: locale)).font(.headline)
+                                    if let total = collection.playlist.total {
                                         Text("\(total) videos").font(.caption).foregroundStyle(.secondary)
                                     }
                                 }
@@ -70,14 +71,14 @@ struct ContentCollectionsView: View {
     }
 
     private func loadCollections() async {
-        guard collections.isEmpty else {
+        guard collections.isEmpty || errorMessage != nil else {
             return
         }
         isLoading = true
         errorMessage = nil
         defer { isLoading = false }
         do {
-            var loaded: [YouVersionVideoPlaylist] = []
+            var loadedVideos: [YouVersionVideo] = []
             var pageToken: String?
             var visitedTokens: Set<String> = []
             repeat {
@@ -86,16 +87,63 @@ struct ContentCollectionsView: View {
                         throw YouVersionAPIError.invalidResponse
                     }
                 }
-                let page = try await YouVersionAPI.Videos.playlists(organizationID: organizationID, pageSize: "99", pageToken: pageToken, session: language.videoSession)
+                let page = try await YouVersionAPI.Videos.videos(forLanguageTag: language.tag, pageSize: 99, pageToken: pageToken)
                 try Task.checkCancellation()
-                loaded += page.playlists
+                loadedVideos += page.videos
                 pageToken = page.nextPageToken
             } while pageToken != nil
-            collections = loaded.sorted { ($0.title ?? "").localizedStandardCompare($1.title ?? "") == .orderedAscending }
+            let organizationIDs = Set(loadedVideos.compactMap(\.organizationID))
+            let result = await publisherCollections(organizationIDs: organizationIDs)
+            try Task.checkCancellation()
+            errorMessage = result.errorMessage
+            collections = Dictionary((collections + result.collections).map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest }).values.sorted {
+                ($0.playlist.title ?? "").localizedStandardCompare($1.playlist.title ?? "") == .orderedAscending
+            }
         } catch {
             if !Task.isCancelled { errorMessage = error.localizedDescription }
         }
     }
+
+    private func publisherCollections(organizationIDs: Set<String>) async -> (collections: [ContentCollection], errorMessage: String?) {
+        let languageTag = language.tag
+        return await withTaskGroup(of: ([ContentCollection], String?).self) { group in
+            for organizationID in organizationIDs {
+                group.addTask {
+                    var loaded: [ContentCollection] = []
+                    do {
+                        var pageToken: String?
+                        var visitedTokens: Set<String> = []
+                        repeat {
+                            if let pageToken {
+                                guard visitedTokens.insert(pageToken).inserted else {
+                                    throw YouVersionAPIError.invalidResponse
+                                }
+                            }
+                            let page = try await YouVersionAPI.Videos.playlists(
+                                organizationID: organizationID, forLanguageTag: languageTag, pageSize: "99", pageToken: pageToken
+                            )
+                            try Task.checkCancellation()
+                            loaded += try page.playlists.map { playlist in
+                                guard let id = playlist.id else {
+                                    throw YouVersionAPIError.invalidResponse
+                                }
+                                return ContentCollection(id: "\(organizationID)/\(id)", playlist: playlist)
+                            }
+                            pageToken = page.nextPageToken
+                        } while pageToken != nil
+                        return (loaded, nil)
+                    } catch {
+                        return (loaded, error.localizedDescription)
+                    }
+                }
+            }
+            return await group.reduce(into: (collections: [], errorMessage: nil)) { result, publisher in
+                result.collections += publisher.0
+                result.errorMessage = result.errorMessage ?? publisher.1
+            }
+        }
+    }
+
 }
 
 struct ContentVideoThumbnailView: View {
@@ -159,7 +207,7 @@ struct ContentVideoThumbnailView: View {
             }
             errorMessage = nil
             do {
-                let resolved = try await YouVersionAPI.Videos.video(id: videoID, size: "card", session: language.videoSession)
+                let resolved = try await YouVersionAPI.Videos.video(id: videoID, size: "card", forLanguageTag: language.tag)
                 try Task.checkCancellation()
                 loadedVideo = resolved
             } catch {
@@ -195,4 +243,9 @@ private struct ContentCollectionThumbnailView: View {
             }
             .padding(.top, 10)
     }
+}
+
+private struct ContentCollection: Identifiable {
+    let id: String
+    let playlist: YouVersionVideoPlaylist
 }

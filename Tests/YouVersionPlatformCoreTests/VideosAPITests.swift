@@ -10,7 +10,7 @@ extension ConfigurationStateTests {
     struct VideosAPITests {
         private let videoJSON = """
         {"id":"opaque.video-id","title":"What Is The Bible?","description":"A video description.",
-        "references":["GEN.1","EXO.20.1+EXO.20.2"],"language_tag":"en","runtime":315,"orientation":"landscape",
+        "passage_ids":["GEN.1","GEN.2.1-3"],"language_tag":"en","runtime":315,"orientation":"landscape",
         "thumbnail":{"url":"https://cdn.example.com/video-images/image.jpg","width":1280,"height":720},
         "playback_sources":[{"url":"https://cdn.example.com/video.m3u8?token=opaque","format":"hls"}],
         "playback_preview_sources":[{"url":"https://cdn.example.com/preview.mp4","format":"mp4"}],
@@ -37,7 +37,7 @@ extension ConfigurationStateTests.VideosAPITests {
             #expect(request.value(forHTTPHeaderField: "Accept") == "application/json")
             #expect(request.value(forHTTPHeaderField: "Accept-Language") == nil)
             #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer video-tests")
-            #expect(components.path == "/v1-beta/organizations/\(organizationID)/playlists")
+            #expect(components.path == "/v1/organizations/\(organizationID)/playlists")
             #expect(components.percentEncodedPath.contains("organization%2Fid%20%3F%23"))
             #expect(components.queryItems == [URLQueryItem(name: "page_size", value: "50"), URLQueryItem(name: "page_token", value: pageToken)])
             #expect(components.percentEncodedQuery?.contains("a%2Bb") == true)
@@ -79,7 +79,7 @@ extension ConfigurationStateTests.VideosAPITests {
         """.utf8)
         HTTPMocking.setHandler(token: token) { request in
             #expect(request.httpMethod == "GET")
-            #expect(request.url?.path == "/v1-beta/organizations/\(organizationID)/playlists/3669")
+            #expect(request.url?.path == "/v1/organizations/\(organizationID)/playlists/3669")
             #expect(request.url?.query == nil)
             #expect(request.cachePolicy == .useProtocolCachePolicy)
             #expect(request.value(forHTTPHeaderField: "Accept") == "application/json")
@@ -145,7 +145,7 @@ extension ConfigurationStateTests.VideosAPITests {
             #expect(request.cachePolicy == .useProtocolCachePolicy)
             #expect(request.value(forHTTPHeaderField: "Accept") == "application/json")
             #expect(request.value(forHTTPHeaderField: "Accept-Language") == nil)
-            let prefix = "/v1-beta/videos/"
+            let prefix = "/v1/videos/"
             #expect(components.percentEncodedPath.hasPrefix(prefix))
             let segment = String(components.percentEncodedPath.dropFirst(prefix.count))
             #expect(!segment.contains("/"))
@@ -156,7 +156,7 @@ extension ConfigurationStateTests.VideosAPITests {
         }
         let video = try await YouVersionAPI.Videos.video(id: id, accessToken: "video-tests", session: session)
         #expect(video.runtime == 315)
-        #expect(video.references == ["GEN.1", "EXO.20.1+EXO.20.2"])
+        #expect(video.passageIDs == ["GEN.1", "GEN.2.1-3"])
         #expect(video.languageTag == "en")
         #expect(video.playbackSources.first?.url.query == "token=opaque")
         #expect(video.playbackSources.first?.format == "hls")
@@ -238,10 +238,10 @@ extension ConfigurationStateTests.VideosAPITests {
         }
     }
 
-    /// Allows nullable scripture references in video metadata.
-    @Test func videoAllowsNullReferences() throws {
-        let json = videoJSON.replacingOccurrences(of: "[\"GEN.1\",\"EXO.20.1+EXO.20.2\"]", with: "null")
-        #expect(try JSONDecoder().decode(YouVersionVideo.self, from: Data(json.utf8)).references == nil)
+    /// Allows nullable scripture passage IDs in video metadata.
+    @Test func videoAllowsNullPassageIDs() throws {
+        let json = videoJSON.replacingOccurrences(of: "[\"GEN.1\",\"GEN.2.1-3\"]", with: "null")
+        #expect(try JSONDecoder().decode(YouVersionVideo.self, from: Data(json.utf8)).passageIDs == nil)
     }
 
     /// Decodes optional video metadata whether absent or explicitly null.
@@ -249,7 +249,7 @@ extension ConfigurationStateTests.VideosAPITests {
     func nullableMetadataCanBeAbsentOrNull(explicitNulls: Bool) throws {
         var object: [String: Any] = ["id": "latest-id", "playback_sources": [], "playback_preview_sources": []]
         if explicitNulls {
-            for key in ["title", "description", "references", "language_tag", "runtime", "orientation", "thumbnail", "share_url"] {
+            for key in ["title", "description", "passage_ids", "language_tag", "runtime", "orientation", "thumbnail", "share_url"] {
                 object[key] = NSNull()
             }
         }
@@ -258,7 +258,7 @@ extension ConfigurationStateTests.VideosAPITests {
         #expect(video.id == "latest-id")
         #expect(video.title == nil)
         #expect(video.description == nil)
-        #expect(video.references == nil)
+        #expect(video.passageIDs == nil)
         #expect(video.languageTag == nil)
         #expect(video.runtime == nil)
         #expect(video.orientation == nil)
@@ -333,14 +333,14 @@ extension ConfigurationStateTests.VideosAPITests {
         defer { HTTPMocking.clear(token: token) }
         let originalData = Data(videoJSON.utf8)
         HTTPMocking.setHandler(token: token) { request in
-            #expect(request.url?.path == "/v1-beta/videos/52186")
+            #expect(request.url?.path == "/v1/videos/52186")
             return (originalData, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
         let first = try await YouVersionAPI.Videos.video(id: "52186", session: session)
         #expect(first.id == "opaque.video-id")
         let updatedData = Data(videoJSON.replacingOccurrences(of: "opaque.video-id", with: "next-response-id").utf8)
         HTTPMocking.setHandler(token: token) { request in
-            #expect(request.url?.path == "/v1-beta/videos/opaque.video-id")
+            #expect(request.url?.path == "/v1/videos/opaque.video-id")
             return (updatedData, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
         let second = try await YouVersionAPI.Videos.video(id: first.id, session: session)
@@ -396,17 +396,17 @@ extension ConfigurationStateTests.VideosAPITests {
         } throws: { ($0 as? YouVersionAPIRequestError)?.code == .invalidParameter }
     }
 
-    /// Preserves caller language preferences for video metadata and playlist collections.
+    /// Explicit language preferences win; nil preserves existing preferences, including on continuation requests.
     @MainActor
-    @Test(arguments: ["en-US,en;q=0.9", "fr-FR,fr;q=0.9"])
-    func preservesSessionLanguagePreferences(language: String) async throws {
+    @Test(arguments: [nil, "en-US,en;q=0.9", "fr-FR,fr;q=0.9"] as [String?], [nil, "de-DE,de;q=0.9"] as [String?])
+    func languagePreferences(language: String?, existingLanguage: String?) async throws {
         let originalAppKey = YouVersionPlatformConfiguration.appKey
         YouVersionPlatformConfiguration.configure(appKey: "thumbnail-tests")
         defer { YouVersionPlatformConfiguration.configure(appKey: originalAppKey) }
         let (baseSession, token) = HTTPMocking.makeSession()
         let configuration = baseSession.configuration
         var headers = configuration.httpAdditionalHeaders ?? [:]
-        headers["Accept-Language"] = language
+        headers["Accept-Language"] = existingLanguage
         configuration.httpAdditionalHeaders = headers
         let session = URLSession(configuration: configuration)
         defer {
@@ -415,18 +415,32 @@ extension ConfigurationStateTests.VideosAPITests {
             baseSession.invalidateAndCancel()
         }
         let videoData = Data(videoJSON.utf8)
+        let expectedLanguage = language ?? existingLanguage
         HTTPMocking.setHandler(token: token) { request in
-            let isVideo = request.url!.path.hasPrefix("/v1-beta/videos/")
-            #expect(request.value(forHTTPHeaderField: "Accept-Language") == language)
-            let data = isVideo ? videoData : Data("{\"data\":[]}".utf8)
+            #expect(request.value(forHTTPHeaderField: "Accept-Language") == expectedLanguage)
+            let path = request.url!.path
+            let data: Data
+            if path.hasPrefix("/v1/videos/") {
+                data = videoData
+            } else if path.hasSuffix("/playlists/1") {
+                data = Data("{\"id\":1,\"title\":\"Playlist\"}".utf8)
+            } else {
+                data = Data("{\"data\":[],\"total_size\":0,\"next_page_token\":\"next\"}".utf8)
+            }
             return (data, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
-        _ = try await YouVersionAPI.Videos.playlists(organizationID: "org", session: session)
-        _ = try await YouVersionAPI.Videos.video(id: "video", session: session)
+        let playlists = try await YouVersionAPI.Videos.playlists(organizationID: "org", forLanguageTag: language, session: session)
+        _ = try await YouVersionAPI.Videos.playlists(
+            organizationID: "org", forLanguageTag: language, pageToken: playlists.nextPageToken, session: session
+        )
+        _ = try await YouVersionAPI.Videos.playlist(organizationID: "org", id: 1, forLanguageTag: language, session: session)
+        _ = try await YouVersionAPI.Videos.video(id: "video", forLanguageTag: language, session: session)
+        let videos = try await YouVersionAPI.Videos.videos(forLanguageTag: language, session: session)
+        _ = try await YouVersionAPI.Videos.videos(forLanguageTag: language, pageToken: videos.nextPageToken, session: session)
     }
 
     /// Refreshes expired default credentials while preserving explicit token overrides in every accessor.
-    @Test(arguments: ["playlists", "playlist", "video", "imageSearch", "videoSearch", "images", "image"], [false, true])
+    @Test(arguments: ["playlists", "playlist", "video", "videos", "imageSearch", "videoSearch", "images", "image"], [false, true])
     func tokenResolutionRefreshesOnlyDefaultCredentials(endpoint: String, usesExplicitToken: Bool) async throws {
         let originalAppKey = YouVersionPlatformConfiguration.appKey
         await YouVersionPlatformConfiguration.configure(appKey: "video-refresh-tests")
@@ -439,6 +453,7 @@ extension ConfigurationStateTests.VideosAPITests {
         let resourceData: Data
         switch endpoint {
         case "video": resourceData = Data(videoJSON.utf8)
+        case "videos": resourceData = Data("{\"data\":[],\"total_size\":0}".utf8)
         case "image": resourceData = Data("""
             {"id":"art","image_url":"https://cdn.example.com/art.jpg","passage_id":"JHN.3.16",
             "attribution":"Example","language_tag":"en","width":100,"height":100,"aspect_ratio":1}
@@ -467,6 +482,7 @@ extension ConfigurationStateTests.VideosAPITests {
             let accessToken = usesExplicitToken ? expectedToken : nil
             switch endpoint {
             case "playlists": _ = try await YouVersionAPI.Videos.playlists(organizationID: "org", accessToken: accessToken, session: session)
+            case "videos": _ = try await YouVersionAPI.Videos.videos(accessToken: accessToken, session: session)
             case "images":
                 _ = try await YouVersionAPI.Images.images(accessToken: accessToken, session: session)
             case "image":

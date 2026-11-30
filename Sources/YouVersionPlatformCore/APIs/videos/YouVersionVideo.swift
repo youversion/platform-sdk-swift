@@ -4,12 +4,10 @@ import Foundation
 public struct YouVersionVideo: Codable, Equatable, Sendable {
     /// The ID issued for this response. Use the latest returned ID for subsequent requests; it is not a stable identity.
     public let id: String
+    public let organizationID: String?
     public let title: String?
     public let description: String?
-    /// USFM expressions supplied by the API, including ranges and combined references.
-    public let references: [String]?
-    /// The chapter, verse, or range associated with the video, when it has a single passage.
-    public let passageID: String?
+    public let passageIDs: [String]?
     public let languageTag: String?
     public let runtime: Int?
     public let orientation: String?
@@ -39,8 +37,9 @@ public struct YouVersionVideo: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, description, references, runtime, orientation, thumbnail
-        case passageID = "passage_id"
+        case id, title, description, runtime, orientation, thumbnail
+        case organizationID = "organization_id"
+        case passageIDs = "passage_ids"
         case languageTag = "language_tag"
         case playbackSources = "playback_sources"
         case playbackPreviewSources = "playback_preview_sources"

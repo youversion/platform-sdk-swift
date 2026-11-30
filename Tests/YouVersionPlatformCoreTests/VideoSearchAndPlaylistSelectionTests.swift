@@ -15,7 +15,7 @@ extension ConfigurationStateTests {
             defer { HTTPMocking.clear(token: token) }
             HTTPMocking.setHandler(token: token) { request in
                 let components = try #require(URLComponents(url: request.url!, resolvingAgainstBaseURL: false))
-                #expect(components.path == "/v1-beta/search-unified")
+                #expect(components.path == "/v1/search-unified")
                 #expect(components.queryItems?.filter { $0.name == "fields[]" }.compactMap(\.value) == fields)
                 let json = #"{"videos":[{"id":"opaque.+/=?&"},{"id":"second"}]}"#
                 return (Data(json.utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
@@ -65,7 +65,7 @@ extension ConfigurationStateTests {
                 #expect(components.queryItems?.filter { $0.name == "fields[]" }.compactMap(\.value) == ["id", "title"])
                 #expect(components.queryItems?.first { $0.name == "page_size" }?.value == pageSize)
                 #expect(components.queryItems?.first { $0.name == "page_token" }?.value == cursor)
-                #expect(components.path == "/v1-beta/organizations/org/id/playlists")
+                #expect(components.path == "/v1/organizations/org/id/playlists")
                 #expect(request.cachePolicy == .useProtocolCachePolicy)
                 #expect(request.value(forHTTPHeaderField: "Accept-Language") == nil)
                 #expect(components.percentEncodedPath.contains("org%2Fid"))
