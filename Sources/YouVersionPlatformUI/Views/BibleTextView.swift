@@ -97,6 +97,19 @@ public struct BibleTextView: View {
         self.sourceHTML = sourceHTML
     }
 
+    var suppliedBlocks: [BibleTextBlock]? {
+        if let sourceHTML, verseIndicatorStyle != nil && textOptions.renderVerseNumbers {
+            return Self.blocks(
+                parsedFrom: sourceHTML, reference: reference, textOptions: textOptions, renderVerseNumbers: true
+            )
+        }
+        return providedBlocks
+    }
+
+    var versionLayoutDirection: LayoutDirection {
+        isVersionRightToLeft ? .rightToLeft : .leftToRight
+    }
+
     /// Returns Bible text with customizable verse numbers and a separate indicator tap action.
     ///
     /// Return nil from `style` to use the standard verse number and verse-tap behavior for that reference.
@@ -110,19 +123,6 @@ public struct BibleTextView: View {
         copy.verseIndicatorStyle = style
         copy.onVerseIndicatorSelected = onSelected
         return copy
-    }
-
-    var suppliedBlocks: [BibleTextBlock]? {
-        if let sourceHTML, verseIndicatorStyle != nil && textOptions.renderVerseNumbers {
-            return Self.blocks(
-                parsedFrom: sourceHTML, reference: reference, textOptions: textOptions, renderVerseNumbers: true
-            )
-        }
-        return providedBlocks
-    }
-
-    var versionLayoutDirection: LayoutDirection {
-        isVersionRightToLeft ? .rightToLeft : .leftToRight
     }
 
     private static func blocks(
