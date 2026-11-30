@@ -84,7 +84,7 @@ struct ContentCollectionsView: View {
                         throw YouVersionAPIError.invalidResponse
                     }
                 }
-                let page = try await YouVersionAPI.Videos.videos(pageSize: 99, pageToken: pageToken, session: language.videoSession)
+                let page = try await YouVersionAPI.Videos.videos(forLanguageTag: language.tag, pageSize: 99, pageToken: pageToken)
                 try Task.checkCancellation()
                 loadedVideos += page.videos
                 pageToken = page.nextPageToken
@@ -101,7 +101,7 @@ struct ContentCollectionsView: View {
     }
 
     private func publisherCollections(organizationIDs: Set<String>) async throws -> [ContentCollection] {
-        let session = language.videoSession
+        let languageTag = language.tag
         return try await withThrowingTaskGroup(of: [ContentCollection].self) { group in
             for organizationID in organizationIDs {
                 group.addTask {
@@ -115,7 +115,7 @@ struct ContentCollectionsView: View {
                             }
                         }
                         let page = try await YouVersionAPI.Videos.playlists(
-                            organizationID: organizationID, pageSize: "99", pageToken: pageToken, session: session
+                            organizationID: organizationID, forLanguageTag: languageTag, pageSize: "99", pageToken: pageToken
                         )
                         try Task.checkCancellation()
                         loaded += try page.playlists.map { playlist in
@@ -195,7 +195,7 @@ struct ContentVideoThumbnailView: View {
             }
             errorMessage = nil
             do {
-                let resolved = try await YouVersionAPI.Videos.video(id: videoID, size: "card", session: language.videoSession)
+                let resolved = try await YouVersionAPI.Videos.video(id: videoID, size: "card", forLanguageTag: language.tag)
                 try Task.checkCancellation()
                 loadedVideo = resolved
             } catch {

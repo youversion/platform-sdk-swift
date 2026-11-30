@@ -43,7 +43,7 @@ extension ConfigurationStateTests {
                 return (Data(json.utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
             }
             let page = try await YouVersionAPI.Search.videos(
-                query: "love + peace", organizationIDs: organizationIDs, acceptLanguage: "en-US,en;q=0.9",
+                query: "love + peace", organizationIDs: organizationIDs, forLanguageTag: "en-US,en;q=0.9",
                 pageSize: 99, pageToken: pageToken, accessToken: "search-tests", session: session
             )
             let video = try #require(page.videos.first)

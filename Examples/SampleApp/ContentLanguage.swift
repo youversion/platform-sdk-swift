@@ -3,17 +3,9 @@ import YouVersionPlatform
 
 final class ContentLanguage: Sendable {
     let tag: String
-    let videoSession: URLSession
 
     init(tag: String) {
         self.tag = tag
-        let configuration = URLSessionConfiguration.default
-        configuration.httpAdditionalHeaders = ["Accept-Language": tag]
-        videoSession = URLSession(configuration: configuration)
-    }
-
-    deinit {
-        videoSession.invalidateAndCancel()
     }
 
     /// Returns an accessible Bible in this language for image search and scripture previews.

@@ -396,17 +396,17 @@ extension ConfigurationStateTests.VideosAPITests {
         } throws: { ($0 as? YouVersionAPIRequestError)?.code == .invalidParameter }
     }
 
-    /// Preserves caller language preferences for video metadata, video collections and playlists.
+    /// Explicit language preferences win; nil preserves existing preferences, including on continuation requests.
     @MainActor
-    @Test(arguments: ["en-US,en;q=0.9", "fr-FR,fr;q=0.9"])
-    func preservesSessionLanguagePreferences(language: String) async throws {
+    @Test(arguments: [nil, "en-US,en;q=0.9", "fr-FR,fr;q=0.9"] as [String?], [nil, "de-DE,de;q=0.9"] as [String?])
+    func languagePreferences(language: String?, existingLanguage: String?) async throws {
         let originalAppKey = YouVersionPlatformConfiguration.appKey
         YouVersionPlatformConfiguration.configure(appKey: "thumbnail-tests")
         defer { YouVersionPlatformConfiguration.configure(appKey: originalAppKey) }
         let (baseSession, token) = HTTPMocking.makeSession()
         let configuration = baseSession.configuration
         var headers = configuration.httpAdditionalHeaders ?? [:]
-        headers["Accept-Language"] = language
+        headers["Accept-Language"] = existingLanguage
         configuration.httpAdditionalHeaders = headers
         let session = URLSession(configuration: configuration)
         defer {
@@ -415,15 +415,28 @@ extension ConfigurationStateTests.VideosAPITests {
             baseSession.invalidateAndCancel()
         }
         let videoData = Data(videoJSON.utf8)
+        let expectedLanguage = language ?? existingLanguage
         HTTPMocking.setHandler(token: token) { request in
-            let isVideo = request.url!.path.hasPrefix("/v1/videos/")
-            #expect(request.value(forHTTPHeaderField: "Accept-Language") == language)
-            let data = isVideo ? videoData : Data("{\"data\":[],\"total_size\":0}".utf8)
+            #expect(request.value(forHTTPHeaderField: "Accept-Language") == expectedLanguage)
+            let path = request.url!.path
+            let data: Data
+            if path.hasPrefix("/v1/videos/") {
+                data = videoData
+            } else if path.hasSuffix("/playlists/1") {
+                data = Data("{\"id\":1,\"title\":\"Playlist\"}".utf8)
+            } else {
+                data = Data("{\"data\":[],\"total_size\":0,\"next_page_token\":\"next\"}".utf8)
+            }
             return (data, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
-        _ = try await YouVersionAPI.Videos.playlists(organizationID: "org", session: session)
-        _ = try await YouVersionAPI.Videos.video(id: "video", session: session)
-        _ = try await YouVersionAPI.Videos.videos(session: session)
+        let playlists = try await YouVersionAPI.Videos.playlists(organizationID: "org", forLanguageTag: language, session: session)
+        _ = try await YouVersionAPI.Videos.playlists(
+            organizationID: "org", forLanguageTag: language, pageToken: playlists.nextPageToken, session: session
+        )
+        _ = try await YouVersionAPI.Videos.playlist(organizationID: "org", id: 1, forLanguageTag: language, session: session)
+        _ = try await YouVersionAPI.Videos.video(id: "video", forLanguageTag: language, session: session)
+        let videos = try await YouVersionAPI.Videos.videos(forLanguageTag: language, session: session)
+        _ = try await YouVersionAPI.Videos.videos(forLanguageTag: language, pageToken: videos.nextPageToken, session: session)
     }
 
     /// Refreshes expired default credentials while preserving explicit token overrides in every accessor.
