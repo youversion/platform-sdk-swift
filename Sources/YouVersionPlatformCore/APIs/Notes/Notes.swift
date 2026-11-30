@@ -122,12 +122,12 @@ public extension YouVersionAPI {
         }
 
         /// Deletes a note owned by the signed-in user. Requires `write_notes`.
-        /// Returns true on HTTP 204; throws for an empty ID, missing authentication, or HTTP failure.
+        /// Succeeds on HTTP 204. Throws for an empty ID, missing authentication, or HTTP failure.
         public static func deleteNote(
             id: String,
             accessToken providedToken: String? = nil,
             session: URLSession = .shared
-        ) async throws -> Bool {
+        ) async throws {
             guard !id.isEmpty else {
                 throw YouVersionAPIRequestError(code: .invalidParameter)
             }
@@ -135,7 +135,6 @@ public extension YouVersionAPI {
                 url: URLBuilder.noteURL(id: id), accessToken: providedToken, session: session,
                 method: "DELETE", successStatus: 204
             )
-            return true
         }
 
         private static func responseData(

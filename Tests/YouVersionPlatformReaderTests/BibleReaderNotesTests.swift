@@ -459,7 +459,7 @@ struct BibleReaderNotesTests {
     @Test
     func customActionReceivesSelectionAndPresetsHaveStableIDs() {
         var selected: [BibleReference] = []
-        let action = BibleReaderVerseAction(id: "custom", title: "Custom", systemImage: "star") { selected = $0 }
+        let action = BibleReaderVerseAction(id: "custom", title: "Custom", image: Image(systemName: "star")) { selected = $0 }
         action.action?([first])
         #expect(action.image == Image(systemName: "star"))
         #expect(selected == [first])

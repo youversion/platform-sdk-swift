@@ -25,19 +25,7 @@ public struct BibleReaderVerseAction: Identifiable, Sendable {
         case highlight, save, copy, share, custom
     }
 
-    /// Creates a custom button. Supply an ID unique within the action list.
-    /// The callback receives a snapshot of the selected references, sorted and merged into
-    /// contiguous ranges. The drawer closes and the selection clears before the callback runs.
-    public init(
-        id: String,
-        title: LocalizedStringResource,
-        systemImage: String,
-        action: @escaping @MainActor @Sendable ([BibleReference]) -> Void
-    ) {
-        self.init(id: id, title: title, image: Image(systemName: systemImage), action: action)
-    }
-
-    /// Creates a custom button with a host-provided image, including asset images.
+    /// Creates a custom button with an image, such as an asset image or an SF Symbol.
     /// Supply an ID unique within the action list. The callback receives sorted references
     /// merged into contiguous ranges, after the drawer closes and selection clears.
     public init(

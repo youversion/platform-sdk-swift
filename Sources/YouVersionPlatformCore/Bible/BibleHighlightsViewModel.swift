@@ -14,6 +14,7 @@ public class BibleHighlightsViewModel: ObservableObject {
 
     private let cache: BibleHighlightsCache
     private let repository: any BibleHighlightsRepositoryProtocol
+    private let notificationCenter: NotificationCenter
     nonisolated(unsafe) private var authStateObserver: NSObjectProtocol?
 
     // MARK: - Initialization
@@ -24,20 +25,24 @@ public class BibleHighlightsViewModel: ObservableObject {
     ) {
         self.cache = cache
         self.repository = repository
-        self.authStateObserver = NotificationCenter.default.addObserver(
-            forName: YouVersionPlatformConfiguration.authStateDidChangeNotification,
-            object: nil,
-            queue: nil
-        ) { [weak self] _ in
-            Task { @MainActor in
-                self?.reset()
-            }
-        }
+        notificationCenter = .default
+        observeAuthState()
+    }
+
+    init(
+        cache: BibleHighlightsCache,
+        repository: any BibleHighlightsRepositoryProtocol,
+        notificationCenter: NotificationCenter
+    ) {
+        self.cache = cache
+        self.repository = repository
+        self.notificationCenter = notificationCenter
+        observeAuthState()
     }
 
     deinit {
         if let authStateObserver {
-            NotificationCenter.default.removeObserver(authStateObserver)
+            notificationCenter.removeObserver(authStateObserver)
         }
     }
 
@@ -122,7 +127,18 @@ public class BibleHighlightsViewModel: ObservableObject {
     }
     
     // MARK: - Private Helper Methods
-    
+    private func observeAuthState() {
+        authStateObserver = notificationCenter.addObserver(
+            forName: YouVersionPlatformConfiguration.authStateDidChangeNotification,
+            object: nil,
+            queue: nil
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.reset()
+            }
+        }
+    }
+
     private func loadChapterFromServer(_ chapter: BibleReference, generation: Int) async {
         defer {
             if cache.loadGeneration == generation {

@@ -29,7 +29,7 @@ import Foundation
 /// them unchanged, or supply a replacement value directly. An update must change at least one field.
 public struct YouVersionNoteUpdate: Encodable, Sendable {
     /// A replacement value or explicit null for a nullable note field.
-    public struct Field<Value: Encodable & Sendable>: Encodable, Sendable {
+    public struct Field<Value: Sendable>: Sendable {
         fileprivate let replacement: Value?
 
         public static var clear: Self { Self(replacement: nil) }
@@ -37,16 +37,6 @@ public struct YouVersionNoteUpdate: Encodable, Sendable {
         /// Returns a field that replaces the current value.
         public static func value(_ value: Value) -> Self {
             Self(replacement: value)
-        }
-
-        /// Encodes a replacement value or explicit JSON null.
-        public func encode(to encoder: any Encoder) throws {
-            var container = encoder.singleValueContainer()
-            if let replacement {
-                try container.encode(replacement)
-            } else {
-                try container.encodeNil()
-            }
         }
     }
 
@@ -90,9 +80,9 @@ public struct YouVersionNoteUpdate: Encodable, Sendable {
     /// Encodes omitted, cleared, and replaced fields distinctly, validating replacement references.
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encodeIfPresent(title, forKey: .title)
+        try encodeNullableField(title, forKey: .title, into: &container)
         try container.encodeIfPresent(content, forKey: .content)
-        try container.encodeIfPresent(color, forKey: .color)
+        try encodeNullableField(color, forKey: .color, into: &container)
         if let references {
             if let replacement = references.replacement {
                 try container.encode(NotePassage(references: replacement), forKey: .references)
@@ -100,9 +90,19 @@ public struct YouVersionNoteUpdate: Encodable, Sendable {
                 try container.encodeNil(forKey: .references)
             }
         }
-        try container.encodeIfPresent(languageTag, forKey: .languageTag)
-        try container.encodeIfPresent(tags, forKey: .tags)
+        try encodeNullableField(languageTag, forKey: .languageTag, into: &container)
+        try encodeNullableField(tags, forKey: .tags, into: &container)
         try container.encodeIfPresent(status, forKey: .status)
+    }
+
+    private func encodeNullableField<Value: Encodable & Sendable>(
+        _ field: Field<Value>?,
+        forKey key: CodingKeys,
+        into container: inout KeyedEncodingContainer<CodingKeys>
+    ) throws {
+        if let field {
+            try container.encode(field.replacement, forKey: key)
+        }
     }
 
     private enum CodingKeys: String, CodingKey {
