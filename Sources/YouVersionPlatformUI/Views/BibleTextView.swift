@@ -17,7 +17,6 @@ public struct BibleTextView: View {
     private let placeholder: ((BibleTextLoadingPhase) -> AnyView)?
     private let providedBlocks: [BibleTextBlock]?
     private let sourceHTML: String?
-    private var needsVerseNumbersInHTML = false
     @State private var isVersionRightToLeft = false
     @State private var blocks: [BibleTextBlock]
     @State private var loadingPhase: BibleTextLoadingPhase?
@@ -36,28 +35,9 @@ public struct BibleTextView: View {
         textOptions: BibleTextOptions? = nil,
         onVerseTap: VerseTapAction? = nil
     ) {
-        self.init(
-            reference, textOptions: textOptions, onVerseTap: onVerseTap,
-            verseIndicatorStyle: nil, onVerseIndicatorSelected: nil
-        )
-    }
-
-    /// Creates Bible text with optional customized verse numbers and independent indicator taps.
-    /// Returning nil from `verseIndicatorStyle` keeps the standard number and verse-tap behavior.
-    /// Expanded targets use text-layout geometry on iOS 18+; iOS 17 uses the inline number's link.
-    /// Keep the style callback synchronous and side-effect free; load external data outside this view.
-    public init(
-        _ reference: BibleReference,
-        textOptions: BibleTextOptions? = nil,
-        onVerseTap: VerseTapAction? = nil,
-        verseIndicatorStyle: ((BibleReference) -> BibleVerseIndicatorStyle?)? = nil,
-        onVerseIndicatorSelected: ((BibleReference) -> Void)? = nil
-    ) {
         self.reference = reference
         self.textOptions = textOptions ?? BibleTextOptions()
         self.onVerseTap = onVerseTap
-        self.verseIndicatorStyle = verseIndicatorStyle
-        self.onVerseIndicatorSelected = onVerseIndicatorSelected
         self._selectedVerses = .constant([])
         self.focusedReference = nil
         self.placeholder = nil
@@ -74,32 +54,11 @@ public struct BibleTextView: View {
         placeholder: ((BibleTextLoadingPhase) -> AnyView)? = nil,
         focusedReference: BibleReference? = nil
     ) {
-        self.init(
-            reference, textOptions: textOptions, selectedVerses: selectedVerses, onVerseTap: onVerseTap,
-            placeholder: placeholder, focusedReference: focusedReference,
-            verseIndicatorStyle: nil, onVerseIndicatorSelected: nil
-        )
-    }
-
-    /// Creates selectable Bible text with optional customized verse numbers and indicator taps.
-    /// A nil style preserves standard rendering. Indicator taps do not invoke `onVerseTap`.
-    public init(
-        _ reference: BibleReference,
-        textOptions: BibleTextOptions? = nil,
-        selectedVerses: Binding<Set<BibleReference>>,
-        onVerseTap: VerseTapAction? = nil,
-        placeholder: ((BibleTextLoadingPhase) -> AnyView)? = nil,
-        focusedReference: BibleReference? = nil,
-        verseIndicatorStyle: ((BibleReference) -> BibleVerseIndicatorStyle?)? = nil,
-        onVerseIndicatorSelected: ((BibleReference) -> Void)? = nil
-    ) {
         self.reference = reference
         self.textOptions = textOptions ?? BibleTextOptions()
         self._selectedVerses = selectedVerses
         self.focusedReference = focusedReference
         self.onVerseTap = onVerseTap
-        self.verseIndicatorStyle = verseIndicatorStyle
-        self.onVerseIndicatorSelected = onVerseIndicatorSelected
         self.placeholder = placeholder
         self.blocks = []
         self.providedBlocks = nil
@@ -116,29 +75,8 @@ public struct BibleTextView: View {
         textOptions: BibleTextOptions = BibleTextOptions(),
         onVerseTap: VerseTapAction? = nil
     ) {
-        self.init(
-            html: html, reference: reference, textOptions: textOptions, onVerseTap: onVerseTap,
-            verseIndicatorStyle: nil, onVerseIndicatorSelected: nil
-        )
-    }
-
-    /// Renders supplied HTML with optional customized verse numbers and indicator taps.
-    public init(
-        html: String,
-        reference: BibleReference,
-        textOptions: BibleTextOptions = BibleTextOptions(),
-        onVerseTap: VerseTapAction? = nil,
-        verseIndicatorStyle: ((BibleReference) -> BibleVerseIndicatorStyle?)? = nil,
-        onVerseIndicatorSelected: ((BibleReference) -> Void)? = nil
-    ) {
-        let blocks = Self.blocks(
-            parsedFrom: html, reference: reference, textOptions: textOptions,
-            renderVerseNumbers: verseIndicatorStyle != nil && textOptions.renderVerseNumbers
-        )
-        self.init(
-            reference, blocks: blocks, textOptions: textOptions, onVerseTap: onVerseTap, sourceHTML: html,
-            verseIndicatorStyle: verseIndicatorStyle, onVerseIndicatorSelected: onVerseIndicatorSelected
-        )
+        let blocks = Self.blocks(parsedFrom: html, reference: reference, textOptions: textOptions)
+        self.init(reference, blocks: blocks, textOptions: textOptions, onVerseTap: onVerseTap, sourceHTML: html)
     }
 
     private init(
@@ -146,15 +84,11 @@ public struct BibleTextView: View {
         blocks: [BibleTextBlock] = [],
         textOptions: BibleTextOptions? = nil,
         onVerseTap: VerseTapAction? = nil,
-        sourceHTML: String? = nil,
-        verseIndicatorStyle: ((BibleReference) -> BibleVerseIndicatorStyle?)? = nil,
-        onVerseIndicatorSelected: ((BibleReference) -> Void)? = nil
+        sourceHTML: String? = nil
     ) {
         self.reference = reference
         self.textOptions = textOptions ?? BibleTextOptions()
         self.onVerseTap = onVerseTap
-        self.verseIndicatorStyle = verseIndicatorStyle
-        self.onVerseIndicatorSelected = onVerseIndicatorSelected
         self._selectedVerses = .constant([])
         self.focusedReference = nil
         self.placeholder = nil
@@ -163,16 +97,28 @@ public struct BibleTextView: View {
         self.sourceHTML = sourceHTML
     }
 
-    /// Configures a copy while retaining the original selection, loading, and verse-tap behavior.
-    package func withVerseIndicators(
+    /// Returns Bible text with customizable verse numbers and a separate indicator tap action.
+    ///
+    /// Return nil from `style` to use the standard verse number and verse-tap behavior for that reference.
+    /// Keep `style` synchronous and side-effect free. Expanded targets use text-layout geometry on
+    /// iOS 18 and later. On iOS 17, indicators use the inline number's link.
+    public func withVerseIndicators(
         style: @escaping (BibleReference) -> BibleVerseIndicatorStyle?,
         onSelected: @escaping (BibleReference) -> Void
     ) -> BibleTextView {
         var copy = self
-        copy.needsVerseNumbersInHTML = sourceHTML != nil && verseIndicatorStyle == nil && textOptions.renderVerseNumbers
         copy.verseIndicatorStyle = style
         copy.onVerseIndicatorSelected = onSelected
         return copy
+    }
+
+    var suppliedBlocks: [BibleTextBlock]? {
+        if let sourceHTML, verseIndicatorStyle != nil && textOptions.renderVerseNumbers {
+            return Self.blocks(
+                parsedFrom: sourceHTML, reference: reference, textOptions: textOptions, renderVerseNumbers: true
+            )
+        }
+        return providedBlocks
     }
 
     var versionLayoutDirection: LayoutDirection {
@@ -315,15 +261,6 @@ public struct BibleTextView: View {
             loadingPhase = .loading
         }
         do {
-            let suppliedBlocks: [BibleTextBlock]?
-            if needsVerseNumbersInHTML, let sourceHTML {
-                suppliedBlocks = Self.blocks(
-                    parsedFrom: sourceHTML, reference: reference, textOptions: textOptions,
-                    renderVerseNumbers: textOptions.renderVerseNumbers
-                )
-            } else {
-                suppliedBlocks = providedBlocks
-            }
             if let suppliedBlocks {
                 blocks = Self.blocksForDisplay(suppliedBlocks)
                 await updateVersionTextDirection()

@@ -37,7 +37,7 @@ struct BibleVerseIndicatorTests {
     }
 
     @Test
-    func allPublicInitializersRetainIndicatorCallbacksAndOldSignaturesRemainUsable() {
+    func modifierConfiguresIndicatorsForEveryInitializer() {
         let chapter = BibleReference(versionId: 3034, bookId: "GEN", chapter: 1)
         let reference = BibleReference(versionId: 3034, bookId: "GEN", chapter: 1, verse: 3)
         let style = BibleVerseIndicatorStyle(backgroundColor: .blue, minimumHitTargetSize: CGSize(width: 30, height: 30))
@@ -46,18 +46,48 @@ struct BibleVerseIndicatorTests {
         let action: (BibleReference) -> Void = { selected.append($0) }
         let html = "<div class='yv-v' v='GEN.1.3'><span class='yv-vlbl'>3</span>Text.</div>"
         let views = [
-            BibleTextView(chapter, verseIndicatorStyle: provider, onVerseIndicatorSelected: action),
-            BibleTextView(chapter, selectedVerses: .constant([]), verseIndicatorStyle: provider, onVerseIndicatorSelected: action),
-            BibleTextView(html: html, reference: chapter, verseIndicatorStyle: provider, onVerseIndicatorSelected: action)
+            BibleTextView(chapter),
+            BibleTextView(chapter, selectedVerses: .constant([])),
+            BibleTextView(html: html, reference: chapter)
         ]
-        for view in views {
+        for original in views {
+            let view = original.withVerseIndicators(style: provider, onSelected: action)
+            #expect(original.verseIndicatorStyle == nil)
             #expect(view.verseIndicatorStyle?(reference) == style)
             #expect(view.verseIndicatorStyle?(BibleReference(versionId: 3034, bookId: "GEN", chapter: 1, verse: 2)) == nil)
             view.onVerseIndicatorSelected?(reference)
         }
         #expect(selected == [reference, reference, reference])
-        #expect(BibleTextView(chapter).verseIndicatorStyle == nil)
-        #expect(BibleTextView(chapter, selectedVerses: .constant([])).verseIndicatorStyle == nil)
-        #expect(BibleTextView(html: html, reference: chapter).verseIndicatorStyle == nil)
+    }
+
+    @Test(arguments: [true, false])
+    func suppliedHTMLHasIndicatorLabelsWhenVerseNumbersAreEnabled(renderVerseNumbers: Bool) throws {
+        let html = """
+        <div class="p">
+            <span class="yv-v" v="3"></span><span class="yv-vlbl">3</span>Verse text.
+        </div>
+        """
+        let reference = BibleReference(versionId: 3034, bookId: "GEN", chapter: 1, verse: 3)
+        let original = BibleTextView(
+            html: html, reference: reference, textOptions: BibleTextOptions(renderVerseNumbers: renderVerseNumbers)
+        )
+        let style = BibleVerseIndicatorStyle(backgroundColor: .blue, minimumHitTargetSize: CGSize(width: 30, height: 30))
+        let configured = original
+            .withVerseIndicators(style: { _ in nil }, onSelected: { _ in })
+            .withVerseIndicators(style: { _ in style }, onSelected: { _ in })
+
+        let blocks = try #require(configured.suppliedBlocks)
+        let labels = blocks.flatMap { block in
+            block.text.asAttributedString.runs.compactMap { run in
+                run.bibleTextCategory == .verseLabel ? run.bibleReference : nil
+            }
+        }
+        #expect(labels == (renderVerseNumbers ? [reference] : []))
+        #expect(blocks.contains { $0.text.characters.contains("Verse text.") })
+
+        let originalBlocks = try #require(original.suppliedBlocks)
+        #expect(originalBlocks.allSatisfy { block in
+            block.text.asAttributedString.runs.allSatisfy { $0.bibleTextCategory != .verseLabel }
+        })
     }
 }
