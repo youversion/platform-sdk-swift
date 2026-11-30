@@ -490,8 +490,7 @@ struct NotesAPITests {
                     HTTPURLResponse(url: request.url!, statusCode: isDelete ? 204 : 200, httpVersion: nil, headerFields: nil)!)
         }
         if isDelete {
-            let deleted = try await YouVersionAPI.Notes.deleteNote(id: id, accessToken: "notes-tests", session: session)
-            #expect(deleted)
+            try await YouVersionAPI.Notes.deleteNote(id: id, accessToken: "notes-tests", session: session)
         } else {
             let note = try await YouVersionAPI.Notes.note(id: id, accessToken: "notes-tests", session: session)
             #expect(note.id == "40638")
@@ -510,7 +509,7 @@ struct NotesAPITests {
         await #expect {
             switch operation {
             case 0: _ = try await YouVersionAPI.Notes.note(id: "")
-            case 1: _ = try await YouVersionAPI.Notes.deleteNote(id: "")
+            case 1: try await YouVersionAPI.Notes.deleteNote(id: "")
             case 2: _ = try await YouVersionAPI.Notes.updateNote(id: "", update: YouVersionNoteUpdate(content: "New"))
             case 3: _ = try await YouVersionAPI.Notes.updateNote(id: "40638", update: YouVersionNoteUpdate())
             case 4: _ = try await YouVersionAPI.Notes.updateNote(id: "40638", update: YouVersionNoteUpdate(content: ""))
@@ -583,7 +582,7 @@ struct NotesAPITests {
             _ = try await YouVersionAPI.Notes.updateNote(
                 id: "40638", update: YouVersionNoteUpdate(content: "Changed"), accessToken: "notes-tests", session: session
             )
-        default: _ = try await YouVersionAPI.Notes.deleteNote(id: "40638", accessToken: "notes-tests", session: session)
+        default: try await YouVersionAPI.Notes.deleteNote(id: "40638", accessToken: "notes-tests", session: session)
         }
     }
 }

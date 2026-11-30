@@ -137,7 +137,7 @@ final class BibleReaderNoteDraft: Identifiable {
         guard let accessToken = YouVersionPlatformConfiguration.accessToken else {
             throw YouVersionAPIError.missingAuthentication
         }
-        _ = try await YouVersionAPI.Notes.deleteNote(id: id, accessToken: accessToken)
+        try await YouVersionAPI.Notes.deleteNote(id: id, accessToken: accessToken)
     }
 
     /// Removes a saved note only after the server confirms deletion, preserving the composer on failure.
