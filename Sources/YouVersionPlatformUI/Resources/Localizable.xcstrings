@@ -3938,7 +3938,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anulare"
+            "value" : "Anulați"
           }
         },
         "ru" : {
@@ -4946,7 +4946,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "سيطلب منك YouVersion منح الوصول قبل حفظ التمييزات."
+            "value" : "ستطلب منك YouVersion منح الوصول قبل أن يتمكن من حفظ إبراز النصوص."
           }
         },
         "zh-Hans" : {
@@ -4958,7 +4958,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YouVersion 將在儲存醒目標示前要求你授予存取權限。"
+            "value" : "YouVersion 將要求您授予存取權限，才能儲存重點標記。"
           }
         },
         "zh-HK" : {
@@ -4970,7 +4970,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Než budou zvýraznění uložena, YouVersion vás požádá o udělení přístupu."
+            "value" : "YouVersion vás požádá o udělení přístupu, než bude možné zvýraznění uložit."
           }
         },
         "nl" : {
@@ -5024,7 +5024,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "하이라이트를 저장하기 전에 YouVersion에서 액세스 권한을 요청합니다."
+            "value" : "YouVersion이 하이라이트를 저장하기 전에 액세스 권한을 부여하도록 요청합니다."
           }
         },
         "nb" : {
@@ -5048,7 +5048,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O YouVersion solicitará que você conceda acesso antes que os destaques possam ser salvos."
+            "value" : "A YouVersion pedirá sua permissão antes que os destaques possam ser salvos."
           }
         },
         "ro" : {
@@ -5090,7 +5090,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YouVersion, vurgular kaydedilmeden önce erişim izni vermenizi isteyecektir."
+            "value" : "YouVersion, vurguların kaydedilebilmesi için önce erişim izni vermenizi isteyecektir."
           }
         },
         "uk" : {
@@ -5108,7 +5108,7 @@
         "cy" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bydd YouVersion yn gofyn i ti ganiatáu mynediad cyn y gellir cadw amlygiadau."
+            "value" : "Bydd YouVersion yn gofyn am fynediad cyn y gellir cadw amlygiadau."
           }
         }
       }
@@ -5126,7 +5126,7 @@
         "af" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laat hierdie app toe om hoogtepunte met YouVersion te stoor?"
+            "value" : "Laat hierdie toep toe om kleurmerke met YouVersion te stoor?"
           }
         },
         "ar" : {
@@ -5144,7 +5144,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "允許此應用程式將醒目標示儲存至 YouVersion？"
+            "value" : "允許此應用程式將畫重點內容儲存至 YouVersion？"
           }
         },
         "zh-HK" : {
@@ -5156,7 +5156,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Povolit YouVersion ukládat zvýraznění v této aplikaci?"
+            "value" : "Povolit této aplikaci ukládání zvýraznění pomocí YouVersion?"
           }
         },
         "nl" : {
@@ -5210,13 +5210,13 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 앱이 YouVersion에 하이라이트를 저장하도록 허용하시겠습니까?"
+            "value" : "이 앱이 YouVersion과 함께 하이라이트를 저장하도록 허용하시겠습니까?"
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tillate denne appen å lagre markeringer i YouVersion?"
+            "value" : "Tillat denne appen å lagre markeringer hos YouVersion?"
           }
         },
         "pl" : {
@@ -5228,7 +5228,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Permitir que esta aplicação guarde destaques com a YouVersion?"
+            "value" : "Permitir que esta aplicação guarde destaques com o YouVersion?"
           }
         },
         "pt-BR" : {
@@ -5246,7 +5246,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Разрешить этому приложению сохранять маркеры в YouVersion?"
+            "value" : "Разрешить этому приложению сохранять выделения с помощью YouVersion?"
           }
         },
         "sr-Latn" : {
@@ -6872,7 +6872,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nota a piè di pagina"
+            "value" : "Note a piè di pagina"
           }
         },
         "ja" : {
@@ -6962,7 +6962,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chú thích"
+            "value" : "Chú thích cuối trang"
           }
         },
         "cy" : {
@@ -11995,6 +11995,2982 @@
         }
       }
     },
+    "notesAddedNoteOn" : {
+      "comment" : "Line showing when the user saved a note. {{date}} is the formatted date, for example Nov 19, 2026. Keep {{date}} unchanged and move it where the language needs it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You added a note on {{date}}"
+          }
+        },
+        "af" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ig" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ị tinyerè ndetu na {{date}}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agregaste una nota el {{date}}"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cy" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "notesDelete" : {
+      "comment" : "Button that deletes a saved note.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete"
+          }
+        },
+        "af" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ig" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hichapụ́"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cy" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "notesDeleteMessage" : {
+      "comment" : "Message of the confirmation dialog for deleting a saved note. The text the user is currently typing is not deleted.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This note will be permanently deleted. Your unsaved note text will be kept."
+          }
+        },
+        "af" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ig" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A gà-èhichapụ́ ndetu a kpamkpam. A gà-èdébé ederede ndetu gị ị ná-échekwabèghị."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta nota se eliminará de forma permanente. El texto de tu nota sin guardar se conservará."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cy" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "notesDeleteTitle" : {
+      "comment" : "Title of a confirmation dialog shown before a saved note is deleted.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete saved note?"
+          }
+        },
+        "af" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ig" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hichapụ́ ndetu echekwarà?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar la nota guardada?"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cy" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "notesDiscard" : {
+      "comment" : "Button that confirms throwing away an unsaved note.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard"
+          }
+        },
+        "af" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ig" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tụfuo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descartar"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cy" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "notesDiscardMessage" : {
+      "comment" : "Message of the confirmation dialog for leaving an unsaved note.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your note hasn’t been saved. Discard your changes?"
+          }
+        },
+        "af" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ig" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Echekwabèghị ndetu gị. Ị̀ chọrọ̀ ịtụfu mgbanwe ndị ị merè?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu nota no se ha guardado. ¿Quieres descartar los cambios?"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cy" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "notesDiscardTitle" : {
+      "comment" : "Title of a confirmation dialog shown when the user leaves a note that has not been saved.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard note?"
+          }
+        },
+        "af" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ig" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tụfuo ndetu?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Descartar la nota?"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cy" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "notesPlaceholder" : {
+      "comment" : "Placeholder text in the empty note text field.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Note…"
+          }
+        },
+        "af" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ig" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinye Ndetu…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agregar nota…"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cy" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "notesPreviouslySaved" : {
+      "comment" : "Heading above the list of notes the user already saved for the selected verses.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previously Saved"
+          }
+        },
+        "af" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ig" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ndị Echekwarà Na Mbụ"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notas guardadas"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cy" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "notesPrivate" : {
+      "comment" : "Visibility option meaning only the author can see the note.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Private"
+          }
+        },
+        "af" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ig" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dị̀ Nzuzo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privada"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cy" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "notesPublic" : {
+      "comment" : "Visibility option meaning other people can see the note.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Public"
+          }
+        },
+        "af" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ig" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nke Ọha"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pública"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cy" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "notesReplace" : {
+      "comment" : "Button that confirms replacing unsaved note text with a saved note.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace"
+          }
+        },
+        "af" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ig" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dòchié"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reemplazar"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cy" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "notesReplaceMessage" : {
+      "comment" : "Message of the confirmation dialog for opening a saved note over unsaved text.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your unsaved changes will be discarded when you open this saved note."
+          }
+        },
+        "af" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ig" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A gà-àtụfù mgbanwe ndị ị ná-échekwabèghị mgbe ị meperè ndetu a echekwarà."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus cambios sin guardar se descartarán cuando abras esta nota guardada."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cy" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "notesReplaceTitle" : {
+      "comment" : "Title of a confirmation dialog shown when the user opens a saved note while the note editor has unsaved text.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace unsaved changes?"
+          }
+        },
+        "af" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ig" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dochie mgbanwe ndị a ná-échekwabèghị?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Reemplazar los cambios sin guardar?"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cy" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "notesSave" : {
+      "comment" : "Button that saves the note the user is writing.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        },
+        "af" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ig" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chekwaa"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cy" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "notesVerseIndicatorAccessibilityLabel" : {
+      "comment" : "Spoken label for the marker beside a verse that opens its saved notes. {{verse}} is the verse number or range, for example 3 or 3-5.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes {{verse}}"
+          }
+        },
+        "af" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ig" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ndetu-Gasị {{verse}}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notas {{verse}}"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cy" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        }
+      }
+    },
     "offlineConnectionLostMessage" : {
       "comment" : "Offline placeholder message when internet connection is lost.",
       "extractionState" : "manual",
@@ -12572,7 +15548,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "حسناً"
+            "value" : "موافق"
           }
         },
         "zh-Hans" : {
@@ -12704,7 +15680,7 @@
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OK"
+            "value" : "Aceptar"
           }
         },
         "sv" : {
@@ -13723,8 +16699,8 @@
         },
         "fi" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Viimeisimmät versiot"
           }
         },
         "fr" : {
@@ -13868,7 +16844,7 @@
         "af" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Streekstale"
+            "value" : "Streek"
           }
         },
         "ar" : {
@@ -14030,7 +17006,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Khu vực"
+            "value" : "Khu Vực"
           }
         },
         "cy" : {
@@ -14324,7 +17300,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "검색"
+            "value" : "찾기"
           }
         },
         "nb" : {
@@ -14366,7 +17342,7 @@
         "sr-Latn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pretraži"
+            "value" : "Pretražite"
           }
         },
         "es" : {
@@ -14467,8 +17443,8 @@
         },
         "fi" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Hae kieliä"
           }
         },
         "fr" : {
@@ -14653,8 +17629,8 @@
         },
         "fi" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Hae Versioita"
           }
         },
         "fr" : {
@@ -15572,13 +18548,13 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Přihlásit se"
+            "value" : "Přihlášení"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inloggen"
+            "value" : "Aanmelden"
           }
         },
         "fi" : {
@@ -15608,7 +18584,7 @@
         "ig" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bànyé"
+            "value" : "Banye"
           }
         },
         "it" : {
@@ -15644,7 +18620,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Iniciar sessão"
+            "value" : "Entrar"
           }
         },
         "pt-BR" : {
@@ -15710,7 +18686,7 @@
         "cy" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mewngofnoda"
+            "value" : "Mewngofnodi"
           }
         }
       }
@@ -16286,7 +19262,7 @@
         "af" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "BEKENDSTELLING"
+            "value" : "Stel bekend"
           }
         },
         "ar" : {
@@ -16641,6 +19617,192 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dim Diolch"
+          }
+        }
+      }
+    },
+    "signInParagraph" : {
+      "comment" : "Message on the sign-in prompt explaining that an app wants to connect to the user's account. {{appName}} is the requesting app's name; keep YouVersion and Bible App as brand names.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{{appName}} wants to connect to your YouVersion Bible App account. This will allow them to see and interact with your Bible App activity. Would you like to proceed?"
+          }
+        },
+        "af" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{{appName}} versoek toegang tot jou YouVersion Bybeltoep-rekening. Dit sal hulle toelaat om jou aktiwiteit in die Bybeltoep te volg en die inligting te gebruik. Wil jy voortgaan?"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{{appName}} يريد الاتصال بحساب تطبيق الكتاب المقدس YouVersion الخاص بك. سيتيح لهم ذلك رؤية نشاطك في تطبيق الكتاب المقدس والتفاعل معه. هل تريد المتابعة؟"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{{appName}} 想与你的 YouVersion 圣经软件账户连接。这将允许他们查看你的圣经软件活动并与之互动。你是否愿意继续？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{{appName}} 想與你的 YouVersion 聖經軟體帳戶連接。這將允許他們查看你的聖經軟體活動並與之互動。你要繼續嗎？"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{{appName}} 想要連接你的 YouVersion 聖經軟件帳戶。這將允許他們查看你的聖經軟件活動並與之互動。你是否想繼續嗎？"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{{appName}} se chce připojit k vašemu účtu YouVersion Bible App. To jim umožní zobrazit vaši aktivitu v Bible App a pracovat s ní. Chcete pokračovat?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{{appName}} wil verbinding maken met je YouVersion Bijbel App-account. Hierdoor kan hij of zij je activiteiten in de Bijbel App bekijken en erop reageren. Wil je doorgaan?"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{{appName}} haluaa yhdistää YouVersion Bible App -tiliisi. Tämä antaa heille mahdollisuuden nähdä ja olla vuorovaikutuksessa Bible App -toimintasi kanssa. Haluatko jatkaa?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{{appName}} souhaite se connecter à ton compte YouVersion Bible App. Cela leur permettra de voir et d'interagir avec ton activité sur l'application Bible. Souhaites-tu continuer?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{{appName}} möchte eine Verbindung zu deinem YouVersion Bibel-App-Konto herstellen. Dadurch kann diese App deine Bibel-App-Aktivitäten sehen und damit interagieren. Möchtest du fortfahren?"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{{appName}} csatlakozni szeretne a YouVersion Biblia App fiókjához. Ez lehetővé teszi számukra, hogy lássák és kezeljék a Biblia App tevékenységedet. Szeretnéd folytatni?"
+          }
+        },
+        "ig" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{{appName}} chọrọ ijikọ na akaụntụ Ngwá Baịbụl YouVersion gị. Nke a gà-ènyé ha ohere ịhụ ma sòró ihe omume Ngwá Baịbụl gị ná-èmekọrịtá ihe. Ị̀ gà-àchọ́ ịga n'ihu?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{{appName}} vuole connettersi al tuo account YouVersion Bible App. Ciò consentirà loro di vedere e interagire con la tua attività su Bible App. Vuoi procedere?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{{appName}} はあなたのYouVersion Bible Appアカウントに接続しようとしています。これにより、あなたのBible Appのアクティビティを閲覧・操作できるようになります。続行しますか？\n"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{{appName}} 서비스가 YouVersion 성경 앱 계정에 연결하려고 합니다. 연결하면 해당 서비스가 회원님의 성경 앱 활동을 확인하고 상호작용할 수 있습니다. 계속하시겠습니까?"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{{appName}} ønsker å koble seg til YouVersion Bibelappen-kontoen din. Dette lar dem se og samhandle med Bibelappaktiviteten din. Vil du fortsette?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{{appName}} pretende ligar-se à sua conta da App da Bíblia YouVersion. Isto permitir-lhes-á ver e interagir com a sua atividade na App da Bíblia. Deseja prosseguir?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{{appName}} quer se conectar à sua conta do App da Bíblia da YouVersion. Isso permitirá que eles vejam e interajam com sua atividade no App da Bíblia. Deseja continuar?"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{{appName}} dorește să se conecteze la contul dvs. YouVersion Bible App. Aceasta le va permite să vadă și să interacționeze cu activitatea dvs. din Bible App. Doriți să continuați?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{{appName}} хочет подключиться к вашей учетной записи приложения Библия YouVersion. Это позволит им видеть вашу активность в приложении Библия и взаимодействовать с ней. Хотите продолжить?"
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{{appName}} želi da se poveže sa vašim YouVersion Bible App nalogom. Ovo će im omogućiti da vide vašu aktivnost u Bible App i da komuniciraju s njom. Da li želite da nastavite?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{{appName}} Quiere conectarse a tu cuenta de la aplicación Biblia de YouVersion. Esto les permitirá ver e interactuar con tu actividad en la aplicación Biblia. ¿Te gustaría continuar?"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{{appName}} quiere conectarse a tu cuenta de la Biblia App de YouVersion. Esto les permitirá ver e interactuar con tu actividad en la Biblia App. ¿Te gustaría continuar?"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{{appName}} vill ansluta till ditt YouVersion Bible App-konto. Detta gör att de kan se och interagera med din aktivitet i Bibelappen. Vill du fortsätta?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{{appName}}, YouVersion Kutsal Kitap uygulaması hesabınıza bağlanmak istiyor. Bu, uygulama etkinliğinizi görmelerine ve etkileşime girmelerine olanak tanıyacak. Devam etmek ister misiniz?"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{{appName}} хоче підключитися до вашого облікового запису застосунку Біблія YouVersion. Це дозволить їм бачити вашу активність у застосунку Біблія та взаємодіяти з нею. Бажаєте продовжити?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{{appName}} muốn kết nối với tài khoản Ứng dụng Kinh Thánh YouVersion của bạn. Điều này sẽ cho phép họ xem và tương tác với hoạt động Ứng dụng Kinh Thánh của bạn. Bạn có muốn tiếp tục không?"
+          }
+        },
+        "cy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mae{{appName}} am gysylltu â'th gyfrif Ap Beibl YouVersion. Bydd hyn yn caniatáu iddyn nhw weld a rhyngweithio â'th weithgaredd Ap Beibl. Hoffet ti barhau?"
           }
         }
       }
@@ -17036,7 +20198,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ستحتاج إلى تسجيل الدخول مرة أخرى للوصول إلى النصوص الخاصة بك."
+            "value" : "ستحتاج إلى تسجيل الدخول مرة أخرى للوصول إلى ملاحظاتك المميزة."
           }
         },
         "zh-Hans" : {
@@ -17138,7 +20300,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Você precisará entrar novamente para acessar os destaques."
+            "value" : "Você precisará entrar novamente para acessar seus destaques."
           }
         },
         "ro" : {
@@ -17198,7 +20360,7 @@
         "cy" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bydd angen i ti fewngofnodi eto i gael mynediad at dy uchafbwyntiau."
+            "value" : "Bydd angen i ti fewngofnodi eto i gael mynediad at dy amlygiadau."
           }
         }
       }
@@ -17216,7 +20378,7 @@
         "af" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meld tog af"
+            "value" : "Teken wel uit"
           }
         },
         "ar" : {
@@ -17408,7 +20570,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لم يتم حفظ بعض تمييزاتك بعد، وستُفقد إذا قمت بتسجيل الخروج. هل تريد تسجيل الخروج على أي حال؟"
+            "value" : "لم يتم حفظ بعض التمييزات الخاصه بك بعد، وستُفقد إذا قمت بتسجيل الخروج. هل تريد تسجيل الخروج على أي حال؟"
           }
         },
         "zh-Hans" : {
@@ -17432,7 +20594,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Některá vaše zvýraznění ještě nebyla uložena a, pokud se nyní odhlásíte, budou ztracena. Chcete se přesto odhlásit?"
+            "value" : "Některá vaše zvýraznění ještě nebyla uložena a budou ztracena, pokud se odhlásíte. Chcete se přesto odhlásit?"
           }
         },
         "nl" : {
@@ -17552,7 +20714,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bazı vurgularınız henüz kaydedilmedi ve oturumu kapatırsanız kaybolacaklar. Yine de oturumu kapatmak istiyor musunuz?"
+            "value" : "Bazı vurgulamalarınız henüz kaydedilmedi ve oturumu kapatırsanız kaybolacaklardır. Yine de oturumu kapatmak istiyor musunuz?"
           }
         },
         "uk" : {
@@ -17570,7 +20732,7 @@
         "cy" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nid yw rhai o'th amlygiadau wedi'u cadw eto, a byddan nhw'n cael eu colli os byddi di'n allgofnodi. Wyt ti am allgofnodi beth bynnag?"
+            "value" : "Nid yw rhai o'ch amlygiadau wedi'u cadw eto, a byddan nhw'n cael eu colli os byddi di'n allgofnodi. A wyt am allgofnodi beth bynnag?"
           }
         }
       }
@@ -17594,7 +20756,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "حفظ تمييزاتك؟"
+            "value" : "هل تريد حفظ ملاحظاتك المميزة؟"
           }
         },
         "zh-Hans" : {
@@ -17618,7 +20780,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uložit zvýraznění?"
+            "value" : "Uložit vaše zvýraznění?"
           }
         },
         "nl" : {
@@ -17696,7 +20858,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Salvar destaques?"
+            "value" : "Salvar seus destaques?"
           }
         },
         "ro" : {
@@ -17750,13 +20912,13 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lưu các điểm nổi bật của bạn?"
+            "value" : "Lưu các điểm đánh dấu của bạn?"
           }
         },
         "cy" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cadw dy amlygiadau?"
+            "value" : "Cadw eich amlygiadau?"
           }
         }
       }
@@ -17882,7 +21044,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tem certeza de que deseja sair da YouVersion?"
+            "value" : "Você tem certeza de que deseja sair da YouVersion?"
           }
         },
         "ro" : {
