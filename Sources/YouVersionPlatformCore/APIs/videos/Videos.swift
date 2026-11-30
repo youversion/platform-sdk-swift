@@ -4,11 +4,45 @@ import FoundationNetworking
 #endif
 
 public extension YouVersionAPI {
-    /// Organization playlists and video metadata.
+    /// Accessible videos, organization playlists and video metadata.
     struct Videos {
         private static let requestHeaders = ["Accept": "application/json"]
 
         private init() {}
+
+        /// Returns one page of videos accessible to the calling app, across all publishers.
+        /// - Parameters:
+        ///   - pageSize: A page size from 1 through 99, or nil for the server default, 25.
+        ///   - pageToken: The previous page's continuation token. Keep the session language preferences unchanged;
+        ///     page size may change. Continue while a token is present, including on empty pages.
+        ///   - accessToken: An optional access token; otherwise uses and refreshes the configured token.
+        ///   - session: The session whose language preferences select the video language.
+        /// - Returns: Full video resources with ready-to-use thumbnails, or an empty final page for HTTP 204.
+        /// - Throws: Invalid parameters, authentication, HTTP, network, or decoding errors.
+        public static func videos(
+            pageSize: Int? = nil,
+            pageToken: String? = nil,
+            accessToken providedToken: String? = nil,
+            session: URLSession = .shared
+        ) async throws -> YouVersionVideoCollection {
+            guard pageSize.map({ (1...99).contains($0) }) ?? true else {
+                throw YouVersionAPIRequestError(code: .invalidParameter)
+            }
+            guard let url = URLBuilder.videosURL(pageSize: pageSize, pageToken: pageToken) else {
+                throw URLError(.badURL)
+            }
+            guard let data = try await YouVersionAPI.dataIfPresent(
+                at: url, accessToken: await YouVersionAPI.accessToken(providedToken: providedToken, session: session),
+                session: session, headers: requestHeaders
+            ) else {
+                return YouVersionVideoCollection(videos: [], nextPageToken: nil, totalSize: 0)
+            }
+            let page = try JSONDecoder().decode(YouVersionVideoCollection.self, from: data)
+            return YouVersionVideoCollection(
+                videos: try page.videos.map { try resolvedVideo($0) },
+                nextPageToken: page.nextPageToken, totalSize: page.totalSize
+            )
+        }
 
         /// Returns one page of playlists, optionally limited to selected fields.
         /// Supported fields are `id`, `title`, `description`, `type`, `total`, and `videos`.
@@ -94,7 +128,7 @@ public extension YouVersionAPI {
             return try resolvedVideo(JSONDecoder().decode(YouVersionVideo.self, from: data), size: size)
         }
 
-        /// Resolves thumbnail sizing for a video returned by either metadata or search.
+        /// Resolves thumbnail sizing for a video returned by metadata, a collection, or search.
         static func resolvedVideo(_ video: YouVersionVideo, size: String? = nil) throws -> YouVersionVideo {
             var result = video
             guard let thumbnailURL = result.thumbnail?.url else {

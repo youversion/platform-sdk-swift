@@ -23,7 +23,7 @@ extension ConfigurationStateTests {
             let organizationIDs = ["09d8dc67-6b79-4db8-95fb-b9055258b85b", "550E8400-E29B-41D4-A716-446655440000"]
             let pageToken = "a+b/c==&?% fragment"
             let json = """
-            {"videos":[{"id":"new+opaque/id=","title":"Love","passage_id":"JHN.3.16+JHN.3.18","language_tag":"en",
+            {"videos":[{"id":"new+opaque/id=","title":"Love","passage_ids":["JHN.3.16","JHN.4.1"],"language_tag":"en",
             "thumbnail":{"url":"https://cdn.example.com/video-images/ref.payload.signature/art.jpg?signature=a%2Bb%2F%3D&size=thumb"},
             "playback_sources":[{"url":"https://media.example.com/clip.m3u8","format":"hls"}],"playback_preview_sources":[]}],
             "user_intent":"text","did_you_mean":["love"],"search_instead_for":"love","next_page_token":"next+opaque/="}
@@ -34,7 +34,7 @@ extension ConfigurationStateTests {
                 #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer search-tests")
                 #expect(request.value(forHTTPHeaderField: "Accept-Language") == "en-US,en;q=0.9")
                 #expect(request.value(forHTTPHeaderField: "Accept") == "application/json")
-                #expect(components.path == "/v1-beta/search-videos")
+                #expect(components.path == "/v1/search-videos")
                 #expect(components.queryItems?.filter { $0.name == "organization_ids[]" }.compactMap(\.value) == organizationIDs)
                 #expect(components.queryItems?.contains(URLQueryItem(name: "page_token", value: pageToken)) == true)
                 #expect(components.queryItems?.contains(URLQueryItem(name: "query", value: "love + peace")) == true)
@@ -48,8 +48,7 @@ extension ConfigurationStateTests {
             )
             let video = try #require(page.videos.first)
             #expect(video.id == "new+opaque/id=")
-            #expect(video.passageID == "JHN.3.16+JHN.3.18")
-            #expect(video.references == nil)
+            #expect(video.passageIDs == ["JHN.3.16", "JHN.4.1"])
             #expect(video.playbackSources.first?.format == "hls")
             let thumbnailURL = try #require(video.thumbnail?.url)
             let thumbnail = try #require(URLComponents(url: thumbnailURL, resolvingAgainstBaseURL: false))

@@ -79,7 +79,6 @@ public enum YouVersionAPI {
         )
     }
 
-    // TODO: Remove temporary playlist HTTP 204 diagnostics after YPE-6461 verification.
     private static func response(
         at url: URL,
         accessToken: String?,
@@ -88,8 +87,6 @@ public enum YouVersionAPI {
         headers: [String: String]
     ) async throws -> (data: Data?, httpResponse: HTTPURLResponse) {
         var request = urlRequest(with: url, accessToken: accessToken, session: session)
-        let isPlaylistCollection = ["/v1/organizations/", "/v1-beta/organizations/"].contains(where: url.path.hasPrefix)
-            && url.path.hasSuffix("/playlists")
         for (field, value) in headers {
             request.setValue(value, forHTTPHeaderField: field)
         }
@@ -101,14 +98,6 @@ public enum YouVersionAPI {
         }
 
         if httpResponse.statusCode == 204 && allowsNoContent {
-            if isPlaylistCollection {
-                YouVersionPlatformLogger.error(
-                    "Playlist HTTP 204: request URL=\(url.absoluteString); response URL=\(httpResponse.url?.absoluteString ?? "nil"); "
-                        + "response headers=\(httpResponse.allHeaderFields); response bytes=\(data.count); "
-                        + "response body=\(String(data: data, encoding: .utf8) ?? "base64: " + data.base64EncodedString())",
-                    category: "API"
-                )
-            }
             return (nil, httpResponse)
         }
 
