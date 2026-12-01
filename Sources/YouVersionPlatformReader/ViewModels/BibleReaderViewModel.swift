@@ -381,16 +381,20 @@ final class BibleReaderViewModel: ReaderThemeProviding {
             return
         }
         scrollAction = .reference(ScrollTarget(reference: reference, shouldFocus: shouldFocus))
-        chapterArming.onProgrammaticScroll()
+        if hasPendingVerseTarget {
+            chapterArming.onProgrammaticScroll()
+        }
     }
 
-    /// Whether a scroll to a verse is still pending, so the chapter is not
-    /// opening at its top.
+    /// Whether a scroll to a verse below the chapter's start is still pending,
+    /// so the chapter is not opening at its top. A target on verse 1 lands at
+    /// the top, which is where an untouched chapter already opens, so it leaves
+    /// the chapter armed.
     var hasPendingVerseTarget: Bool {
-        if case .reference = scrollAction {
-            return true
+        guard case .reference(let target) = scrollAction else {
+            return false
         }
-        return false
+        return (target.reference.verseStart ?? 1) > 1
     }
 
     /// Marks the current ``scrollAction`` as consumed once the reader has begun acting on it,

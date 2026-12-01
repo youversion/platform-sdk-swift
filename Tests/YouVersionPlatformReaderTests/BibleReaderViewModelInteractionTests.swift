@@ -193,6 +193,43 @@ import Testing
     }
 
     @Test
+    func handleScrollCountsAChapterOpenedOnItsFirstVerse() {
+        var callCount = 0
+        let reference = BibleReference(versionId: Support.versionId, bookId: "JHN", chapter: 1, verse: 1)
+        let viewModel = Support.makeViewModel(
+            reference: reference,
+            showsFullChapter: true,
+            onChapterComplete: { _ in callCount += 1 }
+        )
+        viewModel.scrollViewHeight = 800
+        viewModel.versionsViewModel.switchToVersion(Support.makeBibleVersion(id: Support.versionId))
+        viewModel.setScrollTarget()
+
+        // Verse 1 is the chapter's top, so the read still counts.
+        viewModel.handleScroll(offset: -1200, contentHeight: 2000)
+        viewModel.handleScroll(offset: -1200, contentHeight: 2000)
+        #expect(callCount == 1)
+    }
+
+    @Test
+    func handleScrollCountsAOneScreenChapterOpenedOnItsFirstVerse() {
+        var callCount = 0
+        let reference = BibleReference(versionId: Support.versionId, bookId: "JHN", chapter: 1, verse: 1)
+        let viewModel = Support.makeViewModel(
+            reference: reference,
+            showsFullChapter: true,
+            onChapterComplete: { _ in callCount += 1 }
+        )
+        viewModel.scrollViewHeight = 800
+        viewModel.versionsViewModel.switchToVersion(Support.makeBibleVersion(id: Support.versionId))
+        viewModel.setScrollTarget()
+
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        #expect(callCount == 1)
+    }
+
+    @Test
     func resetChapterCompleteTrackingKeepsAPendingVerseTargetDisarmed() {
         var callCount = 0
         let reference = BibleReference(versionId: Support.versionId, bookId: "JHN", chapter: 1, verse: 51)

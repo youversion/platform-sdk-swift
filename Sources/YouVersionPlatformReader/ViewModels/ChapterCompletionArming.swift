@@ -22,50 +22,50 @@ import Foundation
 /// starts a new visit, which is the point at which the reader has genuinely
 /// left this one behind.
 struct ChapterCompletionArming: Equatable {
-    private var seenTop: Bool
-    private var scrolledPastTop = false
-    private var countedThisVisit = false
+    private var hasSeenTop: Bool
+    private var hasScrolledPastTop = false
+    private var hasCountedThisVisit = false
 
     init(opensAtChapterTop: Bool) {
-        seenTop = opensAtChapterTop
+        hasSeenTop = opensAtChapterTop
     }
 
     /// Whether reaching the bottom should count the chapter now.
     var isArmed: Bool {
-        seenTop && !countedThisVisit
+        hasSeenTop && !hasCountedThisVisit
     }
 
     /// A different chapter is being shown, which starts a new visit.
     mutating func reset(opensAtChapterTop: Bool) {
-        seenTop = opensAtChapterTop
-        scrolledPastTop = false
-        countedThisVisit = false
+        hasSeenTop = opensAtChapterTop
+        hasScrolledPastTop = false
+        hasCountedThisVisit = false
     }
 
     /// A programmatic scroll is running. Jumping is not reading, so the chapter
     /// is disarmed until the top is observed again.
     mutating func onProgrammaticScroll() {
-        seenTop = false
+        hasSeenTop = false
     }
 
     /// The content's top edge in the viewport: zero at the top, negative once
     /// it has scrolled above the viewport.
     mutating func onLeadingEdge(_ offset: CGFloat) {
-        guard !seenTop else {
+        guard !hasSeenTop else {
             return
         }
         if offset < 0 {
-            scrolledPastTop = true
-        } else if scrolledPastTop {
-            seenTop = true
+            hasScrolledPastTop = true
+        } else if hasScrolledPastTop {
+            hasSeenTop = true
         }
     }
 
     /// The chapter has just been counted. Another count requires a different
     /// chapter to be shown first.
     mutating func consume() {
-        countedThisVisit = true
-        seenTop = false
-        scrolledPastTop = false
+        hasCountedThisVisit = true
+        hasSeenTop = false
+        hasScrolledPastTop = false
     }
 }
