@@ -29,7 +29,7 @@ struct ContentVideoView: View {
                     } description: {
                         Text(playbackError)
                     } actions: {
-                        Button("Retry") { retryID = UUID() }
+                        Button(String.localized("retry")) { retryID = UUID() }
                             .accessibilityIdentifier("library.retryPlayback")
                     }
                 } else if playbackURL != nil {
