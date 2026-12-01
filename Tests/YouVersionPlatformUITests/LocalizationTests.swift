@@ -73,6 +73,56 @@ import YouVersionPlatformUI
             localizedString(forKey: "suggested", languageCode: "en") == "Suggested"
         )
     }
+
+    @Test(arguments: [
+        ("notesPreviouslySaved", "Previously Saved"),
+        ("notesReplaceTitle", "Replace unsaved changes?"),
+        ("notesReplaceMessage", "Your unsaved changes will be discarded when you open this saved note."),
+        ("notesReplace", "Replace"),
+        ("notesDelete", "Delete"),
+        ("notesDeleteTitle", "Delete saved note?"),
+        ("notesDeleteMessage", "This note will be permanently deleted. Your unsaved note text will be kept."),
+        ("notesSave", "Save"),
+        ("notesPrivate", "Private"),
+        ("notesPublic", "Public"),
+        ("notesPlaceholder", "Add Note…"),
+        ("notesDiscardTitle", "Discard note?"),
+        ("notesDiscardMessage", "Your note hasn’t been saved. Discard your changes?"),
+        ("notesDiscard", "Discard"),
+        ("notesVerseIndicatorAccessibilityLabel", "Notes {{verse}}")
+    ])
+    func notesKeysResolveInEnglishAndRuntime(key: String, expected: String) {
+        #expect(localizedString(forKey: key, languageCode: "en") == expected)
+        let runtimeValue = String.localized(key)
+        #expect(runtimeValue != key)
+        #expect(!runtimeValue.isEmpty)
+    }
+
+    @Test(arguments: ["en", "es-MX", "ig"])
+    func notesVerseIndicatorKeepsPlaceholderInTranslations(languageCode: String) {
+        let template = localizedString(forKey: "notesVerseIndicatorAccessibilityLabel", languageCode: languageCode)
+        #expect(template.contains("{{verse}}"))
+    }
+
+    @Test(arguments: [
+        ("back", "Back"),
+        ("retry", "Retry")
+    ])
+    func sharedGenericKeysForVideoViewsResolveInEnglishAndRuntime(key: String, expected: String) {
+        #expect(localizedString(forKey: key, languageCode: "en") == expected)
+        let runtimeValue = String.localized(key)
+        #expect(runtimeValue != key)
+        #expect(!runtimeValue.isEmpty)
+    }
+
+    @Test(arguments: ["en", "de", "fr", "es-MX", "ar"])
+    func sharedGenericKeysForVideoViewsAreTranslatedAcrossSampleAppLocales(languageCode: String) {
+        for key in ["back", "retry"] {
+            let value = localizedString(forKey: key, languageCode: languageCode)
+            #expect(!value.isEmpty, "Expected non-empty translation for \(key) in \(languageCode)")
+            #expect(value != key, "Expected translated value rather than raw key for \(key) in \(languageCode)")
+        }
+    }
 }
 
 private func localizedString(
