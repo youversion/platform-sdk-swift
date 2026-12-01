@@ -476,4 +476,23 @@ struct BibleReaderNotesTests {
         #expect(selected == [first, second])
     }
 
+    @Test
+    func addedNoteTitleSubstitutesPassageInDefaultTemplate() {
+        #expect(BibleReaderNotesDrawer.addedNoteTitle(passage: "Genesis 1:1") == "You added a note on Genesis 1:1")
+    }
+
+    @Test(arguments: [
+        ("{{passage}} — saved note", "John 3:16", "John 3:16 — saved note"),
+        ("You added a note on {{passage}} today", "Romans 8:28", "You added a note on Romans 8:28 today"),
+        ("Saved note: {{passage}}", "Psalm 23:1–3", "Saved note: Psalm 23:1–3")
+    ])
+    func addedNoteTitleSubstitutesPassageInCustomTemplates(template: String, passage: String, expected: String) {
+        #expect(BibleReaderNotesDrawer.addedNoteTitle(passage: passage, template: template) == expected)
+    }
+
+    @Test(arguments: ["100% Grace", "%@ %d %%"])
+    func addedNoteTitleInsertsSpecialCharactersVerbatim(passage: String) {
+        #expect(BibleReaderNotesDrawer.addedNoteTitle(passage: passage) == "You added a note on \(passage)")
+    }
+
 }

@@ -59,9 +59,9 @@ struct BibleReaderHighlightColors: View {
                 if swatch.isPartiallySelected {
                     chip
                         .contextMenu {
-                            Button(NoteStrings.delete, role: .destructive) { onRemove(swatch.hex) }
+                            Button(String.localized("notesDelete"), role: .destructive) { onRemove(swatch.hex) }
                         }
-                        .accessibilityAction(named: Text(NoteStrings.delete)) { onRemove(swatch.hex) }
+                        .accessibilityAction(named: Text(String.localized("notesDelete"))) { onRemove(swatch.hex) }
                 } else {
                     chip
                 }

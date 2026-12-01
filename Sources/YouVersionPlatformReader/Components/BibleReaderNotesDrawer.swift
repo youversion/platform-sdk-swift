@@ -32,7 +32,7 @@ struct BibleReaderNotesDrawer: View {
                     Spacer()
                 }
                 NoteHeader(draft: draft)
-                TextField(NoteStrings.placeholder, text: $draft.content, axis: .vertical)
+                TextField(String.localized("notesPlaceholder"), text: $draft.content, axis: .vertical)
                     .lineLimit(1...3)
                     .font(.body)
                     .padding(12)
@@ -70,7 +70,7 @@ struct BibleReaderNotesDrawer: View {
             if !draft.savedNotes.isEmpty {
                 VStack(spacing: 8) {
                     Divider().padding(.vertical, 16)
-                    Text(NoteStrings.previouslySaved)
+                    Text(String.localized("notesPreviouslySaved"))
                         .font(.headline)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -111,29 +111,29 @@ struct BibleReaderNotesDrawer: View {
         .foregroundStyle(viewModel.readerTextPrimaryColor)
         .presentationDetents(draft.savedNotes.isEmpty ? [.height(contentHeight), .large] : [.large])
         .modifier(BibleReaderNoteDismissalModifier(draft: draft))
-        .confirmationDialog(NoteStrings.replaceTitle, isPresented: $showingReplaceConfirmation, titleVisibility: .visible) {
-            Button(NoteStrings.replace, role: .destructive) {
+        .confirmationDialog(String.localized("notesReplaceTitle"), isPresented: $showingReplaceConfirmation, titleVisibility: .visible) {
+            Button(String.localized("notesReplace"), role: .destructive) {
                 if let noteToEdit { edit(noteToEdit) }
                 noteToEdit = nil
             }
             Button(String.localized("cancel"), role: .cancel) { noteToEdit = nil }
         } message: {
-            Text(NoteStrings.replaceMessage)
+            Text(String.localized("notesReplaceMessage"))
         }
-        .alert(NoteStrings.deleteTitle, isPresented: $showingDeleteConfirmation, presenting: noteToDelete) { note in
-            Button(NoteStrings.delete, role: .destructive) {
+        .alert(String.localized("notesDeleteTitle"), isPresented: $showingDeleteConfirmation, presenting: noteToDelete) { note in
+            Button(String.localized("notesDelete"), role: .destructive) {
                 Task { _ = await draft.delete(note, authorize: authorize) }
                 noteToDelete = nil
             }
             Button(String.localized("cancel"), role: .cancel) { noteToDelete = nil }
         } message: { _ in
-            Text(NoteStrings.deleteMessage)
+            Text(String.localized("notesDeleteMessage"))
         }
-        .alert(NoteStrings.discardTitle, isPresented: $draft.showingDiscardConfirmation) {
-            Button(NoteStrings.discard, role: .destructive) { viewModel.discardNote() }
+        .alert(String.localized("notesDiscardTitle"), isPresented: $draft.showingDiscardConfirmation) {
+            Button(String.localized("notesDiscard"), role: .destructive) { viewModel.discardNote() }
             Button(String.localized("cancel"), role: .cancel) { }
         } message: {
-            Text(NoteStrings.discardMessage)
+            Text(String.localized("notesDiscardMessage"))
         }
         .alert(String.localized("error"), isPresented: $draft.showingSaveError) {
             Button(String.localized("ok"), role: .cancel) { }
@@ -158,7 +158,7 @@ struct BibleReaderNotesDrawer: View {
             } label: {
                 HStack {
                     if draft.isSaving { ProgressView().tint(viewModel.readerCanvasPrimaryColor) }
-                    Text(NoteStrings.save)
+                    Text(String.localized("notesSave"))
                 }
                 .font(.subheadline.bold())
                 .padding(.horizontal, 20)
@@ -209,6 +209,15 @@ struct BibleReaderNotesDrawer: View {
             throw YouVersionAPIError.notPermitted
         }
     }
+
+    // TODO: Replace fallback template with String.localized("notesAddedNoteOnPassage") once platform-localization#114 syncs.
+    /// Returns the saved-note header with each `{{passage}}` token replaced by `passage`.
+    nonisolated static func addedNoteTitle(
+        passage: String,
+        template: String = "You added a note on {{passage}}"
+    ) -> String {
+        template.replacingOccurrences(of: "{{passage}}", with: passage)
+    }
 }
 
 private struct NoteHeader: View {
@@ -224,7 +233,7 @@ private struct NoteHeader: View {
             HStack(alignment: .top) {
                 Image(decorative: "bookmark", bundle: .YouVersionUIBundle)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(NoteStrings.save).font(.subheadline.bold())
+                    Text(String.localized("notesSave")).font(.subheadline.bold())
                     let referenceTitle = viewModel.noteEditorReferenceTitle(for: draft)
                     if !referenceTitle.isEmpty {
                         Text(referenceTitle).font(.caption)
@@ -240,7 +249,7 @@ private struct NoteHeader: View {
                 HStack(spacing: 4) {
                     Image(systemName: draft.isPublic ? "eye" : "eye.slash")
                         .accessibilityHidden(true)
-                    Text(draft.isPublic ? NoteStrings.publicVisibility : NoteStrings.privateVisibility)
+                    Text(draft.isPublic ? String.localized("notesPublic") : String.localized("notesPrivate"))
                 }
                 .font(.caption)
                 .fixedSize(horizontal: true, vertical: false)
@@ -314,14 +323,14 @@ private struct SavedNoteCard: View {
     }
 
     private var title: some View {
-        Text(String(format: NoteStrings.addedNote, referenceTitle))
+        Text(BibleReaderNotesDrawer.addedNoteTitle(passage: referenceTitle))
             .font(.subheadline)
             .multilineTextAlignment(.leading)
     }
 
     private var visibility: some View {
         Label(
-            note.status == .public ? NoteStrings.publicVisibility : NoteStrings.privateVisibility,
+            note.status == .public ? String.localized("notesPublic") : String.localized("notesPrivate"),
             systemImage: note.status == .public ? "eye" : "eye.slash"
         )
             .font(.caption)
@@ -345,7 +354,7 @@ private struct SavedNoteActions: ViewModifier {
 
     private var deleteButton: some View {
         Button(action: onDelete) {
-            Label(NoteStrings.delete, systemImage: "trash")
+            Label(String.localized("notesDelete"), systemImage: "trash")
         }
         .tint(.red)
         .disabled(!isEnabled)

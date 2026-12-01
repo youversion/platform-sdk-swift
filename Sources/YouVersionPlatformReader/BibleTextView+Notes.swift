@@ -33,7 +33,7 @@ private struct NoteIndicators: View {
                 backgroundPadding: textView.textOptions.fontSize * 0.1 + 1 / displayScale,
                 hasInlinePadding: true,
                 foregroundColor: textView.textOptions.textColor ?? .primary,
-                accessibilityLabel: NoteStrings.verseIndicatorAccessibilityLabel.replacingOccurrences(of: "{{verse}}", with: verse)
+                accessibilityLabel: String.localized("notesVerseIndicatorAccessibilityLabel").replacingOccurrences(of: "{{verse}}", with: verse)
             )
         } onSelected: { reference in
             let notes = model.notes(for: reference)
