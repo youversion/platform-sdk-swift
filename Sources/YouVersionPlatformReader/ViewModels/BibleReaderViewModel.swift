@@ -70,7 +70,7 @@ final class BibleReaderViewModel: ReaderThemeProviding {
     /// before the chapter text loads) can't spuriously satisfy the bottom-
     /// reached check.
     var previousContentHeight: CGFloat = 0
-    var hasNotifiedChapterComplete = false
+    var chapterArming = ChapterCompletionArming(opensAtChapterTop: true)
 
     // MARK: - UI state of the Reader itself
     var showChrome = true
@@ -381,6 +381,20 @@ final class BibleReaderViewModel: ReaderThemeProviding {
             return
         }
         scrollAction = .reference(ScrollTarget(reference: reference, shouldFocus: shouldFocus))
+        if hasPendingVerseTarget {
+            chapterArming.onProgrammaticScroll()
+        }
+    }
+
+    /// Whether a scroll to a verse below the chapter's start is still pending,
+    /// so the chapter is not opening at its top. A target on verse 1 lands at
+    /// the top, which is where an untouched chapter already opens, so it leaves
+    /// the chapter armed.
+    var hasPendingVerseTarget: Bool {
+        guard case .reference(let target) = scrollAction else {
+            return false
+        }
+        return (target.reference.verseStart ?? 1) > 1
     }
 
     /// Marks the current ``scrollAction`` as consumed once the reader has begun acting on it,

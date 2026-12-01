@@ -61,7 +61,9 @@ public struct BibleReaderView: View {
     ///     reached the end of the chapter. For chapters shorter than the
     ///     viewport, this fires as soon as the chapter is displayed. Fires at
     ///     most once per chapter; resets when the reader navigates to a
-    ///     different chapter.
+    ///     different chapter. A jump that skips the text — scrolling to a verse
+    ///     below the chapter's start, or audio follow-along — suppresses it
+    ///     until the reader scrolls back to the chapter's top.
     ///   - audioActiveReference: The verse currently being narrated by audio
     ///     playback. When this value changes, the reader auto-scrolls to keep
     ///     the active verse visible. Pass `nil` when audio is not playing.
@@ -127,7 +129,9 @@ public struct BibleReaderView: View {
     ///     reached the end of the chapter. For chapters shorter than the
     ///     viewport, this fires as soon as the chapter is displayed. Fires at
     ///     most once per chapter; resets when the reader navigates to a
-    ///     different chapter.
+    ///     different chapter. A jump that skips the text — scrolling to a verse
+    ///     below the chapter's start, or audio follow-along — suppresses it
+    ///     until the reader scrolls back to the chapter's top.
     ///   - audioActiveReference: The verse currently being narrated by audio
     ///     playback. When this value changes, the reader auto-scrolls to keep
     ///     the active verse visible. Pass `nil` when audio is not playing.
@@ -226,7 +230,9 @@ public struct BibleReaderView: View {
     ///     reached the end of the chapter. For chapters shorter than the
     ///     viewport, this fires as soon as the chapter is displayed. Fires at
     ///     most once per chapter; resets when the reader navigates to a
-    ///     different chapter.
+    ///     different chapter. A jump that skips the text — scrolling to a verse
+    ///     below the chapter's start, or audio follow-along — suppresses it
+    ///     until the reader scrolls back to the chapter's top.
     ///   - audioActiveReference: The verse currently being narrated by audio
     ///     playback. When this value changes, the reader auto-scrolls to keep
     ///     the active verse visible. Pass `nil` when audio is not playing.
@@ -509,9 +515,6 @@ private struct ReaderContent: View {
         .onChange(of: reduceMotion, initial: true) { _, newValue in
             viewModel.isReduceMotionEnabled = newValue
         }
-        .onAppear {
-            viewModel.resetChapterCompleteTracking()
-        }
         .onChange(of: viewModel.reference) { _, newReference in
             viewModel.resetChapterCompleteTracking()
             viewModel.onReferenceChange?(newReference)
@@ -778,6 +781,7 @@ private struct ReaderContent: View {
             return
         }
         lastScrolledVerse = anchorVerse
+        viewModel.chapterArming.onProgrammaticScroll()
         let anchorId = "ch\(viewModel.reference.chapter)v\(anchorVerse)"
         Task { @MainActor in
             let animation: Animation? = reduceMotion ? nil : .easeInOut(duration: 0.3)
