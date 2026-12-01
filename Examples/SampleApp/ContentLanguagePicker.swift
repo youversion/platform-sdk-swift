@@ -1,5 +1,4 @@
 import SwiftUI
-import YouVersionPlatform
 
 struct ContentLanguagePicker: View {
     let languageTags: [String]
@@ -39,7 +38,7 @@ struct ContentLanguagePicker: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button(String.localized("back"), systemImage: "chevron.backward") { dismiss() }
+                    Button("Back", systemImage: "chevron.backward") { dismiss() }
                         .labelStyle(.iconOnly)
                 }
             }

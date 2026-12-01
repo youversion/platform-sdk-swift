@@ -18,7 +18,7 @@ struct ContentCollectionsView: View {
                     } description: {
                         Text(errorMessage)
                     } actions: {
-                        Button(String.localized("retry")) { retryID = UUID() }
+                        Button("Retry") { retryID = UUID() }
                     }
                 }
                 if isLoading && collections.isEmpty {

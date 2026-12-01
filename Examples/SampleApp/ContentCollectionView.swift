@@ -53,7 +53,7 @@ struct ContentCollectionView: View {
                 }
                 if let errorMessage {
                     Text(errorMessage).foregroundStyle(.secondary)
-                    Button(String.localized("retry")) { retryID = UUID() }
+                    Button("Retry") { retryID = UUID() }
                 }
                 ForEach(videos, id: \.id) { video in
                     NavigationLink {

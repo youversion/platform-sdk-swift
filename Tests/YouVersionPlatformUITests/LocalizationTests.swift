@@ -103,26 +103,6 @@ import YouVersionPlatformUI
         let template = localizedString(forKey: "notesVerseIndicatorAccessibilityLabel", languageCode: languageCode)
         #expect(template.contains("{{verse}}"))
     }
-
-    @Test(arguments: [
-        ("back", "Back"),
-        ("retry", "Retry")
-    ])
-    func sharedGenericKeysForVideoViewsResolveInEnglishAndRuntime(key: String, expected: String) {
-        #expect(localizedString(forKey: key, languageCode: "en") == expected)
-        let runtimeValue = String.localized(key)
-        #expect(runtimeValue != key)
-        #expect(!runtimeValue.isEmpty)
-    }
-
-    @Test(arguments: ["en", "de", "fr", "es-MX", "ar"])
-    func sharedGenericKeysForVideoViewsAreTranslatedAcrossSampleAppLocales(languageCode: String) {
-        for key in ["back", "retry"] {
-            let value = localizedString(forKey: key, languageCode: languageCode)
-            #expect(!value.isEmpty, "Expected non-empty translation for \(key) in \(languageCode)")
-            #expect(value != key, "Expected translated value rather than raw key for \(key) in \(languageCode)")
-        }
-    }
 }
 
 private func localizedString(
