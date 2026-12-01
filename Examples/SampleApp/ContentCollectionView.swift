@@ -4,6 +4,7 @@ import YouVersionPlatform
 struct ContentCollectionView: View {
     let collection: YouVersionVideoPlaylist
     let language: ContentLanguage
+    let availableVideos: [YouVersionVideo]
     @Environment(\.locale) private var locale
     @State private var videosByRequestedID: [String: YouVersionVideo] = [:]
     @State private var activeLoadID: UUID?
@@ -15,7 +16,7 @@ struct ContentCollectionView: View {
             LazyVStack(alignment: .leading, spacing: 20) {
                 if let first = videos.first {
                     NavigationLink {
-                        ContentVideoView(video: first, collectionTitle: collection.title)
+                        ContentVideoView(video: first, language: language, availableVideos: availableVideos, collectionTitle: collection.title)
                     } label: {
                         ContentVideoThumbnailView(videoID: first.id, language: language, showsPlayIndicator: true, video: first)
                             .overlay(alignment: .bottomTrailing) {
@@ -57,7 +58,7 @@ struct ContentCollectionView: View {
                 }
                 ForEach(videos, id: \.id) { video in
                     NavigationLink {
-                        ContentVideoView(video: video, collectionTitle: collection.title)
+                        ContentVideoView(video: video, language: language, availableVideos: availableVideos, collectionTitle: collection.title)
                     } label: {
                         HStack(spacing: 12) {
                             ContentVideoThumbnailView(videoID: video.id, language: language, video: video)
@@ -158,7 +159,7 @@ private struct ContentMetadataView: View {
     }
 }
 
-private struct ContentVideoDurationView: View {
+struct ContentVideoDurationView: View {
     let runtime: Int
 
     var body: some View {

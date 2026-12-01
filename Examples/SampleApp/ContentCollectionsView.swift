@@ -5,6 +5,7 @@ struct ContentCollectionsView: View {
     let language: ContentLanguage
     @Environment(\.locale) private var locale
     @State private var collections: [ContentCollection] = []
+    @State private var availableVideos: [YouVersionVideo] = []
     @State private var errorMessage: String?
     @State private var isLoading = true
     @State private var retryID = UUID()
@@ -31,7 +32,7 @@ struct ContentCollectionsView: View {
                     if let featured = collections.first {
                         Text("Featured").font(.title3.bold())
                         NavigationLink {
-                            ContentCollectionView(collection: featured.playlist, language: language)
+                            ContentCollectionView(collection: featured.playlist, language: language, availableVideos: availableVideos)
                         } label: {
                             VStack(alignment: .leading, spacing: 8) {
                                 ContentCollectionThumbnailView(videoID: featured.playlist.videoIDs?.first, language: language, showsPlayIndicator: true)
@@ -46,7 +47,7 @@ struct ContentCollectionsView: View {
                     Text("All collections").font(.title3.bold())
                     ForEach(collections, id: \.id) { collection in
                         NavigationLink {
-                            ContentCollectionView(collection: collection.playlist, language: language)
+                            ContentCollectionView(collection: collection.playlist, language: language, availableVideos: availableVideos)
                         } label: {
                             HStack(spacing: 12) {
                                 ContentCollectionThumbnailView(videoID: collection.playlist.videoIDs?.first, language: language)
@@ -95,6 +96,7 @@ struct ContentCollectionsView: View {
             let organizationIDs = Set(loadedVideos.compactMap(\.organizationID))
             let result = await publisherCollections(organizationIDs: organizationIDs)
             try Task.checkCancellation()
+            availableVideos = loadedVideos
             errorMessage = result.errorMessage
             collections = Dictionary((collections + result.collections).map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest }).values.sorted {
                 ($0.playlist.title ?? "").localizedStandardCompare($1.playlist.title ?? "") == .orderedAscending
