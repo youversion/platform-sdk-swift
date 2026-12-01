@@ -76,6 +76,7 @@ import YouVersionPlatformUI
 
     @Test(arguments: [
         ("notesPreviouslySaved", "Previously Saved"),
+        ("notesAddedNoteOnPassage", "You added a note on {{passage}}"),
         ("notesReplaceTitle", "Replace unsaved changes?"),
         ("notesReplaceMessage", "Your unsaved changes will be discarded when you open this saved note."),
         ("notesReplace", "Replace"),

@@ -210,11 +210,10 @@ struct BibleReaderNotesDrawer: View {
         }
     }
 
-    // TODO: Replace fallback template with String.localized("notesAddedNoteOnPassage") once platform-localization#114 syncs.
     /// Returns the saved-note header with each `{{passage}}` token replaced by `passage`.
     nonisolated static func addedNoteTitle(
         passage: String,
-        template: String = "You added a note on {{passage}}"
+        template: String = String.localized("notesAddedNoteOnPassage")
     ) -> String {
         template.replacingOccurrences(of: "{{passage}}", with: passage)
     }
