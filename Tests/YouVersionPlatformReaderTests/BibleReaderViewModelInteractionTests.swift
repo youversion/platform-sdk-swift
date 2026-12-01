@@ -137,7 +137,7 @@ import Testing
     }
 
     @Test
-    func handleScrollCountsAgainOnlyAfterReturningToTheTop() {
+    func handleScrollDoesNotCountAgainWithinTheSameVisit() {
         var callCount = 0
         let viewModel = Support.makeViewModel(onChapterComplete: { _ in callCount += 1 })
         viewModel.scrollViewHeight = 800
@@ -151,9 +151,10 @@ import Testing
         viewModel.handleScroll(offset: -1200, contentHeight: 2000)
         #expect(callCount == 1)
 
+        // Back to the top and down again is still the same visit.
         viewModel.handleScroll(offset: 0, contentHeight: 2000)
         viewModel.handleScroll(offset: -1200, contentHeight: 2000)
-        #expect(callCount == 2)
+        #expect(callCount == 1)
     }
 
     @Test

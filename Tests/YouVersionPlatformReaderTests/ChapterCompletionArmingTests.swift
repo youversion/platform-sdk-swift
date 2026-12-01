@@ -46,7 +46,7 @@ struct ChapterCompletionArmingTests {
     }
 
     @Test
-    func aGenuineSecondPassCountsAgain() {
+    func aSecondPassWithinTheSameVisitDoesNotCountAgain() {
         var arming = ChapterCompletionArming(opensAtChapterTop: true)
         arming.onLeadingEdge(-2000)
         arming.consume()
@@ -54,6 +54,17 @@ struct ChapterCompletionArmingTests {
 
         arming.onLeadingEdge(-1000)
         arming.onLeadingEdge(0)
+        #expect(arming.isArmed == false)
+    }
+
+    @Test
+    func showingAnotherChapterStartsANewVisit() {
+        var arming = ChapterCompletionArming(opensAtChapterTop: true)
+        arming.onLeadingEdge(-2000)
+        arming.consume()
+        #expect(arming.isArmed == false)
+
+        arming.reset(opensAtChapterTop: true)
         #expect(arming.isArmed)
     }
 

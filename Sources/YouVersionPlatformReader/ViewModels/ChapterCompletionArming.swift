@@ -14,11 +14,17 @@ import Foundation
 ///
 /// The reader reappearing is not an observed position, so it neither arms nor
 /// disarms. A chapter opened at its top and left half-read still counts once
-/// the reader returns and reaches the bottom, while a chapter already counted
-/// stays disarmed.
+/// the reader returns and reaches the bottom.
+///
+/// A chapter counts once per visit. Reading down, returning to the top and
+/// reading down again does not count twice: scrolling back to re-check a verse
+/// is ordinary reading, not a second reading. Only showing a different chapter
+/// starts a new visit, which is the point at which the reader has genuinely
+/// left this one behind.
 struct ChapterCompletionArming: Equatable {
     private var seenTop: Bool
     private var scrolledPastTop = false
+    private var countedThisVisit = false
 
     init(opensAtChapterTop: Bool) {
         seenTop = opensAtChapterTop
@@ -26,13 +32,14 @@ struct ChapterCompletionArming: Equatable {
 
     /// Whether reaching the bottom should count the chapter now.
     var isArmed: Bool {
-        seenTop
+        seenTop && !countedThisVisit
     }
 
-    /// A different chapter is being shown.
+    /// A different chapter is being shown, which starts a new visit.
     mutating func reset(opensAtChapterTop: Bool) {
         seenTop = opensAtChapterTop
         scrolledPastTop = false
+        countedThisVisit = false
     }
 
     /// A programmatic scroll is running. Jumping is not reading, so the chapter
@@ -54,9 +61,10 @@ struct ChapterCompletionArming: Equatable {
         }
     }
 
-    /// The chapter has just been counted. Another count requires the top to
-    /// leave the viewport and come back.
+    /// The chapter has just been counted. Another count requires a different
+    /// chapter to be shown first.
     mutating func consume() {
+        countedThisVisit = true
         seenTop = false
         scrolledPastTop = false
     }
