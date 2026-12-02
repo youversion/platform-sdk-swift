@@ -160,10 +160,6 @@ final class BibleReaderViewModel: ReaderThemeProviding {
         userSelectedTheme ?? colorScheme.readerTheme
     }
 
-    private func syncVersionsViewModelTheme() {
-        versionsViewModel.colorTheme = colorTheme
-    }
-
     // MARK: - Sign In & Out
 
     var startSignInFlow = false
@@ -281,6 +277,26 @@ final class BibleReaderViewModel: ReaderThemeProviding {
         if initialReference != nil {
             setScrollTarget()
         }
+    }
+
+    var hasReadNotesPermission: Bool {
+        authentication.hasPermission(YouVersionAPI.Users.readNotesPermission)
+    }
+
+    var hasNotesPermission: Bool {
+        authentication.hasPermission(Self.notesPermission)
+    }
+
+    static var signInPermissions: [String] {
+        Set(YouVersionPlatformConfiguration.authData?.permissionValues ?? [])
+            .union(dataExchangePermissions)
+            .union([YouVersionAPI.Users.readNotesPermission, YouVersionAPI.Users.writeNotesPermission])
+            .union(["profile"])
+            .sorted()
+    }
+
+    private func syncVersionsViewModelTheme() {
+        versionsViewModel.colorTheme = colorTheme
     }
 
     // Reacts to BibleVersionsViewModel.currentVersion changes by updating
@@ -541,22 +557,6 @@ final class BibleReaderViewModel: ReaderThemeProviding {
         } else {
             cancelDataExchangePrompt()
         }
-    }
-
-    var hasReadNotesPermission: Bool {
-        authentication.hasPermission(YouVersionAPI.Users.readNotesPermission)
-    }
-
-    var hasNotesPermission: Bool {
-        authentication.hasPermission(Self.notesPermission)
-    }
-
-    static var signInPermissions: [String] {
-        Set(YouVersionPlatformConfiguration.authData?.permissionValues ?? [])
-            .union(dataExchangePermissions)
-            .union([YouVersionAPI.Users.readNotesPermission, YouVersionAPI.Users.writeNotesPermission])
-            .union(["profile"])
-            .sorted()
     }
 
     /// Resumes only reader actions whose permission was granted during sign-in.
