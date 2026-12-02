@@ -19,6 +19,9 @@ final class BibleVersionRenderingStyles {
             case "b", "ib":
                 break
 
+            case "ie":
+                break
+
             case "cd":
                 stateDown.currentFont = classes.contains("yv-h") ? .font100em500Italic : .font100emItalic
 

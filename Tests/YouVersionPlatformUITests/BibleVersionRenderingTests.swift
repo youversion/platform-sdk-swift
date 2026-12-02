@@ -63,6 +63,42 @@ import Testing
         #expect(selectedBlocks.map(\.text.characters) == ["Second verse.", "\u{00a0}"])
     }
 
+    @Test func introductionEndMarkersPreserveLabelsAndSkipEmptyBlocks() async throws {
+        let html = """
+        <div>
+        <div class="ie"></div>
+        <div class="ie">Mokomi:</div>
+        <div class="iex">Bwɛndi Bopele bokoma Matayo</div>
+        <div class="ie">Esika ekoma ibo:</div>
+        <div class="iex">Endelo esika ekoma bo Bwɛndi Bopele</div>
+        <div class="ie">Yanga ekoma ibo:</div>
+        <div class="iex">Bwɛndi bomina Bopele bokomama</div>
+        <div class="ie">Ilɔndi di buku:</div>
+        <div class="iex">Mokomi o Bwɛndi ibubu Bopele</div>
+        <div class="ie">Bikenge binɛnɛ bi buku:</div>
+        <div class="iex">Bwɛndi Bopele bokoma Matayo bodii bokabanake</div>
+        <div class="ie">Mondumba mobɔngedjama buku:</div>
+        <div class="ili">1, 1-4, 11: Mbangi.</div>
+        <div class="ie"> \n </div>
+        </div>
+        """
+        let reference = BibleReference(versionId: 4524, bookId: "MAT", chapter: 1)
+        let blocks = try await renderBlocks(html: html, reference: reference, renderHeadlines: false)
+        #expect(blocks.map(\.text.characters) == [
+            "Mokomi:", "Bwɛndi Bopele bokoma Matayo",
+            "Esika ekoma ibo:", "Endelo esika ekoma bo Bwɛndi Bopele",
+            "Yanga ekoma ibo:", "Bwɛndi bomina Bopele bokomama",
+            "Ilɔndi di buku:", "Mokomi o Bwɛndi ibubu Bopele",
+            "Bikenge binɛnɛ bi buku:", "Bwɛndi Bopele bokoma Matayo bodii bokabanake",
+            "Mondumba mobɔngedjama buku:", "1, 1-4, 11: Mbangi.",
+        ])
+        for block in blocks.prefix(12).enumerated() where block.offset.isMultiple(of: 2) {
+            #expect(block.element.marginTop == 0)
+            #expect(block.element.marginBottom == 0)
+            #expect(block.element.text.asAttributedString.runs.first?.font == fonts.font(for: .font100em))
+        }
+    }
+
     /// Retains standalone musical directions with their verse and existing presentation.
     @Test(arguments: ["q1", "qr"])
     func standaloneSelahRetainsTextStyleAndVerse(blockClass: String) async throws {
