@@ -45,9 +45,9 @@ struct BibleReaderNotesDrawer: View {
                     BibleReaderHighlightColors(
                         selectedHexes: draft.colorHex.map { [$0] } ?? [],
                         availableHexes: BibleReaderHighlightColors.palette.filter { Color.rgbValue(fromHex: $0) != selectedRGB },
-                        hasBackground: false,
                         onRemove: { _ in draft.colorHex = nil },
-                        onAdd: { draft.selectColor(hex: $0) }
+                        onAdd: { draft.selectColor(hex: $0) },
+                        hasBackground: false
                     )
                 }
                 .frame(height: 55)

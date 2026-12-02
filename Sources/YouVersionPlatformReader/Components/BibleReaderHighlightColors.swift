@@ -13,9 +13,9 @@ struct BibleReaderHighlightColors: View {
     @Environment(BibleReaderViewModel.self) private var viewModel
     let selectedHexes: [String]
     let availableHexes: [String]
-    var hasBackground = true
     let onRemove: (String) -> Void
     let onAdd: (String) -> Void
+    var hasBackground = true
 
     struct Swatch: Identifiable {
         let id: UInt32
