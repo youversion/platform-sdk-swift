@@ -1,6 +1,7 @@
 import Testing
 @testable import YouVersionPlatformCore
 @testable import YouVersionPlatformReader
+@testable import YouVersionPlatformUI
 
 @MainActor
 @Suite(.serialized) struct BibleReaderViewModelSignInTests {
@@ -67,6 +68,21 @@ import Testing
 
         #expect(viewModel.startSignInFlow == false)
         #expect(viewModel.isSignedIn)
+    }
+
+    @Test
+    func defaultReadersSeeEachOthersPendingHighlightEdits() {
+        let reference = BibleReference(versionId: Support.versionId, bookId: "JHN", chapter: 3, verse: 16)
+        let first = BibleReaderViewModel(reference: reference, versionsViewModel: BibleVersionsViewModel())
+        let second = BibleReaderViewModel(reference: reference, versionsViewModel: BibleVersionsViewModel())
+
+        #expect(first.highlightsViewModel === BibleHighlightsViewModel.shared)
+        #expect(second.highlightsViewModel === first.highlightsViewModel)
+
+        defer { first.highlightsViewModel.reset() }
+        first.highlightsViewModel.addHighlights(references: [reference], color: "DDAAFF")
+        second.signOut()
+        #expect(second.showSignOutWithPendingHighlightsConfirmation)
     }
 
     @Test

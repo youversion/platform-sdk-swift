@@ -32,6 +32,17 @@ public enum YouVersionAPI {
         return await accessTokenProvider.accessToken(session: session)
     }
 
+    /// Resolves credentials for an operation started on the current auth session.
+    @MainActor
+    static func sessionAccessToken(session: URLSession = .shared) async throws -> String {
+        let generation = YouVersionPlatformConfiguration.authSessionGeneration
+        guard let token = await accessTokenProvider.accessToken(session: session),
+              generation == YouVersionPlatformConfiguration.authSessionGeneration else {
+            throw YouVersionAPIError.missingAuthentication
+        }
+        return token
+    }
+
     static func data(
         at url: URL,
         accessToken: String?,
@@ -217,47 +228,38 @@ public enum YouVersionAPI {
     }
 }
 
+struct RefreshKey: Equatable {
+    let generation: Int
+    let accessToken: String
+    let refreshToken: String
+}
+
 struct AccessTokenRefreshBackoff {
     private struct RefreshFailure {
-        let accessToken: String
+        let key: RefreshKey
         let count: Int
-        let refreshToken: String
         let retryInstant: ContinuousClock.Instant
     }
 
     private var refreshFailure: RefreshFailure?
 
     /// Returns whether the credentials can make a refresh attempt at the given instant.
-    func shouldAttemptRefresh(
-        accessToken: String,
-        refreshToken: String,
-        at currentInstant: ContinuousClock.Instant
-    ) -> Bool {
-        guard let refreshFailure else {
-            return true
-        }
-        guard refreshFailure.accessToken == accessToken && refreshFailure.refreshToken == refreshToken else {
+    func shouldAttemptRefresh(for key: RefreshKey, at currentInstant: ContinuousClock.Instant) -> Bool {
+        guard let refreshFailure, refreshFailure.key == key else {
             return true
         }
         return currentInstant >= refreshFailure.retryInstant
     }
 
     /// Records a failed refresh attempt and advances the retry delay.
-    mutating func recordFailure(
-        accessToken: String,
-        refreshToken: String,
-        at currentInstant: ContinuousClock.Instant
-    ) {
-        let matchesPreviousCredentials = refreshFailure?.accessToken == accessToken
-            && refreshFailure?.refreshToken == refreshToken
-        let previousFailureCount = matchesPreviousCredentials ? refreshFailure?.count ?? 0 : 0
+    mutating func recordFailure(for key: RefreshKey, at currentInstant: ContinuousClock.Instant) {
+        let previousFailureCount = refreshFailure?.key == key ? refreshFailure?.count ?? 0 : 0
         let failureCount = previousFailureCount + 1
         let exponent = min(failureCount - 1, 6)
         let backoffSeconds = min(5 * (1 << exponent), 300)
         refreshFailure = RefreshFailure(
-            accessToken: accessToken,
+            key: key,
             count: failureCount,
-            refreshToken: refreshToken,
             retryInstant: currentInstant.advanced(by: .seconds(backoffSeconds))
         )
     }
@@ -269,12 +271,21 @@ struct AccessTokenRefreshBackoff {
 }
 
 private actor AccessTokenProvider {
+    private struct Refresh {
+        let id = UUID()
+        let key: RefreshKey
+        let task: Task<String?, Never>
+    }
+
     private let clock = ContinuousClock()
     private var refreshBackoff = AccessTokenRefreshBackoff()
-    private var refreshTask: Task<String?, Never>?
+    private var refresh: Refresh?
 
     func accessToken(session: URLSession) async -> String? {
-        guard let authData = YouVersionPlatformConfiguration.authData,
+        let (authData, generation) = await MainActor.run {
+            (YouVersionPlatformConfiguration.authData, YouVersionPlatformConfiguration.authSessionGeneration)
+        }
+        guard let authData,
               let accessToken = authData.accessToken else {
             return nil
         }
@@ -284,36 +295,33 @@ private actor AccessTokenProvider {
         guard expiryDate.timeIntervalSinceNow < 30 else {
             return accessToken
         }
-        if let refreshTask {
-            return await refreshTask.value
-        }
         guard let refreshToken = authData.refreshToken else {
             return nil
         }
-        guard refreshBackoff.shouldAttemptRefresh(
-            accessToken: accessToken,
-            refreshToken: refreshToken,
-            at: clock.now
-        ) else {
+        let key = RefreshKey(generation: generation, accessToken: accessToken, refreshToken: refreshToken)
+        if let refresh, refresh.key == key {
+            return await refresh.task.value
+        }
+        guard refreshBackoff.shouldAttemptRefresh(for: key, at: clock.now) else {
             return nil
         }
 
         let task = Task {
             await Self.refreshAccessToken(
-                refreshToken: refreshToken,
+                for: key,
                 idToken: authData.idToken,
                 session: session
             )
         }
-        refreshTask = task
+        let currentRefresh = Refresh(key: key, task: task)
+        refresh = currentRefresh
         let refreshedAccessToken = await task.value
-        refreshTask = nil
+        guard refresh?.id == currentRefresh.id else {
+            return refreshedAccessToken
+        }
+        refresh = nil
         if refreshedAccessToken == nil {
-            refreshBackoff.recordFailure(
-                accessToken: accessToken,
-                refreshToken: refreshToken,
-                at: clock.now
-            )
+            refreshBackoff.recordFailure(for: key, at: clock.now)
         } else {
             refreshBackoff.reset()
         }
@@ -321,19 +329,32 @@ private actor AccessTokenProvider {
     }
 
     private static func refreshAccessToken(
-        refreshToken: String,
+        for key: RefreshKey,
         idToken: String?,
         session: URLSession
     ) async -> String? {
         guard let result = try? await YouVersionAPI.Users.refreshSignIn(
-            withToken: refreshToken,
+            withToken: key.refreshToken,
             idToken: idToken,
             session: session
         ) else {
             YouVersionPlatformLogger.error("token refresh failed", category: "Auth")
             return nil
         }
-        await MainActor.run {
+        return await MainActor.run {
+            guard let authData = YouVersionPlatformConfiguration.authData,
+                  let accessToken = authData.accessToken,
+                  let refreshToken = authData.refreshToken else {
+                return nil
+            }
+            let currentKey = RefreshKey(
+                generation: YouVersionPlatformConfiguration.authSessionGeneration,
+                accessToken: accessToken,
+                refreshToken: refreshToken
+            )
+            guard currentKey == key else {
+                return nil
+            }
             YouVersionPlatformConfiguration.saveAuthData(
                 accessToken: result.accessToken,
                 refreshToken: result.refreshToken,
@@ -341,8 +362,8 @@ private actor AccessTokenProvider {
                 expiryDate: result.expiryDate,
                 permissions: result.permissionValues
             )
+            return result.accessToken
         }
-        return result.accessToken
     }
 }
 
