@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file.
 
+## [5.8.0](https://github.com/youversion/platform-sdk-swift/compare/5.7.0...5.8.0) (2026-12-02)
+
+
+### Features
+
+* add Notes APIs and their Reader UI ([fae365b](https://github.com/youversion/platform-sdk-swift/commit/fae365b1e32c2f52de30590afc13149c3ce19895))
+* add Video APIs, plus content library in SampleApp ([92ed6ce](https://github.com/youversion/platform-sdk-swift/commit/92ed6ce9f6b8158268e119c24ae315f2b8821417))
+* **api:** centralize HTTP status error mapping ([27da3d6](https://github.com/youversion/platform-sdk-swift/commit/27da3d6be27ec5d02187645c7b25b39144687c25))
+
+
+### Bug Fixes
+
+* **i18n:** sync swift localization from platform-localization ([#305](https://github.com/youversion/platform-sdk-swift/issues/305)) ([3d043ab](https://github.com/youversion/platform-sdk-swift/commit/3d043abf9cd9ebca641cc28519a622134064e229)), closes [#307](https://github.com/youversion/platform-sdk-swift/issues/307)
+* **i18n:** sync swift localization from platform-localization ([#311](https://github.com/youversion/platform-sdk-swift/issues/311)) ([18b4630](https://github.com/youversion/platform-sdk-swift/commit/18b46306c24c829e1baf4f55661ab849980ca386))
+* **i18n:** sync swift localization from platform-localization ([#315](https://github.com/youversion/platform-sdk-swift/issues/315)) ([2deecec](https://github.com/youversion/platform-sdk-swift/commit/2deecece0f75d619cf778a811dadbd7254562f2b))
+* **i18n:** sync swift localization from platform-localization ([#318](https://github.com/youversion/platform-sdk-swift/issues/318)) ([14f8f01](https://github.com/youversion/platform-sdk-swift/commit/14f8f017942291c10fa5541141e30ec5c61f89c8))
+* **logging:** report API failures and token client mismatches ([9fe28f0](https://github.com/youversion/platform-sdk-swift/commit/9fe28f035b87026d18f35ece1aa9c845a8adfa6b))
+* **reader:** clarify failed Bible search requests (YPE-6072) ([#288](https://github.com/youversion/platform-sdk-swift/issues/288)) ([859fd39](https://github.com/youversion/platform-sdk-swift/commit/859fd397028778073472fe001ceafd6052752be3))
+* **reader:** reset shared highlights before auth notifications ([9eb48d5](https://github.com/youversion/platform-sdk-swift/commit/9eb48d50da016c1227ae5aefc28902249350d724))
+* **votd:** refresh expired default access tokens ([43935b9](https://github.com/youversion/platform-sdk-swift/commit/43935b9ae8d2e2c6cd774e646290f27d73fd7847))
+
 ## [5.7.0](https://github.com/youversion/platform-sdk-swift/compare/5.6.0...5.7.0) (2026-11-09)
 
 
