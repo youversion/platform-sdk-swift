@@ -8,7 +8,7 @@ import Testing
 struct APIRequestDiagnosticsTests {
     @Test
     func failureIncludesEndpointStatusServerReasonAndCorrelationWithoutSecrets() throws {
-        var request = URLRequest(url: URL(string: "https://example.com/v1-beta/notes?app_key=query-secret&page_size=25")!)
+        var request = URLRequest(url: URL(string: "https://example.com/v1/notes?app_key=query-secret&page_size=25")!)
         request.httpMethod = "POST"
         request.setValue("Bearer credential-secret", forHTTPHeaderField: "Authorization")
         request.setValue("app-secret", forHTTPHeaderField: "x-yvp-app-key")
@@ -22,7 +22,7 @@ struct APIRequestDiagnosticsTests {
         let response = try #require(HTTPURLResponse(url: request.url!, statusCode: 403, httpVersion: nil, headerFields: ["x-request-id": "server-request"]))
         let summary = APIRequestDiagnostics.responseSummary(request, data: body, response: response)
         #expect(summary.contains("HTTP 403"))
-        #expect(summary.contains("POST https://example.com/v1-beta/notes"))
+        #expect(summary.contains("POST https://example.com/v1/notes"))
         #expect(summary.contains("page_size=25"))
         #expect(summary.contains("request_id=00000000-0000-4000-8000-000000000001"))
         #expect(summary.contains("x-request-id=server-request"))
@@ -65,7 +65,7 @@ struct APIRequestDiagnosticsTests {
 
     @Test
     func unstructuredBodiesAreOmittedAndStructuredErrorsAreBounded() throws {
-        let request = URLRequest(url: URL(string: "https://example.com/v1-beta/notes")!)
+        let request = URLRequest(url: URL(string: "https://example.com/v1/notes")!)
         let response = try #require(HTTPURLResponse(url: request.url!, statusCode: 502, httpVersion: nil, headerFields: nil))
         let summary = APIRequestDiagnostics.responseSummary(request, data: Data(String(repeating: "x", count: 6000).utf8), response: response)
         #expect(summary.contains("non-JSON error body omitted"))
@@ -105,10 +105,23 @@ struct APIRequestDiagnosticsTests {
     }
 
     @Test
+    func requestDiagnosticsDistinguishCancellationFromTimeout() {
+        let request = URLRequest(url: URL(string: "https://example.com/v1/notes")!)
+        let cancelled = APIRequestDiagnostics.requestFailureSummary(request, error: URLError(.cancelled))
+        #expect(cancelled == "Cancelled GET https://example.com/v1/notes: URLSession cancelled the request (URLError -999)")
+
+        let taskCancelled = APIRequestDiagnostics.requestFailureSummary(request, error: CancellationError())
+        #expect(taskCancelled == "Cancelled GET https://example.com/v1/notes: Swift task cancellation")
+
+        let timedOut = APIRequestDiagnostics.requestFailureSummary(request, error: URLError(.timedOut))
+        #expect(timedOut == "Failed GET https://example.com/v1/notes: URLSession request timed out (URLError -1001)")
+    }
+
+    @Test
     func sharedTransportPreservesHTTPFailuresAndThrownNetworkErrors() async throws {
         let (session, token) = HTTPMocking.makeSession()
         defer { HTTPMocking.clear(token: token) }
-        let request = URLRequest(url: URL(string: "https://example.com/v1-beta/notes")!)
+        let request = URLRequest(url: URL(string: "https://example.com/v1/notes")!)
         HTTPMocking.setHandler(token: token) { request in
             let response = HTTPURLResponse(url: request.url!, statusCode: 403, httpVersion: nil, headerFields: nil)!
             return (Data("failure".utf8), response)

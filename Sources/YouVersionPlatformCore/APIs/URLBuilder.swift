@@ -47,6 +47,21 @@ public enum URLBuilder {
         url(pathSegments: ["v1", "images", id])
     }
 
+    /// Returns the Notes collection URL, preserving the opaque continuation token.
+    static func notesURL(bibleID: Int?, passageID: String?, pageSize: Int?, pageToken: String?) -> URL? {
+        var queryItems: [URLQueryItem] = []
+        if let bibleID { queryItems.append(URLQueryItem(name: "bible_id", value: String(bibleID))) }
+        if let passageID { queryItems.append(URLQueryItem(name: "passage_id", value: passageID)) }
+        if let pageSize { queryItems.append(URLQueryItem(name: "page_size", value: String(pageSize))) }
+        if let pageToken { queryItems.append(URLQueryItem(name: "page_token", value: pageToken)) }
+        return url(pathSegments: ["v1", "notes"], queryItems: queryItems)
+    }
+
+    /// Returns a note URL with the opaque ID encoded as a single path segment.
+    static func noteURL(id: String) -> URL? {
+        url(pathSegments: ["v1", "notes", id])
+    }
+
     /// Returns a playlist field-selection URL with an optional numeric or wildcard page size.
     static func videoPlaylistsURL(organizationID: String, fields: [String]? = nil, pageSize: String?, pageToken: String?) -> URL? {
         var queryItems = (fields ?? []).map { URLQueryItem(name: "fields[]", value: $0) }

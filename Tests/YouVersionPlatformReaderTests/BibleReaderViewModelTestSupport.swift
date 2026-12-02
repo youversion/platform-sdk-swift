@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 import Testing
 @testable import YouVersionPlatformCore
@@ -83,6 +84,18 @@ enum BibleReaderViewModelTestSupport {
     static let readerSettingsKey = "bible-reader-view--readersettings"
     static let recentSearchesKey = "bible-reader-view--recentsearches"
 
+    /// Creates an isolated highlights model for a Reader test.
+    @MainActor
+    static func makeHighlightsViewModel(
+        repository: MockBibleHighlightsRepository = MockBibleHighlightsRepository()
+    ) -> BibleHighlightsViewModel {
+        BibleHighlightsViewModel(
+            cache: BibleHighlightsCache(),
+            repository: repository,
+            notificationCenter: NotificationCenter()
+        )
+    }
+
     @MainActor
     static func makeViewModel(
         reference: BibleReference? = BibleReference(versionId: versionId, bookId: "JHN", chapter: 1),
@@ -95,12 +108,10 @@ enum BibleReaderViewModelTestSupport {
         hasValidToken: Bool? = nil,
         validateToken: (@MainActor () async -> Bool)? = nil,
         signOut: @escaping @MainActor () -> Void = {},
-        hasPermission: @escaping @MainActor (String) -> Bool = { _ in false }
+        hasPermission: @escaping @MainActor (String) -> Bool = { _ in false },
+        readAccount: (@MainActor () -> BibleReaderAccount?)? = nil
     ) -> BibleReaderViewModel {
-        let highlightsViewModel = BibleHighlightsViewModel(
-            cache: BibleHighlightsCache(),
-            repository: highlightsRepository
-        )
+        let highlightsViewModel = makeHighlightsViewModel(repository: highlightsRepository)
         let versionsViewModel = BibleVersionsViewModel(versionRepository: versionRepository)
         let authentication = BibleReaderAuthentication(
             isSignedIn: { readIsSignedIn?() ?? isSignedIn },
@@ -111,7 +122,13 @@ enum BibleReaderViewModelTestSupport {
                 return hasValidToken ?? readIsSignedIn?() ?? isSignedIn
             },
             signOut: signOut,
-            hasPermission: hasPermission
+            hasPermission: hasPermission,
+            account: readAccount ?? {
+                guard readIsSignedIn?() ?? isSignedIn else {
+                    return nil
+                }
+                return makeAccount(userID: "reader-test-user")
+            }
         )
         return if let reference {
             BibleReaderViewModel(
@@ -130,6 +147,10 @@ enum BibleReaderViewModelTestSupport {
                 authentication: authentication
             )
         }
+    }
+
+    static func makeAccount(userID: String, accessToken: String = "reader-tests") -> BibleReaderAccount {
+        BibleReaderAccount(userID: userID, accessToken: accessToken, appKey: "reader-tests", apiHost: "api.youversion.com")
     }
 
     static func makeBibleVersion(id: Int, bookTitle: String = "John") -> BibleVersion {
