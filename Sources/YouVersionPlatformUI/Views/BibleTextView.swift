@@ -9,9 +9,11 @@ public struct BibleTextView: View {
     static let focusAnimation: Animation = .easeInOut(duration: 0.5)
 
     let focusedReference: BibleReference?
-    private let reference: BibleReference
-    private let textOptions: BibleTextOptions
+    package let reference: BibleReference
+    package let textOptions: BibleTextOptions
     private let onVerseTap: VerseTapAction?
+    var verseIndicatorStyle: ((BibleReference) -> BibleVerseIndicatorStyle?)?
+    var onVerseIndicatorSelected: ((BibleReference) -> Void)?
     private let placeholder: ((BibleTextLoadingPhase) -> AnyView)?
     private let providedBlocks: [BibleTextBlock]?
     private let sourceHTML: String?
@@ -95,14 +97,39 @@ public struct BibleTextView: View {
         self.sourceHTML = sourceHTML
     }
 
+    var suppliedBlocks: [BibleTextBlock]? {
+        if let sourceHTML, verseIndicatorStyle != nil && textOptions.renderVerseNumbers {
+            return Self.blocks(
+                parsedFrom: sourceHTML, reference: reference, textOptions: textOptions, renderVerseNumbers: true
+            )
+        }
+        return providedBlocks
+    }
+
     var versionLayoutDirection: LayoutDirection {
         isVersionRightToLeft ? .rightToLeft : .leftToRight
+    }
+
+    /// Returns Bible text with customizable verse numbers and a separate indicator tap action.
+    ///
+    /// Return nil from `style` to use the standard verse number and verse-tap behavior for that reference.
+    /// Keep `style` synchronous and side-effect free. Expanded targets use text-layout geometry on
+    /// iOS 18 and later. On iOS 17, indicators use the inline number's link.
+    public func withVerseIndicators(
+        style: @escaping (BibleReference) -> BibleVerseIndicatorStyle?,
+        onSelected: @escaping (BibleReference) -> Void
+    ) -> BibleTextView {
+        var copy = self
+        copy.verseIndicatorStyle = style
+        copy.onVerseIndicatorSelected = onSelected
+        return copy
     }
 
     private static func blocks(
         parsedFrom html: String,
         reference: BibleReference,
-        textOptions: BibleTextOptions
+        textOptions: BibleTextOptions,
+        renderVerseNumbers: Bool = false
     ) -> [BibleTextBlock] {
         guard let node = try? BibleTextNode(html: html), !node.children.isEmpty else {
             return []
@@ -111,7 +138,7 @@ public struct BibleTextView: View {
             parsedFrom: node,
             reference: reference,
             renderHeadlines: false,
-            renderVerseNumbers: false,
+            renderVerseNumbers: renderVerseNumbers,
             footnotesMode: textOptions.footnoteMode,
             footnoteMarker: textOptions.footnoteMarker,
             textColor: textOptions.textColor ?? Color.primary,
@@ -126,12 +153,18 @@ public struct BibleTextView: View {
         .highlightLayer(
             textOptions: textOptions,
             lineSpacing: fontRelativeLineSpacing(textOptions: textOptions),
-            focusedReference: focusedReference
+            focusedReference: focusedReference,
+            hasIndicators: verseIndicatorStyle != nil
         )
+        .modifier(IndicatorHitTargets(onSelected: onVerseIndicatorSelected))
         .preference(key: ChapterScrollAnchorsKey.self, value: chapterScrollAnchors)
         .environment(\.layoutDirection, versionLayoutDirection)
         .environment(\.openURL, OpenURLAction(handler: { url in
-            if let reference = parseReference(url: url) {
+            if url.scheme == Self.indicatorLinkScheme,
+               let host = url.host, let versionId = Int(host),
+               let reference = BibleReference.unvalidatedReference(with: url.lastPathComponent, versionId: versionId) {
+                onVerseIndicatorSelected?(reference)
+            } else if let reference = parseReference(url: url) {
                 let footnodeId = url.fragment()
                 let footnotes = footnotesFor(reference: reference)
                 onVerseTap?(reference, url.scheme ?? BibleVersionRendering.LinkSchemes.reference.rawValue, footnotes, footnodeId)
@@ -143,7 +176,8 @@ public struct BibleTextView: View {
             fontSize: textOptions.fontSize,
             fontFamily: textOptions.fontFamily,
             textColor: textOptions.textColor,
-            sourceHTML: sourceHTML
+            sourceHTML: sourceHTML,
+            hasIndicatorStyle: verseIndicatorStyle != nil
         )) {
             await loadBlocks()
         }
@@ -152,7 +186,7 @@ public struct BibleTextView: View {
                 BibleHighlightsViewModel.shared.ensureHighlightsForChapterLoaded(reference)
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: YouVersionPlatformConfiguration.authStateDidChangeNotification)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: YouVersionPlatformConfiguration.authDataDidChangeNotification)) { _ in
             if YouVersionAPI.isSignedIn && YouVersionPlatformConfiguration.hasPermission("highlights") {
                 BibleHighlightsViewModel.shared.ensureHighlightsForChapterLoaded(reference, forceReload: true)
             }
@@ -227,8 +261,8 @@ public struct BibleTextView: View {
             loadingPhase = .loading
         }
         do {
-            if let providedBlocks {
-                blocks = Self.blocksForDisplay(providedBlocks)
+            if let suppliedBlocks {
+                blocks = Self.blocksForDisplay(suppliedBlocks)
                 await updateVersionTextDirection()
                 loadingPhase = nil  // meaning, we've succeeded
             } else if let blocks = try await BibleVersionRendering.textBlocks(
@@ -334,6 +368,7 @@ public struct BibleTextView: View {
         let fontFamily: String
         let textColor: Color?
         let sourceHTML: String?
+        let hasIndicatorStyle: Bool
     }
 
 }

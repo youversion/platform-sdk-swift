@@ -55,6 +55,7 @@ class MockBibleHighlightsRepository: BibleHighlightsRepository {
     var highlightsCallCount = 0
     var shouldThrowError = false
     var mockServerData: [String: [BibleHighlight]] = [:]
+    var onFetch: (() -> Void)?
     private let mockAPI = MockBibleHighlightsAPIVM()
 
     init() {
@@ -63,6 +64,7 @@ class MockBibleHighlightsRepository: BibleHighlightsRepository {
 
     override func highlights(for references: [BibleReference]) async throws -> [String: [BibleHighlight]] {
         highlightsCallCount += 1
+        onFetch?()
         if shouldThrowError {
             throw NSError(domain: "TestError", code: 1, userInfo: nil)
         }
@@ -95,13 +97,20 @@ final class MinimalBibleHighlightsRepository: BibleHighlightsRepositoryProtocol 
 @MainActor
 struct BibleHighlightsViewModelTests {
     
+    private func makeViewModel(
+        cache: BibleHighlightsCache,
+        repository: any BibleHighlightsRepositoryProtocol
+    ) -> BibleHighlightsViewModel {
+        BibleHighlightsViewModel(cache: cache, repository: repository, notificationCenter: NotificationCenter())
+    }
+
     // MARK: - Test Initialization
     
     @Test
     func testInitWithDependencies() {
         let cache = BibleHighlightsCache()
         let mockRepository = MockBibleHighlightsRepository()
-        let viewModel = BibleHighlightsViewModel(cache: cache, repository: mockRepository)
+        let viewModel = makeViewModel(cache: cache, repository: mockRepository)
         
         // This should work with our injected dependencies
         let highlights = viewModel.highlights(for: BibleReference(versionId: 1, bookId: "GEN", chapter: 1, verseStart: 1, verseEnd: 10))
@@ -114,7 +123,7 @@ struct BibleHighlightsViewModelTests {
     func testGetHighlights() {
         let cache = BibleHighlightsCache()
         let mockRepository = MockBibleHighlightsRepository()
-        let viewModel = BibleHighlightsViewModel(cache: cache, repository: mockRepository)
+        let viewModel = makeViewModel(cache: cache, repository: mockRepository)
         
         let highlights = viewModel.highlights(for: BibleReference(versionId: 1, bookId: "GEN", chapter: 1, verseStart: 1, verseEnd: 10))
         
@@ -125,7 +134,7 @@ struct BibleHighlightsViewModelTests {
     func testResetClearsPendingOperations() {
         let cache = BibleHighlightsCache()
         let mockRepository = MockBibleHighlightsRepository()
-        let viewModel = BibleHighlightsViewModel(cache: cache, repository: mockRepository)
+        let viewModel = makeViewModel(cache: cache, repository: mockRepository)
         let reference = BibleReference(versionId: 1, bookId: "GEN", chapter: 1, verse: 1)
 
         viewModel.addHighlights(references: [reference], color: "eefeef")
@@ -142,7 +151,7 @@ struct BibleHighlightsViewModelTests {
     func testRepositoryProtocolDoesNotRequirePendingOperationsState() {
         let cache = BibleHighlightsCache()
         let repository = MinimalBibleHighlightsRepository()
-        let viewModel = BibleHighlightsViewModel(cache: cache, repository: repository)
+        let viewModel = makeViewModel(cache: cache, repository: repository)
 
         viewModel.reset()
 
@@ -157,7 +166,7 @@ struct BibleHighlightsViewModelTests {
     func testAddHighlights() {
         let cache = BibleHighlightsCache()
         let mockRepository = MockBibleHighlightsRepository()
-        let viewModel = BibleHighlightsViewModel(cache: cache, repository: mockRepository)
+        let viewModel = makeViewModel(cache: cache, repository: mockRepository)
         
         let references = [
             BibleReference(versionId: 1, bookId: "GEN", chapter: 1, verse: 1),
@@ -175,7 +184,7 @@ struct BibleHighlightsViewModelTests {
     func testAddHighlightsCreatesCorrectHighlights() {
         let cache = BibleHighlightsCache()
         let mockRepository = MockBibleHighlightsRepository()
-        let viewModel = BibleHighlightsViewModel(cache: cache, repository: mockRepository)
+        let viewModel = makeViewModel(cache: cache, repository: mockRepository)
         
         let references = [
             BibleReference(versionId: 1, bookId: "GEN", chapter: 1, verse: 1),
@@ -202,7 +211,7 @@ struct BibleHighlightsViewModelTests {
     func testRemoveHighlights() {
         let cache = BibleHighlightsCache()
         let mockRepository = MockBibleHighlightsRepository()
-        let viewModel = BibleHighlightsViewModel(cache: cache, repository: mockRepository)
+        let viewModel = makeViewModel(cache: cache, repository: mockRepository)
         
         let references = [
             BibleReference(versionId: 1, bookId: "GEN", chapter: 1, verse: 1),
@@ -219,7 +228,7 @@ struct BibleHighlightsViewModelTests {
     func testRemoveHighlightsRemovesFromCache() {
         let cache = BibleHighlightsCache()
         let mockRepository = MockBibleHighlightsRepository()
-        let viewModel = BibleHighlightsViewModel(cache: cache, repository: mockRepository)
+        let viewModel = makeViewModel(cache: cache, repository: mockRepository)
         
         // First add some highlights
         let references = [
@@ -245,7 +254,7 @@ struct BibleHighlightsViewModelTests {
     func testUpdateHighlightColors() {
         let cache = BibleHighlightsCache()
         let mockRepository = MockBibleHighlightsRepository()
-        let viewModel = BibleHighlightsViewModel(cache: cache, repository: mockRepository)
+        let viewModel = makeViewModel(cache: cache, repository: mockRepository)
         
         let references = [
             BibleReference(versionId: 1, bookId: "GEN", chapter: 1, verse: 1),
@@ -262,7 +271,7 @@ struct BibleHighlightsViewModelTests {
     func testUpdateHighlightColorsUpdatesCache() {
         let cache = BibleHighlightsCache()
         let mockRepository = MockBibleHighlightsRepository()
-        let viewModel = BibleHighlightsViewModel(cache: cache, repository: mockRepository)
+        let viewModel = makeViewModel(cache: cache, repository: mockRepository)
         
         // First add some highlights
         let references = [
@@ -290,7 +299,7 @@ struct BibleHighlightsViewModelTests {
     func testEnsureChaptersLoaded() async {
         let cache = BibleHighlightsCache()
         let mockRepository = MockBibleHighlightsRepository()
-        let viewModel = BibleHighlightsViewModel(cache: cache, repository: mockRepository)
+        let viewModel = makeViewModel(cache: cache, repository: mockRepository)
 
         // This should trigger chapter loading
         viewModel.ensureHighlightsForChapterLoaded(BibleReference(versionId: 1, bookId: "GEN", chapter: 1, verseStart: 1, verseEnd: 10))
@@ -303,7 +312,7 @@ struct BibleHighlightsViewModelTests {
     func testLoadChapterFromServer() async {
         let cache = BibleHighlightsCache()
         let mockRepository = MockBibleHighlightsRepository()
-        let viewModel = BibleHighlightsViewModel(cache: cache, repository: mockRepository)
+        let viewModel = makeViewModel(cache: cache, repository: mockRepository)
         
         // Simulate loading a chapter
         
@@ -317,11 +326,94 @@ struct BibleHighlightsViewModelTests {
     }
     
     @Test
+    func forcedReloadSkipsTheSupersededSnapshotAndKeepsHighlightsUntilTheNextResponse() async {
+        let cache = BibleHighlightsCache()
+        let chapter = BibleReference(versionId: 1, bookId: "GEN", chapter: 1)
+        let verse = BibleReference(versionId: 1, bookId: "GEN", chapter: 1, verse: 1)
+        let original = BibleHighlight(verse, color: "ff0000")
+        let updated = BibleHighlight(verse, color: "00ff00")
+        cache.applyServerHighlights(for: chapter, highlights: [original])
+        let repository = MockBibleHighlightsRepository()
+        repository.mockServerData = ["1_GEN_1": []]
+        let viewModel = makeViewModel(cache: cache, repository: repository)
+        repository.onFetch = { [weak repository] in
+            guard let repository, repository.highlightsCallCount == 2 else {
+                return
+            }
+            #expect(cache.highlights(overlapping: chapter) == [original])
+            repository.mockServerData = ["1_GEN_1": [updated]]
+        }
+
+        viewModel.ensureHighlightsForChapterLoaded(chapter)
+        viewModel.ensureHighlightsForChapterLoaded(chapter, forceReload: true)
+        while cache.isChapterLoading(chapter) {
+            await Task.yield()
+        }
+
+        #expect(repository.highlightsCallCount == 2)
+        #expect(cache.highlights(overlapping: chapter) == [updated])
+    }
+
+    @Test
+    func resetDiscardsInFlightHighlightsAndLetsTheNextAccountLoadTheSameChapter() async {
+        let cache = BibleHighlightsCache()
+        let chapter = BibleReference(versionId: 1, bookId: "GEN", chapter: 1)
+        let verse = BibleReference(versionId: 1, bookId: "GEN", chapter: 1, verse: 1)
+        let previousAccountHighlight = BibleHighlight(verse, color: "ff0000")
+        let nextAccountHighlight = BibleHighlight(verse, color: "00ff00")
+        let repository = MockBibleHighlightsRepository()
+        repository.mockServerData = ["1_GEN_1": [previousAccountHighlight]]
+        let viewModel = makeViewModel(cache: cache, repository: repository)
+        repository.onFetch = { [weak viewModel, weak repository] in
+            guard let repository else {
+                return
+            }
+            if repository.highlightsCallCount == 1 {
+                viewModel?.reset()
+                viewModel?.ensureHighlightsForChapterLoaded(chapter)
+            } else {
+                #expect(cache.highlights(overlapping: chapter).isEmpty)
+                repository.mockServerData = ["1_GEN_1": [nextAccountHighlight]]
+            }
+        }
+
+        viewModel.ensureHighlightsForChapterLoaded(chapter, forceReload: true)
+        while cache.isChapterLoading(chapter) {
+            await Task.yield()
+        }
+
+        #expect(repository.highlightsCallCount == 2)
+        #expect(cache.highlights(overlapping: chapter) == [nextAccountHighlight])
+    }
+
+    @Test
+    func forcedReloadKeepsCachedHighlightsWhenChapterFetchFails() async {
+        let cache = BibleHighlightsCache()
+        let chapter = BibleReference(versionId: 1, bookId: "GEN", chapter: 1)
+        let original = BibleHighlight(BibleReference(versionId: 1, bookId: "GEN", chapter: 1, verse: 1), color: "ff0000")
+        cache.applyServerHighlights(for: chapter, highlights: [original])
+        cache.recordChapterFetch(chapter)
+        let api = MockBibleHighlightsAPIVM()
+        api.shouldThrowError = true
+        let repository = BibleHighlightsRepository(api: api)
+        let viewModel = makeViewModel(cache: cache, repository: repository)
+
+        viewModel.ensureHighlightsForChapterLoaded(chapter, forceReload: true)
+        #expect(cache.highlights(overlapping: chapter) == [original])
+        while cache.isChapterLoading(chapter) {
+            await Task.yield()
+        }
+
+        #expect(api.getHighlightsCallCount == 1)
+        #expect(cache.highlights(overlapping: chapter) == [original])
+    }
+
+    @Test
     func testLoadChapterFromServerHandlesError() async {
         let cache = BibleHighlightsCache()
         let mockRepository = MockBibleHighlightsRepository()
         mockRepository.shouldThrowError = true
-        let viewModel = BibleHighlightsViewModel(cache: cache, repository: mockRepository)
+        let viewModel = makeViewModel(cache: cache, repository: mockRepository)
         
         // Simulate loading a chapter that will fail
         

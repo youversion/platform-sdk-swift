@@ -196,13 +196,16 @@ let previousChapterCases: [PreviousChapterCase] = [
 
 @MainActor
 @Suite struct BibleReaderViewModelNavigationTests {
+    private typealias Support = BibleReaderViewModelTestSupport
+
     private static var nextGeneratedVersionId = 909_000
     private static let versionId = 3034
 
     @Test(arguments: [false, true])
     func goToNextChapterWithoutLoadedVersionDoesNothing(_ showIntro: Bool) {
         let vm = BibleReaderViewModel(
-            reference: BibleReference(versionId: Self.versionId, bookId: "GEN", chapter: 2)
+            reference: BibleReference(versionId: Self.versionId, bookId: "GEN", chapter: 2),
+            highlightsViewModel: Support.makeHighlightsViewModel()
         )
         let selectedReference = BibleReference(versionId: Self.versionId, bookId: "GEN", chapter: 2, verse: 1)
         vm.showBookIntro = showIntro
@@ -226,7 +229,8 @@ let previousChapterCases: [PreviousChapterCase] = [
     @Test(arguments: [false, true])
     func goToPreviousChapterWithoutLoadedVersionDoesNothing(_ showIntro: Bool) {
         let vm = BibleReaderViewModel(
-            reference: BibleReference(versionId: Self.versionId, bookId: "GEN", chapter: 2)
+            reference: BibleReference(versionId: Self.versionId, bookId: "GEN", chapter: 2),
+            highlightsViewModel: Support.makeHighlightsViewModel()
         )
         let selectedReference = BibleReference(versionId: Self.versionId, bookId: "GEN", chapter: 2, verse: 1)
         vm.showBookIntro = showIntro
@@ -367,7 +371,7 @@ let previousChapterCases: [PreviousChapterCase] = [
         )
         try storage.writeString(html, to: resource)
         try storage.writeExpirationDate(.distantFuture, for: resource)
-        let viewModel = BibleReaderViewModel(reference: chapterReference)
+        let viewModel = BibleReaderViewModel(reference: chapterReference, highlightsViewModel: Support.makeHighlightsViewModel())
 
         let text = await viewModel.shareableVerseText(references: [verseReference])
 
@@ -433,7 +437,7 @@ let previousChapterCases: [PreviousChapterCase] = [
         showBookIntro: Bool
     ) -> BibleReaderViewModel {
         let reference = BibleReference(versionId: Self.versionId, bookId: referenceBook, chapter: referenceChapter)
-        let vm = BibleReaderViewModel(reference: reference)
+        let vm = BibleReaderViewModel(reference: reference, highlightsViewModel: Support.makeHighlightsViewModel())
         let selectedReference = BibleReference(versionId: Self.versionId, bookId: referenceBook, chapter: referenceChapter, verse: 1)
         vm.versionsViewModel.switchToVersion(makeVersion(with: books))
         vm.showBookIntro = showBookIntro
