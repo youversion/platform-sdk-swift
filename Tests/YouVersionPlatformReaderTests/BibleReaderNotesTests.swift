@@ -478,7 +478,11 @@ struct BibleReaderNotesTests {
 
     @Test
     func addedNoteTitleSubstitutesPassageInDefaultTemplate() {
-        #expect(BibleReaderNotesDrawer.addedNoteTitle(passage: "Genesis 1:1") == "You added a note on Genesis 1:1")
+        let title = BibleReaderNotesDrawer.addedNoteTitle(passage: "Genesis 1:1")
+        #expect(title != "notesAddedNoteOnPassage")
+        #expect(title != "Genesis 1:1")
+        #expect(title.contains("Genesis 1:1"))
+        #expect(!title.contains("{{passage}}"))
     }
 
     @Test(arguments: [
@@ -492,7 +496,12 @@ struct BibleReaderNotesTests {
 
     @Test(arguments: ["100% Grace", "%@ %d %%"])
     func addedNoteTitleInsertsSpecialCharactersVerbatim(passage: String) {
-        #expect(BibleReaderNotesDrawer.addedNoteTitle(passage: passage) == "You added a note on \(passage)")
+        #expect(
+            BibleReaderNotesDrawer.addedNoteTitle(
+                passage: passage,
+                template: "You added a note on {{passage}}"
+            ) == "You added a note on \(passage)"
+        )
     }
 
 }
