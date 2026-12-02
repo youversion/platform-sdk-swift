@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 import Testing
 @testable import YouVersionPlatformCore
@@ -83,6 +84,18 @@ enum BibleReaderViewModelTestSupport {
     static let readerSettingsKey = "bible-reader-view--readersettings"
     static let recentSearchesKey = "bible-reader-view--recentsearches"
 
+    /// Creates an isolated highlights model for a Reader test.
+    @MainActor
+    static func makeHighlightsViewModel(
+        repository: MockBibleHighlightsRepository = MockBibleHighlightsRepository()
+    ) -> BibleHighlightsViewModel {
+        BibleHighlightsViewModel(
+            cache: BibleHighlightsCache(),
+            repository: repository,
+            notificationCenter: NotificationCenter()
+        )
+    }
+
     @MainActor
     static func makeViewModel(
         reference: BibleReference? = BibleReference(versionId: versionId, bookId: "JHN", chapter: 1),
@@ -98,10 +111,7 @@ enum BibleReaderViewModelTestSupport {
         hasPermission: @escaping @MainActor (String) -> Bool = { _ in false },
         readAccount: (@MainActor () -> BibleReaderAccount?)? = nil
     ) -> BibleReaderViewModel {
-        let highlightsViewModel = BibleHighlightsViewModel(
-            cache: BibleHighlightsCache(),
-            repository: highlightsRepository
-        )
+        let highlightsViewModel = makeHighlightsViewModel(repository: highlightsRepository)
         let versionsViewModel = BibleVersionsViewModel(versionRepository: versionRepository)
         let authentication = BibleReaderAuthentication(
             isSignedIn: { readIsSignedIn?() ?? isSignedIn },
