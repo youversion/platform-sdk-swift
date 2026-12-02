@@ -443,7 +443,7 @@ public enum BibleVersionRendering {
                 }
             }
         }
-        if node.classes.contains("b") && stateUp.rendering &&
+        if (node.classes.contains("b") || node.classes.contains("ib")) && stateUp.rendering &&
             node.children.allSatisfy({ $0.type == .text && $0.text.allSatisfy(\.isWhitespace) }) {
             stateUp.clearText()
             let spacerText = BibleAttributedString("\u{00a0}")

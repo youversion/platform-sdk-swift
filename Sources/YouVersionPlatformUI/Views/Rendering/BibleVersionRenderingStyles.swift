@@ -16,7 +16,7 @@ final class BibleVersionRenderingStyles {
         for c in classes {
             switch c {
                 
-            case "b":
+            case "b", "ib":
                 break
 
             case "cd":

@@ -30,9 +30,10 @@ import Testing
         return try #require(blocks)
     }
 
-    @Test func emptyStanzaBreaksProduceUnlinkedBlankLines() async throws {
+    @Test(arguments: ["b", "ib"])
+    func emptyBlankLineMarkersProduceUnlinkedBlankLines(blockClass: String) async throws {
         let blocks = try await renderBlocks(
-            html: "<div><div class=\"b\"></div><div class=\"b\"> \n </div></div>",
+            html: "<div><div class=\"\(blockClass)\"></div><div class=\"\(blockClass)\"> \n </div></div>",
             reference: BibleReference(versionId: 1, bookId: "GEN", chapter: 1)
         )
         #expect(blocks.count == 2)
@@ -40,16 +41,26 @@ import Testing
             #expect(block.text.characters == "\u{00a0}")
             #expect(block.text.asAttributedString.runs.allSatisfy { $0.link == nil })
             #expect(block.text.asAttributedString.runs.allSatisfy { $0.bibleReference == nil })
+            #expect(block.text.asAttributedString.runs.allSatisfy { $0.bibleTextCategory == nil })
+            #expect(block.text.asAttributedString.runs.first?.font == fonts.font(for: .font100em))
         }
     }
 
-    @Test func stanzaBreakPreservesTextAndRespectsVerseRange() async throws {
-        let html = "<div><div class=\"b\"></div><div class=\"b\"><span class=\"yv-v\" v=\"1\"></span>First verse.</div><div class=\"b\"></div><div class=\"p\"><span class=\"yv-v\" v=\"2\"></span>Second verse.</div><div class=\"b\"></div></div>"
+    @Test(arguments: ["b", "ib"])
+    func blankLineMarkerPreservesTextAndRespectsVerseRange(blockClass: String) async throws {
+        let html = """
+        <div><div class="\(blockClass)"></div>
+        <div class="\(blockClass)"><span class="yv-v" v="1"></span>First verse.</div>
+        <div class="\(blockClass)"></div>
+        <div class="p"><span class="yv-v" v="2"></span>Second verse.</div>
+        <div class="\(blockClass)"></div>
+        <div class="p"><span class="yv-v" v="3"></span>Third verse.</div>
+        <div class="\(blockClass)"></div></div>
+        """
         let chapterBlocks = try await renderBlocks(html: html, reference: BibleReference(versionId: 1, bookId: "GEN", chapter: 1))
         #expect(chapterBlocks.contains { $0.text.characters == "First verse." })
         let selectedBlocks = try await renderBlocks(html: html, reference: BibleReference(versionId: 1, bookId: "GEN", chapter: 1, verseStart: 2, verseEnd: 2))
-        #expect(!selectedBlocks.contains { $0.text.characters.contains("First verse.") })
-        #expect(selectedBlocks.first?.text.characters == "Second verse.")
+        #expect(selectedBlocks.map(\.text.characters) == ["Second verse.", "\u{00a0}"])
     }
 
     /// Retains standalone musical directions with their verse and existing presentation.
