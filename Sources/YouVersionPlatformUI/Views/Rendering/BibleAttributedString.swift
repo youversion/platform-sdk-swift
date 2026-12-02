@@ -48,9 +48,13 @@ public final class BibleAttributedString: Equatable, Hashable {
 
     @discardableResult
     public func setFont(_ option: BibleTextFontOption, from fonts: BibleTextFonts, inSmallcaps: Bool = false) -> BibleAttributedString {
-        let font = fonts.font(for: option)
-        two.font = inSmallcaps ? font.lowercaseSmallCaps() : font
+        setFont(fonts.font(for: option), inSmallcaps: inSmallcaps)
         return self
+    }
+
+    /// Applies a resolved font and the run's small-caps styling.
+    func setFont(_ font: Font, inSmallcaps: Bool) {
+        two.font = inSmallcaps ? font.lowercaseSmallCaps() : font
     }
 
     @discardableResult
