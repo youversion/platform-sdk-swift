@@ -10,15 +10,26 @@ public protocol ObservableObject {}
 @MainActor
 public class BibleHighlightsViewModel: ObservableObject {
 
-    public static let shared = BibleHighlightsViewModel()
+    /// The SDK views' highlight cache and edit queue for the current YouVersion session.
+    public static let shared = BibleHighlightsViewModel(
+        cache: BibleHighlightsCache.shared,
+        repository: BibleHighlightsRepository(),
+        notificationCenter: nil
+    )
 
+    static let resetCustomInstancesNotification = Notification.Name("YouVersionPlatformResetCustomHighlights")
     private let cache: BibleHighlightsCache
     private let repository: any BibleHighlightsRepositoryProtocol
-    private let notificationCenter: NotificationCenter
+    private let notificationCenter: NotificationCenter?
     nonisolated(unsafe) private var authStateObserver: NSObjectProtocol?
 
     // MARK: - Initialization
 
+    /// Creates a highlight model whose cache resets before SDK auth state notifications.
+    /// Pass a dedicated `BibleHighlightsCache()` to isolate a custom repository from the SDK views.
+    /// Repositories that conform to `BibleHighlightsPendingOperationsClearing` also have their pending edits cleared.
+    /// The caller owns chapter reloads and can start them from
+    /// `YouVersionPlatformConfiguration.authStateDidChangeNotification` after checking highlight permission.
     public init(
         cache: BibleHighlightsCache = BibleHighlightsCache.shared,
         repository: any BibleHighlightsRepositoryProtocol = BibleHighlightsRepository()
@@ -32,7 +43,7 @@ public class BibleHighlightsViewModel: ObservableObject {
     init(
         cache: BibleHighlightsCache,
         repository: any BibleHighlightsRepositoryProtocol,
-        notificationCenter: NotificationCenter
+        notificationCenter: NotificationCenter?
     ) {
         self.cache = cache
         self.repository = repository
@@ -42,7 +53,7 @@ public class BibleHighlightsViewModel: ObservableObject {
 
     deinit {
         if let authStateObserver {
-            notificationCenter.removeObserver(authStateObserver)
+            notificationCenter?.removeObserver(authStateObserver)
         }
     }
 
@@ -128,12 +139,12 @@ public class BibleHighlightsViewModel: ObservableObject {
     
     // MARK: - Private Helper Methods
     private func observeAuthState() {
-        authStateObserver = notificationCenter.addObserver(
-            forName: YouVersionPlatformConfiguration.authStateDidChangeNotification,
+        authStateObserver = notificationCenter?.addObserver(
+            forName: Self.resetCustomInstancesNotification,
             object: nil,
             queue: nil
         ) { [weak self] _ in
-            Task { @MainActor in
+            MainActor.assumeIsolated {
                 self?.reset()
             }
         }

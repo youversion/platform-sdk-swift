@@ -512,29 +512,38 @@ struct BibleHighlightsRepositoryTests {
     }
 
     @Test
-    func testClearPendingOperationsDoesNotRequeueProcessingOperation() async {
+    func resettingQueueStopsTheRestOfAnInFlightBatch() async {
         let mockAPI = setUp()
         mockAPI.shouldSuspendCreateHighlight = true
         mockAPI.mockCreateHighlightResult = false
-        let repository = BibleHighlightsRepository(api: mockAPI)
+        let repository = BibleHighlightsRepository(api: mockAPI, shouldProcessQueueAutomatically: false)
 
         let reference = BibleReference(versionId: 1, bookId: "GEN", chapter: 1, verse: 1)
-        let operation = PendingHighlightOperation(references: [reference], color: "#FF0000", operationType: .add)
+        let nextVerse = BibleReference(versionId: 1, bookId: "GEN", chapter: 1, verse: 2)
+        let operation = PendingHighlightOperation(references: [reference, nextVerse], color: "#FF0000", operationType: .add)
+        let followingOperation = PendingHighlightOperation(references: [nextVerse], color: nil, operationType: .remove)
 
         repository.queueOperation(operation)
+        repository.queueOperation(followingOperation)
+        let previousSession = Task { await repository.processQueue() }
         await mockAPI.waitForCreateHighlightToStart()
 
         repository.clearPendingOperations()
 
-        #expect(repository.hasPendingOperations)
+        #expect(!repository.hasPendingOperations)
+
+        repository.queueOperation(PendingHighlightOperation(references: [nextVerse], color: "#00FF00", operationType: .update))
+        await repository.processQueue()
+        #expect(mockAPI.updateHighlightCallCount == 1)
 
         mockAPI.resumeCreateHighlight()
 
-        while repository.hasPendingOperations {
-            await Task.yield()
-        }
+        await previousSession.value
 
+        #expect(mockAPI.createHighlightCallCount == 1)
+        #expect(mockAPI.deleteHighlightCallCount == 0)
         #expect(repository.failedOperationCount == 0)
+        #expect(repository.getOperationResult(for: operation.id) == nil)
     }
 
     @Test

@@ -17,22 +17,32 @@ public struct BibleHighlightsAPI: BibleHighlightsAPIProtocol {
     public init() {}
     
     public func highlights(bibleId: Int, passageId: String) async throws -> [HighlightResponse] {
-        guard let highlights = try await YouVersionAPI.Highlights.chapterHighlights(bibleId: bibleId, passageId: passageId) else {
+        let accessToken = try await YouVersionAPI.sessionAccessToken()
+        guard let highlights = try await YouVersionAPI.Highlights.chapterHighlights(
+            bibleId: bibleId, passageId: passageId, accessToken: accessToken
+        ) else {
             throw URLError(.badServerResponse)
         }
         return highlights
     }
     
     public func createHighlight(bibleId: Int, passageId: String, color: String) async throws -> Bool {
-        try await YouVersionAPI.Highlights.createHighlight(bibleId: bibleId, passageId: passageId, color: color)
+        let accessToken = try await YouVersionAPI.sessionAccessToken()
+        return try await YouVersionAPI.Highlights.createHighlight(
+            bibleId: bibleId, passageId: passageId, color: color, accessToken: accessToken
+        )
     }
     
     public func updateHighlight(bibleId: Int, passageId: String, color: String) async throws -> Bool {
-        try await YouVersionAPI.Highlights.updateHighlight(bibleId: bibleId, passageId: passageId, color: color)
+        let accessToken = try await YouVersionAPI.sessionAccessToken()
+        return try await YouVersionAPI.Highlights.updateHighlight(
+            bibleId: bibleId, passageId: passageId, color: color, accessToken: accessToken
+        )
     }
     
     public func deleteHighlight(bibleId: Int, passageId: String) async throws -> Bool {
-        try await YouVersionAPI.Highlights.deleteHighlight(bibleId: bibleId, passageId: passageId)
+        let accessToken = try await YouVersionAPI.sessionAccessToken()
+        return try await YouVersionAPI.Highlights.deleteHighlight(bibleId: bibleId, passageId: passageId, accessToken: accessToken)
     }
 }
 
@@ -75,7 +85,7 @@ public class BibleHighlightsRepository: BibleHighlightsPendingOperationsReportin
     private let shouldProcessQueueAutomatically: Bool
     private var pendingServerOperations: [PendingHighlightOperation] = []
     private var operationResults: [UUID: OperationResult] = [:]
-    private var processingQueue = false
+    private var processingGeneration: Int?
     private var operationGeneration = 0
     
     // MARK: - Initialization
@@ -127,10 +137,14 @@ public class BibleHighlightsRepository: BibleHighlightsPendingOperationsReportin
     
     public func saveOperations(_ operations: [PendingHighlightOperation]) async throws -> [UUID: Bool] {
         var results: [UUID: Bool] = [:]
-        
+        let generation = operationGeneration
+
         for operation in operations {
+            guard operationGeneration == generation else {
+                break
+            }
             do {
-                let success = try await processOperation(operation)
+                let success = try await processOperation(operation, generation: generation)
                 results[operation.id] = success
             } catch {
                 YouVersionPlatformLogger.error(
@@ -174,18 +188,18 @@ public class BibleHighlightsRepository: BibleHighlightsPendingOperationsReportin
         )
     }
     
-    private func processOperation(_ operation: PendingHighlightOperation) async throws -> Bool {
+    private func processOperation(_ operation: PendingHighlightOperation, generation: Int) async throws -> Bool {
         switch operation.operationType {
         case .add:
-            return try await processAddOperation(operation)
+            return try await processAddOperation(operation, generation: generation)
         case .remove:
-            return try await processRemoveOperation(operation)
+            return try await processRemoveOperation(operation, generation: generation)
         case .update:
-            return try await processUpdateOperation(operation)
+            return try await processUpdateOperation(operation, generation: generation)
         }
     }
     
-    private func processAddOperation(_ operation: PendingHighlightOperation) async throws -> Bool {
+    private func processAddOperation(_ operation: PendingHighlightOperation, generation: Int) async throws -> Bool {
         guard let color = operation.color else {
             throw NSError(domain: "BibleHighlights", code: -1, userInfo: [
                 NSLocalizedDescriptionKey: "Color is required for add operation"
@@ -194,6 +208,9 @@ public class BibleHighlightsRepository: BibleHighlightsPendingOperationsReportin
         
         var success = true
         for reference in operation.references {
+            guard operationGeneration == generation else {
+                return false
+            }
             let passageId = "\(reference.bookId).\(reference.chapter).\(reference.verseStart ?? 1)"
             let hexColor = color.hasPrefix("#") ? String(color.dropFirst()) : color
             
@@ -218,9 +235,12 @@ public class BibleHighlightsRepository: BibleHighlightsPendingOperationsReportin
         return success
     }
     
-    private func processRemoveOperation(_ operation: PendingHighlightOperation) async throws -> Bool {
+    private func processRemoveOperation(_ operation: PendingHighlightOperation, generation: Int) async throws -> Bool {
         var success = true
         for reference in operation.references {
+            guard operationGeneration == generation else {
+                return false
+            }
             let passageId = "\(reference.bookId).\(reference.chapter).\(reference.verseStart ?? 1)"
             
             do {
@@ -243,7 +263,7 @@ public class BibleHighlightsRepository: BibleHighlightsPendingOperationsReportin
         return success
     }
     
-    private func processUpdateOperation(_ operation: PendingHighlightOperation) async throws -> Bool {
+    private func processUpdateOperation(_ operation: PendingHighlightOperation, generation: Int) async throws -> Bool {
         guard let color = operation.color else {
             throw NSError(domain: "BibleHighlights", code: -1, userInfo: [
                 NSLocalizedDescriptionKey: "Color is required for update operation"
@@ -252,6 +272,9 @@ public class BibleHighlightsRepository: BibleHighlightsPendingOperationsReportin
         
         var success = true
         for reference in operation.references {
+            guard operationGeneration == generation else {
+                return false
+            }
             let passageId = "\(reference.bookId).\(reference.chapter).\(reference.verseStart ?? 1)"
             let hexColor = color.hasPrefix("#") ? String(color.dropFirst()) : color
             
@@ -284,7 +307,7 @@ public class BibleHighlightsRepository: BibleHighlightsPendingOperationsReportin
         pendingServerOperations.sort { $0.timestamp < $1.timestamp }
         
         // Start processing if not already running
-        if shouldProcessQueueAutomatically && !processingQueue {
+        if shouldProcessQueueAutomatically && processingGeneration != operationGeneration {
             Task {
                 await processQueue()
             }
@@ -292,28 +315,33 @@ public class BibleHighlightsRepository: BibleHighlightsPendingOperationsReportin
     }
     
     public func processQueue() async {
-        guard !processingQueue && !pendingServerOperations.isEmpty else {
+        let generation = operationGeneration
+        guard processingGeneration != generation && !pendingServerOperations.isEmpty else {
             return
         }
         
-        processingQueue = true
+        processingGeneration = generation
         var nextProcessingDelayNanoseconds: UInt64?
         defer {
-            processingQueue = false
-            if shouldProcessQueueAutomatically,
-               let nextProcessingDelayNanoseconds,
-               !pendingServerOperations.isEmpty {
-                scheduleQueueProcessing(after: nextProcessingDelayNanoseconds)
+            if processingGeneration == generation {
+                processingGeneration = nil
+                if shouldProcessQueueAutomatically && operationGeneration == generation,
+                   let nextProcessingDelayNanoseconds,
+                   !pendingServerOperations.isEmpty {
+                    scheduleQueueProcessing(after: nextProcessingDelayNanoseconds, generation: generation)
+                }
             }
         }
         
         // Get current batch of operations
-        let operationGenerationAtStart = operationGeneration
         let operationsToProcess = pendingServerOperations
         pendingServerOperations.removeAll()
         
         do {
             let results = try await saveOperations(operationsToProcess)
+            guard operationGeneration == generation else {
+                return
+            }
             var failedOperationCount = 0
             
             // Update operation results
@@ -327,7 +355,7 @@ public class BibleHighlightsRepository: BibleHighlightsPendingOperationsReportin
                 )
                 operationResults[operation.id] = result
                 
-                if !success && operationGeneration == operationGenerationAtStart {
+                if !success {
                     // Re-queue failed operations
                     pendingServerOperations.append(operation)
                     failedOperationCount += 1
@@ -339,6 +367,9 @@ public class BibleHighlightsRepository: BibleHighlightsPendingOperationsReportin
             }
             
         } catch {
+            guard operationGeneration == generation else {
+                return
+            }
             // Calculate the maximum retry count from all operations
             let maxRetryCount = operationsToProcess.compactMap { operation in
                 operationResults[operation.id]?.retryCount
@@ -358,10 +389,8 @@ public class BibleHighlightsRepository: BibleHighlightsPendingOperationsReportin
                 operationResults[operation.id] = result
             }
 
-            if operationGeneration == operationGenerationAtStart {
-                // Re-queue all operations on error
-                pendingServerOperations.insert(contentsOf: operationsToProcess, at: 0)
-            }
+            // Re-queue all operations on error
+            pendingServerOperations.insert(contentsOf: operationsToProcess, at: 0)
 
             if !pendingServerOperations.isEmpty {
                 nextProcessingDelayNanoseconds = retryDelay(forRetryCount: newRetryCount)
@@ -389,7 +418,7 @@ public class BibleHighlightsRepository: BibleHighlightsPendingOperationsReportin
     }
     
     public var hasPendingOperations: Bool {
-        processingQueue || !pendingServerOperations.isEmpty
+        processingGeneration == operationGeneration || !pendingServerOperations.isEmpty
     }
 
     public var pendingOperationCount: Int {
@@ -408,13 +437,16 @@ public class BibleHighlightsRepository: BibleHighlightsPendingOperationsReportin
         }.count
     }
 
-    private func scheduleQueueProcessing(after delayNanoseconds: UInt64) {
+    private func scheduleQueueProcessing(after delayNanoseconds: UInt64, generation: Int) {
         Task { [weak self] in
             if delayNanoseconds > 0 {
                 // swiftlint:disable:next common_debug_statements
                 try? await Task.sleep(nanoseconds: delayNanoseconds)
             }
-            await self?.processQueue()
+            guard let self, operationGeneration == generation else {
+                return
+            }
+            await processQueue()
         }
     }
 

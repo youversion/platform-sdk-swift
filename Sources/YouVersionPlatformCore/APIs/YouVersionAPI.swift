@@ -32,6 +32,17 @@ public enum YouVersionAPI {
         return await accessTokenProvider.accessToken(session: session)
     }
 
+    /// Resolves credentials for an operation started on the current auth session.
+    @MainActor
+    static func sessionAccessToken(session: URLSession = .shared) async throws -> String {
+        let generation = YouVersionPlatformConfiguration.authSessionGeneration
+        guard let token = await accessTokenProvider.accessToken(session: session),
+              generation == YouVersionPlatformConfiguration.authSessionGeneration else {
+            throw YouVersionAPIError.missingAuthentication
+        }
+        return token
+    }
+
     static func data(
         at url: URL,
         accessToken: String?,
@@ -269,12 +280,24 @@ struct AccessTokenRefreshBackoff {
 }
 
 private actor AccessTokenProvider {
+    private struct Refresh {
+        let id = UUID()
+        let generation: Int
+        let accessToken: String
+        let refreshToken: String
+        let task: Task<String?, Never>
+    }
+
     private let clock = ContinuousClock()
     private var refreshBackoff = AccessTokenRefreshBackoff()
-    private var refreshTask: Task<String?, Never>?
+    private var backoffGeneration: Int?
+    private var refresh: Refresh?
 
     func accessToken(session: URLSession) async -> String? {
-        guard let authData = YouVersionPlatformConfiguration.authData,
+        let (authData, generation) = await MainActor.run {
+            (YouVersionPlatformConfiguration.authData, YouVersionPlatformConfiguration.authSessionGeneration)
+        }
+        guard let authData,
               let accessToken = authData.accessToken else {
             return nil
         }
@@ -284,11 +307,15 @@ private actor AccessTokenProvider {
         guard expiryDate.timeIntervalSinceNow < 30 else {
             return accessToken
         }
-        if let refreshTask {
-            return await refreshTask.value
-        }
         guard let refreshToken = authData.refreshToken else {
             return nil
+        }
+        if let refresh, refresh.generation == generation && refresh.accessToken == accessToken && refresh.refreshToken == refreshToken {
+            return await refresh.task.value
+        }
+        if backoffGeneration != generation {
+            refreshBackoff.reset()
+            backoffGeneration = generation
         }
         guard refreshBackoff.shouldAttemptRefresh(
             accessToken: accessToken,
@@ -300,14 +327,20 @@ private actor AccessTokenProvider {
 
         let task = Task {
             await Self.refreshAccessToken(
+                accessToken: accessToken,
                 refreshToken: refreshToken,
                 idToken: authData.idToken,
+                generation: generation,
                 session: session
             )
         }
-        refreshTask = task
+        let currentRefresh = Refresh(generation: generation, accessToken: accessToken, refreshToken: refreshToken, task: task)
+        refresh = currentRefresh
         let refreshedAccessToken = await task.value
-        refreshTask = nil
+        guard refresh?.id == currentRefresh.id else {
+            return refreshedAccessToken
+        }
+        refresh = nil
         if refreshedAccessToken == nil {
             refreshBackoff.recordFailure(
                 accessToken: accessToken,
@@ -321,8 +354,10 @@ private actor AccessTokenProvider {
     }
 
     private static func refreshAccessToken(
+        accessToken: String,
         refreshToken: String,
         idToken: String?,
+        generation: Int,
         session: URLSession
     ) async -> String? {
         guard let result = try? await YouVersionAPI.Users.refreshSignIn(
@@ -333,7 +368,12 @@ private actor AccessTokenProvider {
             YouVersionPlatformLogger.error("token refresh failed", category: "Auth")
             return nil
         }
-        await MainActor.run {
+        return await MainActor.run {
+            guard generation == YouVersionPlatformConfiguration.authSessionGeneration,
+                  let authData = YouVersionPlatformConfiguration.authData,
+                  authData.accessToken == accessToken && authData.refreshToken == refreshToken else {
+                return nil
+            }
             YouVersionPlatformConfiguration.saveAuthData(
                 accessToken: result.accessToken,
                 refreshToken: result.refreshToken,
@@ -341,8 +381,8 @@ private actor AccessTokenProvider {
                 expiryDate: result.expiryDate,
                 permissions: result.permissionValues
             )
+            return result.accessToken
         }
-        return result.accessToken
     }
 }
 

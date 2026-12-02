@@ -253,7 +253,7 @@ final class BibleReaderViewModel: ReaderThemeProviding {
         self.onVerseTap = onVerseTap
         self.verseSelectionStyle = verseSelectionStyle
         self.authentication = authentication
-        self.highlightsViewModel = highlightsViewModel ?? BibleHighlightsViewModel()
+        self.highlightsViewModel = highlightsViewModel ?? .shared
         let shouldLoadVersionsViewModel = versionsViewModel == nil
         self.versionsViewModel = versionsViewModel ?? BibleVersionsViewModel()
         self.versionsViewModel.onSignInRequired = { [weak self] in
@@ -677,12 +677,13 @@ final class BibleReaderViewModel: ReaderThemeProviding {
         invalidateNotesSignIn()
         invalidateNoteDrafts()
         authentication.signOut()
-        highlightsViewModel.reset()
+        if highlightsViewModel !== BibleHighlightsViewModel.shared {
+            highlightsViewModel.reset()
+        }
         clearPendingHighlight()
     }
 
     func confirmPendingHighlightsSignOut() {
-        highlightsViewModel.reset()
         confirmSignOut()
     }
 
