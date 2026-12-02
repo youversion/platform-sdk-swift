@@ -5,7 +5,10 @@ import YouVersionPlatform
 
 struct ContentVideoView: View {
     let video: YouVersionVideo
+    let language: ContentLanguage
+    let availableVideos: [YouVersionVideo]
     let collectionTitle: String?
+    @Environment(\.locale) private var locale
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var player: AVPlayer?
     @State private var playbackError: String?
@@ -15,8 +18,10 @@ struct ContentVideoView: View {
     @State private var hasDismissedFullScreen = false
     @State private var shouldResumePlayback = false
 
-    init(video: YouVersionVideo, collectionTitle: String? = nil) {
+    init(video: YouVersionVideo, language: ContentLanguage, availableVideos: [YouVersionVideo], collectionTitle: String? = nil) {
         self.video = video
+        self.language = language
+        self.availableVideos = availableVideos
         self.collectionTitle = collectionTitle
     }
 
@@ -60,6 +65,44 @@ struct ContentVideoView: View {
                 }
                 if let description = video.description {
                     Text(description).font(.body).padding(.horizontal, 20)
+                }
+                if !relatedVideos.isEmpty {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Related videos").font(.title3.bold())
+                            .padding(.horizontal, 20)
+                            .accessibilityIdentifier("library.relatedVideos")
+                        ScrollView(.horizontal) {
+                            LazyHStack(alignment: .top, spacing: 12) {
+                                ForEach(relatedVideos, id: \.id) { relatedVideo in
+                                    NavigationLink {
+                                        ContentVideoView(video: relatedVideo, language: language, availableVideos: availableVideos)
+                                    } label: {
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            ContentVideoThumbnailView(videoID: relatedVideo.id, language: language, video: relatedVideo)
+                                                .aspectRatio(16.0 / 9, contentMode: .fit)
+                                                .overlay(alignment: .bottomTrailing) {
+                                                    if let runtime = relatedVideo.runtime {
+                                                        ContentVideoDurationView(runtime: runtime).padding(6)
+                                                    }
+                                                }
+                                            Text(relatedVideo.title ?? String(localized: "Video", locale: locale))
+                                                .font(.subheadline.weight(.semibold))
+                                                .multilineTextAlignment(.leading)
+                                                .lineLimit(2, reservesSpace: true)
+                                                .fixedSize(horizontal: false, vertical: true)
+                                        }
+                                        .containerRelativeFrame(.horizontal, count: 5, span: 2, spacing: 12)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .scrollTargetLayout()
+                        }
+                        .contentMargins(.horizontal, 20, for: .scrollContent)
+                        .scrollIndicators(.hidden)
+                        .scrollTargetBehavior(.viewAligned)
+                        .accessibilityIdentifier("library.relatedVideoCarousel")
+                    }
                 }
             }
         }
@@ -151,6 +194,21 @@ struct ContentVideoView: View {
             Task {
                 try? await ContentVideoAudioSession.shared.setActive(false)
             }
+        }
+    }
+
+    private var relatedVideos: [YouVersionVideo] {
+        let passageIDs = Set(video.passageIDs ?? [])
+        guard !passageIDs.isEmpty else {
+            return []
+        }
+        var seenIDs: Set<String> = []
+        return availableVideos.filter { candidate in
+            guard candidate.id != video.id && (video.shareURL == nil || candidate.shareURL != video.shareURL) &&
+                  !passageIDs.isDisjoint(with: candidate.passageIDs ?? []) else {
+                return false
+            }
+            return seenIDs.insert(candidate.shareURL?.absoluteString ?? candidate.id).inserted
         }
     }
 
