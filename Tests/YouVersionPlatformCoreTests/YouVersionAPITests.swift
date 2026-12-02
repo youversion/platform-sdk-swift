@@ -271,36 +271,26 @@ extension ConfigurationStateTests {
 
         @Test func refreshBackoffRetriesAtExponentialIntervals() {
             var refreshBackoff = AccessTokenRefreshBackoff()
+            let key = RefreshKey(generation: 1, accessToken: "access-token", refreshToken: "refresh-token")
+            let nextSession = RefreshKey(generation: 2, accessToken: key.accessToken, refreshToken: key.refreshToken)
             let retryIntervals = [5, 10, 20, 40, 80, 160, 300, 300]
             var attemptInstant = ContinuousClock().now
 
             for retryInterval in retryIntervals {
-                #expect(refreshBackoff.shouldAttemptRefresh(
-                    accessToken: "access-token",
-                    refreshToken: "refresh-token",
-                    at: attemptInstant
-                ))
+                #expect(refreshBackoff.shouldAttemptRefresh(for: key, at: attemptInstant))
 
-                refreshBackoff.recordFailure(
-                    accessToken: "access-token",
-                    refreshToken: "refresh-token",
-                    at: attemptInstant
-                )
+                refreshBackoff.recordFailure(for: key, at: attemptInstant)
+                #expect(refreshBackoff.shouldAttemptRefresh(for: nextSession, at: attemptInstant))
 
                 #expect(!refreshBackoff.shouldAttemptRefresh(
-                    accessToken: "access-token",
-                    refreshToken: "refresh-token",
+                    for: key,
                     at: attemptInstant.advanced(by: .seconds(retryInterval - 1))
                 ))
 
                 attemptInstant = attemptInstant.advanced(by: .seconds(retryInterval))
             }
 
-            #expect(refreshBackoff.shouldAttemptRefresh(
-                accessToken: "access-token",
-                refreshToken: "refresh-token",
-                at: attemptInstant
-            ))
+            #expect(refreshBackoff.shouldAttemptRefresh(for: key, at: attemptInstant))
         }
 
         @Test func hasValidTokenDoesNotRepeatRefreshDuringBackoff() async {
