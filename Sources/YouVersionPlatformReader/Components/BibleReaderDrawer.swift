@@ -48,6 +48,7 @@ struct BibleReaderDrawer: View {
                         }
                     }
                 }
+                .buttonStyle(.plain)
                 .padding(.horizontal, 24)
             }
             .padding(.bottom, 32)
