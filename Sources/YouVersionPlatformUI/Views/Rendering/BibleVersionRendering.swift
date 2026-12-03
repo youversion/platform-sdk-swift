@@ -194,15 +194,13 @@ public enum BibleVersionRendering {
         }
 
         if stateUp.rendering && !node.text.isEmpty {
-            var txt = BibleAttributedString(node.text)
-            if node.text == "  " {
-                // It feels odd for us to do this check, but extra spaces are present in the source,
-                // after footnotes e.g. NIV Acts 1:4, and at ends of some verses e.g. Acts 1:7.
-                // The concept is/was HTML, which does this collapsing internally.
-                txt = BibleAttributedString(" ")
-            }
+            // It feels odd for us to do this check, but extra spaces are present in the source,
+            // after footnotes e.g. NIV Acts 1:4, and at ends of some verses e.g. Acts 1:7.
+            // The concept is/was HTML, which does this collapsing internally.
+            var attributedText = AttributedString(node.text == "  " ? " " : node.text)
             let font = stateIn.fonts.font(for: stateDown.currentFont, scaledBy: stateDown.fontScale)
-            txt.setFont(font, inSmallcaps: stateDown.smallcaps)
+            attributedText.font = stateDown.smallcaps ? font.lowercaseSmallCaps() : font
+            let txt = BibleAttributedString(attributedText)
             if stateDown.woc {
                 txt.setColor(stateIn.wocColor)
             }
