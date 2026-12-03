@@ -183,15 +183,24 @@ public enum BibleVersionRendering {
 
         BibleVersionRenderingStyles.interpretTextAttr(node, stateIn: stateIn, stateDown: &stateDown, stateUp: &stateUp)
 
-        if stateUp.rendering && !node.text.isEmpty {
-            var txt = BibleAttributedString(node.text)
-            if node.text == "  " {
-                // It feels odd for us to do this check, but extra spaces are present in the source,
-                // after footnotes e.g. NIV Acts 1:4, and at ends of some verses e.g. Acts 1:7.
-                // The concept is/was HTML, which does this collapsing internally.
-                txt = BibleAttributedString(" ")
+        if node.classes.contains("vp") {
+            if stateUp.rendering && stateIn.renderVerseNumbers {
+                let label = verseLabelText(in: node).trimmingCharacters(in: .whitespacesAndNewlines)
+                if !label.isEmpty {
+                    appendVerseLabel(label, stateIn: stateIn, stateUp: &stateUp)
+                }
             }
-            txt.setFont(stateDown.currentFont, from: stateIn.fonts, inSmallcaps: stateDown.smallcaps)
+            return
+        }
+
+        if stateUp.rendering && !node.text.isEmpty {
+            // It feels odd for us to do this check, but extra spaces are present in the source,
+            // after footnotes e.g. NIV Acts 1:4, and at ends of some verses e.g. Acts 1:7.
+            // The concept is/was HTML, which does this collapsing internally.
+            var attributedText = AttributedString(node.text == "  " ? " " : node.text)
+            let font = stateIn.fonts.font(for: stateDown.currentFont, scaledBy: stateDown.fontScale)
+            attributedText.font = stateDown.smallcaps ? font.lowercaseSmallCaps() : font
+            let txt = BibleAttributedString(attributedText)
             if stateDown.woc {
                 txt.setColor(stateIn.wocColor)
             }
@@ -206,15 +215,10 @@ public enum BibleVersionRendering {
             && node.children.count == 1 && node.children.first?.type == .text {
             if let t = node.children.first?.text {
                 if stateIn.renderVerseNumbers {
-                    let maybeSpace = stateUp.isTextEmpty || stateUp.endsWithASpace ? "" : " "
-                    let vn = BibleAttributedString(maybeSpace + t + "\u{00a0}\u{00a0}")  // nonbreaking space
-                    vn.setFont(.verseNumFont, from: stateIn.fonts)
-                    vn.setBaselineOffset(stateIn.fonts.verseNumBaselineOffset)
-                    vn.setColor(stateIn.verseNumColor)
-                    stateUp.append(vn, category: .verseLabel)
+                    appendVerseLabel(t, stateIn: stateIn, stateUp: &stateUp)
                 }
             }
-        } else if node.classes.contains("yv-n") && node.classes.contains("f") {
+        } else if node.classes.contains("yv-n") && (node.classes.contains("f") || node.classes.contains("fe")) {
             if stateUp.rendering && stateIn.footnotesMode != .none {
                 handleFootnoteNode(node, stateIn: stateIn, stateDown: stateDown, stateUp: &stateUp)
             }
@@ -225,6 +229,19 @@ public enum BibleVersionRendering {
                 handleBlockChild(child, stateIn: stateIn, stateDown: stateDown, stateUp: &stateUp)
             }
         }
+    }
+
+    private static func verseLabelText(in node: BibleTextNode) -> String {
+        node.text + node.children.map { verseLabelText(in: $0) }.joined()
+    }
+
+    private static func appendVerseLabel(_ label: String, stateIn: StateIn, stateUp: inout StateUp) {
+        let spacing = stateUp.isTextEmpty || stateUp.endsWithASpace ? "" : " "
+        let text = BibleAttributedString(spacing + label + "\u{00a0}\u{00a0}")
+        text.setFont(.verseNumFont, from: stateIn.fonts)
+        text.setBaselineOffset(stateIn.fonts.verseNumBaselineOffset)
+        text.setColor(stateIn.verseNumColor)
+        stateUp.append(text, category: .verseLabel)
     }
 
     private static func handleFootnoteNode(
@@ -368,6 +385,7 @@ public enum BibleVersionRendering {
         var stateDown = parentStateDown
         stateDown.nodeDepth += 1
         stateDown.currentFont = .font100em
+        stateDown.fontScale = 1
 
         if node.type != .block {
             assertionFailed("unexpected: handleNodeBlock was given: ", type: node.type)
@@ -443,7 +461,7 @@ public enum BibleVersionRendering {
                 }
             }
         }
-        if node.classes.contains("b") && stateUp.rendering &&
+        if (node.classes.contains("b") || node.classes.contains("ib")) && stateUp.rendering &&
             node.children.allSatisfy({ $0.type == .text && $0.text.allSatisfy(\.isWhitespace) }) {
             stateUp.clearText()
             let spacerText = BibleAttributedString("\u{00a0}")
@@ -528,6 +546,7 @@ public enum BibleVersionRendering {
         var smallcaps = false
         var alignment = TextAlignment.leading
         var currentFont: BibleTextFontOption
+        var fontScale: CGFloat = 1
         var baselineOffset: CGFloat = 0
         var textCategory: BibleTextCategory
         var nodeDepth: Int  // for debugging purposes mostly

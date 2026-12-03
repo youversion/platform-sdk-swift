@@ -66,13 +66,11 @@ extension BibleTextFontOption: LegacyBibleTextFontOptions {}
 
 public struct BibleTextFonts {
     var fonts: [BibleTextFontOption: Font]
+    private let familyName: String
+    private let italicFamilyName: String
 
     public let baseSize: CGFloat
     public let verseNumBaselineOffset: CGFloat
-
-    public func font(for option: BibleTextFontOption) -> Font {
-        fonts[option]!
-    }
 
     public init(familyName: String, baseSize origBaseSize: CGFloat? = nil) {
 #if canImport(UIKit)
@@ -82,8 +80,7 @@ public struct BibleTextFonts {
 #endif
         self.baseSize = baseSize
         verseNumBaselineOffset = baseSize * 0.2
-
-        let italicFamilyName: String
+        self.familyName = familyName
 
         if familyName.hasSuffix("-Regular") {
             let base = familyName.split(separator: "-").dropLast().joined(separator: "-")
@@ -123,6 +120,32 @@ public struct BibleTextFonts {
             legacyOptions.textFont: Self.font(familyName: familyName, size: baseSize),
             legacyOptions.font100emSmallCaps: Self.font(familyName: familyName, size: baseSize).lowercaseSmallCaps()
         ]
+    }
+
+    public func font(for option: BibleTextFontOption) -> Font {
+        fonts[option]!
+    }
+
+    /// Returns a font relative to the renderer's enclosing title size.
+    func font(for option: BibleTextFontOption, scaledBy scale: CGFloat) -> Font {
+        guard scale != 1 else {
+            return font(for: option)
+        }
+        let size = baseSize * scale
+        switch option {
+        case .font100em:
+            return Self.font(familyName: familyName, size: size)
+        case .font100em700:
+            return Self.font(familyName: familyName, size: size).weight(.bold)
+        case .font100emItalic:
+            return Self.font(familyName: italicFamilyName, size: size).italic()
+        case .font100em500Italic:
+            return Self.font(familyName: italicFamilyName, size: size).weight(.medium).italic()
+        case .font083emItalic:
+            return Self.font(familyName: italicFamilyName, size: size * 0.83).italic()
+        default:
+            return font(for: option)
+        }
     }
 
     private static func font(familyName: String, size: CGFloat) -> Font {

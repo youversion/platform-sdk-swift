@@ -12,7 +12,9 @@ import Testing
         html: String,
         reference: BibleReference,
         renderHeadlines: Bool = true,
-        footnotesMode: BibleTextFootnoteMode = .none
+        renderVerseNumbers: Bool = true,
+        footnotesMode: BibleTextFootnoteMode = .none,
+        footnoteMarker: BibleAttributedString? = nil
     ) async throws -> [BibleTextBlock] {
         let node = try BibleTextNode(html: html)
 
@@ -20,8 +22,9 @@ import Testing
             from: node,
             reference: reference,
             renderHeadlines: renderHeadlines,
-            renderVerseNumbers: true,
+            renderVerseNumbers: renderVerseNumbers,
             footnotesMode: footnotesMode,
+            footnoteMarker: footnoteMarker,
             textColor: .black,
             wocColor: .red,
             fonts: fonts
@@ -30,9 +33,11 @@ import Testing
         return try #require(blocks)
     }
 
-    @Test func emptyStanzaBreaksProduceUnlinkedBlankLines() async throws {
+    /// Renders one body-font line per empty marker without attaching verse metadata.
+    @Test(arguments: ["b", "ib"])
+    func emptyBlankLineMarkersProduceUnlinkedBlankLines(blockClass: String) async throws {
         let blocks = try await renderBlocks(
-            html: "<div><div class=\"b\"></div><div class=\"b\"> \n </div></div>",
+            html: "<div><div class=\"\(blockClass)\"></div><div class=\"\(blockClass)\"> \n </div></div>",
             reference: BibleReference(versionId: 1, bookId: "GEN", chapter: 1)
         )
         #expect(blocks.count == 2)
@@ -40,16 +45,155 @@ import Testing
             #expect(block.text.characters == "\u{00a0}")
             #expect(block.text.asAttributedString.runs.allSatisfy { $0.link == nil })
             #expect(block.text.asAttributedString.runs.allSatisfy { $0.bibleReference == nil })
+            #expect(block.text.asAttributedString.runs.allSatisfy { $0.bibleTextCategory == nil })
+            #expect(block.text.asAttributedString.runs.first?.font == fonts.font(for: .font100em))
         }
     }
 
-    @Test func stanzaBreakPreservesTextAndRespectsVerseRange() async throws {
-        let html = "<div><div class=\"b\"></div><div class=\"b\"><span class=\"yv-v\" v=\"1\"></span>First verse.</div><div class=\"b\"></div><div class=\"p\"><span class=\"yv-v\" v=\"2\"></span>Second verse.</div><div class=\"b\"></div></div>"
+    /// Preserves prose in blank-line markers and filters spacers outside the verse range.
+    @Test(arguments: ["b", "ib"])
+    func blankLineMarkerPreservesTextAndRespectsVerseRange(blockClass: String) async throws {
+        let html = """
+        <div><div class="\(blockClass)"></div>
+        <div class="\(blockClass)"><span class="yv-v" v="1"></span>First verse.</div>
+        <div class="\(blockClass)"></div>
+        <div class="p"><span class="yv-v" v="2"></span>Second verse.</div>
+        <div class="\(blockClass)"></div>
+        <div class="p"><span class="yv-v" v="3"></span>Third verse.</div>
+        <div class="\(blockClass)"></div></div>
+        """
         let chapterBlocks = try await renderBlocks(html: html, reference: BibleReference(versionId: 1, bookId: "GEN", chapter: 1))
         #expect(chapterBlocks.contains { $0.text.characters == "First verse." })
         let selectedBlocks = try await renderBlocks(html: html, reference: BibleReference(versionId: 1, bookId: "GEN", chapter: 1, verseStart: 2, verseEnd: 2))
-        #expect(!selectedBlocks.contains { $0.text.characters.contains("First verse.") })
-        #expect(selectedBlocks.first?.text.characters == "Second verse.")
+        #expect(selectedBlocks.map(\.text.characters) == ["Second verse.", "\u{00a0}"])
+    }
+
+    /// Preserves the six Matthew introduction labels while skipping empty markers.
+    @Test func introductionEndMarkersPreserveLabelsAndSkipEmptyBlocks() async throws {
+        let html = """
+        <div>
+        <div class="ie"></div>
+        <div class="ie">Mokomi:</div>
+        <div class="iex">Bwɛndi Bopele bokoma Matayo</div>
+        <div class="ie">Esika ekoma ibo:</div>
+        <div class="iex">Endelo esika ekoma bo Bwɛndi Bopele</div>
+        <div class="ie">Yanga ekoma ibo:</div>
+        <div class="iex">Bwɛndi bomina Bopele bokomama</div>
+        <div class="ie">Ilɔndi di buku:</div>
+        <div class="iex">Mokomi o Bwɛndi ibubu Bopele</div>
+        <div class="ie">Bikenge binɛnɛ bi buku:</div>
+        <div class="iex">Bwɛndi Bopele bokoma Matayo bodii bokabanake</div>
+        <div class="ie">Mondumba mobɔngedjama buku:</div>
+        <div class="ili">1, 1-4, 11: Mbangi.</div>
+        <div class="ie"> \n </div>
+        </div>
+        """
+        let reference = BibleReference(versionId: 4524, bookId: "MAT", chapter: 1)
+        let blocks = try await renderBlocks(html: html, reference: reference, renderHeadlines: false)
+        #expect(blocks.map(\.text.characters) == [
+            "Mokomi:", "Bwɛndi Bopele bokoma Matayo",
+            "Esika ekoma ibo:", "Endelo esika ekoma bo Bwɛndi Bopele",
+            "Yanga ekoma ibo:", "Bwɛndi bomina Bopele bokomama",
+            "Ilɔndi di buku:", "Mokomi o Bwɛndi ibubu Bopele",
+            "Bikenge binɛnɛ bi buku:", "Bwɛndi Bopele bokoma Matayo bodii bokabanake",
+            "Mondumba mobɔngedjama buku:", "1, 1-4, 11: Mbangi.",
+        ])
+        for block in blocks.prefix(12).enumerated() where block.offset.isMultiple(of: 2) {
+            #expect(block.element.marginTop == 0)
+            #expect(block.element.marginBottom == 0)
+            #expect(block.element.text.asAttributedString.runs.first?.font == fonts.font(for: .font100em))
+        }
+    }
+
+    /// Uses the configured footnote mode for endnotes belonging to the selected verse.
+    @Test func endnotesFollowFootnoteMode() async throws {
+        let html = """
+        <div><div class="p">
+        <span class="yv-v" v="1"></span>N̂-lete tae, loe siri<span class="yv-n fe"><span class="fr">5.1 </span><span class="ft">Daw n̂-lete ta ne</span></span>.
+        <span class="yv-v" v="2"></span>Next verse<span class="yv-n fe"><span class="ft">Outside range</span></span>.
+        </div></div>
+        """
+        let reference = BibleReference(versionId: 1485, bookId: "REV", chapter: 5, verse: 1)
+        for mode in [BibleTextFootnoteMode.none, .inline, .letters, .image, .marker] {
+            try await assertEndnote(html: html, reference: reference, mode: mode)
+        }
+    }
+
+    private func assertEndnote(html: String, reference: BibleReference, mode: BibleTextFootnoteMode) async throws {
+        let marker = mode == .marker ? BibleAttributedString("※") : nil
+        let blocks = try await renderBlocks(html: html, reference: reference, footnotesMode: mode, footnoteMarker: marker)
+        let block = try #require(blocks.first)
+        let runs = block.text.asAttributedString.runs
+        #expect(!block.text.characters.contains("Outside range"))
+        switch mode {
+        case .none:
+            #expect(block.text.characters == "N̂-lete tae, loe siri. ")
+            #expect(block.footnotes.isEmpty)
+        case .inline:
+            #expect(block.text.characters.contains("5.1 Daw n̂-lete ta ne"))
+            #expect(runs.contains { $0.bibleTextCategory == .footnoteText })
+            #expect(block.footnotes.isEmpty)
+        case .letters, .image, .marker:
+            #expect(!block.text.characters.contains("Daw n̂-lete"))
+            let note = try #require(block.footnotes.first)
+            #expect(block.footnotes.count == 1)
+            #expect(note.text.characters == "5.1 Daw n̂-lete ta ne")
+            #expect(note.reference == reference)
+            let markerCategory: BibleTextCategory = mode == .image ? .footnoteImage : .footnoteMarker
+            let markerRun = try #require(runs.first { $0.bibleTextCategory == markerCategory })
+            #expect(markerRun.link?.scheme == "footnote")
+            #expect(markerRun.link?.fragment == note.id)
+            #expect(markerRun.bibleReference == reference)
+        }
+    }
+
+    /// Styles published verse labels and respects verse-number visibility and selection.
+    @Test(arguments: [true, false])
+    func publishedVerseLabelsFollowVerseNumberVisibility(showsNumbers: Bool) async throws {
+        let html = """
+        <div><div class="p">
+        <span class="yv-v" v="1"></span><span class="yv-vlbl">1</span>Esteri. <span class="vp">1 (a) </span>Erhi. <span class="vp">1 <span class="it">(b)</span></span>Omu.
+        <span class="yv-v" v="2"></span><span class="vp">2 (a)</span>Outside range.
+        </div></div>
+        """
+        let reference = BibleReference(versionId: 3953, bookId: "EST", chapter: 5, verse: 1)
+        let blocks = try await renderBlocks(html: html, reference: reference, renderVerseNumbers: showsNumbers)
+        let block = try #require(blocks.first)
+        let text = block.text.asAttributedString
+        let labels = text.runs.filter { $0.bibleTextCategory == .verseLabel }
+        #expect(labels.map { String(text[$0.range].characters) }.joined() == (showsNumbers ? "1\u{00a0}\u{00a0}1 (a)\u{00a0}\u{00a0}1 (b)\u{00a0}\u{00a0}" : ""))
+        for label in labels {
+            #expect(label.font == fonts.font(for: .verseNumFont))
+            #expect(label.baselineOffset == fonts.verseNumBaselineOffset)
+            #expect(label.bibleReference == reference)
+        }
+        #expect(!block.text.characters.contains("Outside range"))
+        #expect(!block.text.characters.contains("2 (a)"))
+        if !showsNumbers {
+            #expect(block.text.characters == "Esteri. Erhi. Omu. ")
+        }
+    }
+
+    /// Keeps the title size across inline styles and restores body size for the next paragraph.
+    @Test(arguments: ["imte", "imte1", "imte2"])
+    func introductionEndTitlesKeepSizeAcrossInlineStyles(blockClass: String) async throws {
+        let html = #"<div><div class="\#(blockClass)">Title <span class="it">italic</span> <span class="bd">bold</span> <span class="pn">regular</span></div><div class="p">Body</div></div>"#
+        let reference = BibleReference(versionId: defaultVersionId, bookId: "GEN", chapter: 1)
+        let blocks = try await renderBlocks(html: html, reference: reference, renderHeadlines: false)
+        let title = try #require(blocks.first)
+        let text = title.text.asAttributedString
+        let isSubtitle = blockClass == "imte2"
+        let font = Font.custom("Times New Roman", fixedSize: fonts.baseSize * (isSubtitle ? 1.3 : 1.6))
+        let runs = text.runs
+        #expect(title.text.characters == "Title italic bold regular")
+        #expect(runs.first?.font == (isSubtitle ? font.italic() : font.weight(.bold)))
+        #expect(runs.first { String(text[$0.range].characters).contains("italic") }?.font == font.italic())
+        #expect(runs.first { String(text[$0.range].characters).contains("bold") }?.font == font.weight(.bold))
+        #expect(runs.last?.font == font)
+        #expect(title.alignment == .center)
+        #expect(title.marginTop == fonts.baseSize * (isSubtitle ? 0.5 : 1))
+        #expect(title.marginBottom == fonts.baseSize * (isSubtitle ? 0.15 : 0.25))
+        #expect(blocks.last?.text.asAttributedString.runs.first?.font == fonts.font(for: .font100em))
     }
 
     /// Retains standalone musical directions with their verse and existing presentation.
