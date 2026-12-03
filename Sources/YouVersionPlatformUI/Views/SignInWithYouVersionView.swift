@@ -52,10 +52,6 @@ public struct SignInWithYouVersionView: View {
         YouVersionPlatformConfiguration.signInPromptMessage
     }
 
-    private var paragraph: String {
-        Self.paragraph(template: String.localized("signInParagraph"), appName: appName)
-    }
-
     public var body: some View {
         VStack(spacing: 16) {
             let scale = 2.5
@@ -73,7 +69,7 @@ public struct SignInWithYouVersionView: View {
                     .padding(.horizontal)
                     .padding(.bottom, 16)
             }
-            Text(paragraph)
+            Text(String.localized("signInParagraph").replacingOccurrences(of: "{{appName}}", with: appName))
                 .padding(.bottom, 16)
             Button(action: onSignIn) {
                 Text(String.localized("signInYesButton"))
@@ -101,14 +97,6 @@ public struct SignInWithYouVersionView: View {
             )
         }
         .padding(.horizontal, 32)
-    }
-
-    /// Returns the sign-in paragraph with each `{{appName}}` token replaced by `appName`.
-    ///
-    /// The shared `signInParagraph` template uses a `{{appName}}` token rather than a
-    /// `%@` format specifier, so `appName` is inserted verbatim, including any `%`.
-    nonisolated static func paragraph(template: String, appName: String) -> String {
-        template.replacingOccurrences(of: "{{appName}}", with: appName)
     }
 }
 

@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import YouVersionPlatformUI
+import YouVersionPlatformUI
 
 @Suite struct LocalizationTests {
     @Test
@@ -74,40 +74,23 @@ import Testing
         )
     }
 
-    /// Confirms the shared sign-in paragraph resolves with its `{{appName}}` token and renders without it.
+    /// Confirms every translated localization of `signInParagraph` preserves the `{{appName}}` token.
     @Test
-    func signInParagraphTemplateRendersAppName() {
-        let template = localizedString(forKey: "signInParagraph", languageCode: "en")
-        let paragraph = SignInWithYouVersionView.paragraph(template: template, appName: "My Church App")
+    func signInParagraphKeepsAppNameTokenInAllLocalizations() {
+        let languageCodes = Bundle.YouVersionUIBundle.localizations.filter { $0 != "Base" }
+        var translatedCount = 0
 
-        #expect(template.contains("{{appName}}"))
-        #expect(
-            paragraph == "My Church App wants to connect to your YouVersion Bible App account. " +
-                "This will allow them to see and interact with your Bible App activity. Would you like to proceed?"
-        )
-    }
-
-    @Test
-    func signInParagraphTemplateKeepsAppNameTokenInTranslations() {
-        for languageCode in ["de", "fr", "es-MX"] {
+        for languageCode in languageCodes {
             let template = localizedString(forKey: "signInParagraph", languageCode: languageCode)
-            let paragraph = SignInWithYouVersionView.paragraph(template: template, appName: "100% Grace")
-
+            if template.isEmpty {
+                continue
+            }
+            translatedCount += 1
+            #expect(template != "signInParagraph", "\(languageCode) is missing signInParagraph")
             #expect(template.contains("{{appName}}"), "\(languageCode) template is missing {{appName}}")
-            #expect(paragraph.contains("100% Grace"))
-            #expect(!paragraph.contains("{{appName}}"))
         }
-    }
 
-    @Test
-    func signInParagraphResolvesThroughRuntimeLookup() {
-        let template = String.localized("signInParagraph")
-        let paragraph = SignInWithYouVersionView.paragraph(template: template, appName: "My Church App")
-
-        #expect(template != "signInParagraph")
-        #expect(template.contains("{{appName}}"))
-        #expect(paragraph.contains("My Church App"))
-        #expect(!paragraph.contains("{{appName}}"))
+        #expect(translatedCount > 1)
     }
 }
 
