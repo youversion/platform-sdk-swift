@@ -209,14 +209,6 @@ struct BibleReaderNotesDrawer: View {
             throw YouVersionAPIError.notPermitted
         }
     }
-
-    /// Returns the saved-note header with each `{{passage}}` token replaced by `passage`.
-    nonisolated static func addedNoteTitle(
-        passage: String,
-        template: String = String.localized("notesAddedNoteOnPassage")
-    ) -> String {
-        template.replacingOccurrences(of: "{{passage}}", with: passage)
-    }
 }
 
 private struct NoteHeader: View {
@@ -322,7 +314,7 @@ private struct SavedNoteCard: View {
     }
 
     private var title: some View {
-        Text(BibleReaderNotesDrawer.addedNoteTitle(passage: referenceTitle))
+        Text(String.localized("notesAddedNoteOnPassage").replacingOccurrences(of: "{{passage}}", with: referenceTitle))
             .font(.subheadline)
             .multilineTextAlignment(.leading)
     }

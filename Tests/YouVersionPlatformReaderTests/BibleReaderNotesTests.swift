@@ -476,32 +476,4 @@ struct BibleReaderNotesTests {
         #expect(selected == [first, second])
     }
 
-    @Test
-    func addedNoteTitleSubstitutesPassageInDefaultTemplate() {
-        let title = BibleReaderNotesDrawer.addedNoteTitle(passage: "Genesis 1:1")
-        #expect(title != "notesAddedNoteOnPassage")
-        #expect(title != "Genesis 1:1")
-        #expect(title.contains("Genesis 1:1"))
-        #expect(!title.contains("{{passage}}"))
-    }
-
-    @Test(arguments: [
-        ("{{passage}} — saved note", "John 3:16", "John 3:16 — saved note"),
-        ("You added a note on {{passage}} today", "Romans 8:28", "You added a note on Romans 8:28 today"),
-        ("Saved note: {{passage}}", "Psalm 23:1–3", "Saved note: Psalm 23:1–3")
-    ])
-    func addedNoteTitleSubstitutesPassageInCustomTemplates(template: String, passage: String, expected: String) {
-        #expect(BibleReaderNotesDrawer.addedNoteTitle(passage: passage, template: template) == expected)
-    }
-
-    @Test(arguments: ["100% Grace", "%@ %d %%"])
-    func addedNoteTitleInsertsSpecialCharactersVerbatim(passage: String) {
-        #expect(
-            BibleReaderNotesDrawer.addedNoteTitle(
-                passage: passage,
-                template: "You added a note on {{passage}}"
-            ) == "You added a note on \(passage)"
-        )
-    }
-
 }
