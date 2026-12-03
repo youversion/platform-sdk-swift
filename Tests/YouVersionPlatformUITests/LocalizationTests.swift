@@ -73,6 +73,44 @@ import YouVersionPlatformUI
             localizedString(forKey: "suggested", languageCode: "en") == "Suggested"
         )
     }
+
+    @Test(arguments: [
+        ("notesVerseIndicatorAccessibilityLabel", "{{verse}}"),
+        ("notesAddedNoteOnPassage", "{{passage}}")
+    ])
+    func notesPlaceholdersArePreservedInAllTranslations(key: String, placeholder: String) {
+        let languageCodes = availableLanguageCodes(forKey: key)
+        #expect(languageCodes.contains("en"))
+
+        let englishTemplate = localizedString(forKey: key, languageCode: "en")
+        #expect(englishTemplate.contains(placeholder))
+
+        for languageCode in languageCodes {
+            let template = localizedString(forKey: key, languageCode: languageCode)
+            if template.isEmpty {
+                continue
+            }
+            #expect(
+                template.contains(placeholder),
+                "Missing \(placeholder) in \(languageCode) translation for \(key): \(template)"
+            )
+        }
+    }
+}
+
+private func availableLanguageCodes(
+    forKey key: String,
+    bundle: Bundle = .YouVersionUIBundle
+) -> [String] {
+    if bundle.path(forResource: "en", ofType: "lproj") != nil {
+        return bundle.localizations.filter { $0 != "Base" }.sorted()
+    }
+
+    if let localizations = stringCatalogLocalizations(forKey: key, bundle: bundle) {
+        return localizations.keys.sorted()
+    }
+
+    return []
 }
 
 private func localizedString(
@@ -98,6 +136,19 @@ private func stringCatalogLocalizedString(
     languageCode: String,
     bundle: Bundle
 ) -> String? {
+    guard let localizations = stringCatalogLocalizations(forKey: key, bundle: bundle),
+          let localization = localizations[languageCode] as? [String: Any],
+          let stringUnit = localization["stringUnit"] as? [String: Any],
+          let value = stringUnit["value"] as? String else {
+        return nil
+    }
+    return value
+}
+
+private func stringCatalogLocalizations(
+    forKey key: String,
+    bundle: Bundle
+) -> [String: Any]? {
     guard let url = bundle.url(forResource: "Localizable", withExtension: "xcstrings") else {
         return nil
     }
@@ -107,13 +158,10 @@ private func stringCatalogLocalizedString(
         guard let catalog = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let strings = catalog["strings"] as? [String: Any],
               let entry = strings[key] as? [String: Any],
-              let localizations = entry["localizations"] as? [String: Any],
-              let localization = localizations[languageCode] as? [String: Any],
-              let stringUnit = localization["stringUnit"] as? [String: Any],
-              let value = stringUnit["value"] as? String else {
+              let localizations = entry["localizations"] as? [String: Any] else {
             return nil
         }
-        return value
+        return localizations
     } catch {
         Issue.record("Unable to read Localizable.xcstrings in \(bundle.bundlePath): \(error)")
         return nil
