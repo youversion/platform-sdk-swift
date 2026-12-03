@@ -26,6 +26,6 @@ Consumer docs: README.md and https://developers.youversion.com/sdks/swift.
 
 Load the relevant skill before writing or reviewing Swift in this repo.
 
-- Project Swift conventions: `skills/audit-swift/SKILL.md`
+- Project Swift conventions (style, helpers, and testing): `skills/audit-swift/SKILL.md`
 - SwiftUI rules: `skills/audit-swift-ui/SKILL.md`
 - Naming types, functions, and parameters: `skills/naming/SKILL.md`

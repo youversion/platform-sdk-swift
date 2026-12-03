@@ -27,6 +27,8 @@ For naming guidance (types, functions, parameters, properties, cases), load the 
 - Don't use `guard` in an overridden method to return early.
 - Don't use a comma between logical expressions when `&&` will suffice.
 - Use `Notification.Name("name")` not `Notification.Name(rawValue:)`, and `Notification.Name` not `NSNotification.Name`.
+- Do not extract a single-use one-liner into a helper function (especially just to make it unit-testable); keep trivial expressions inline at the call site.
+- Do not give a property and a function the same name on the same type.
 
 ## Access control and mutability
 
@@ -90,6 +92,9 @@ Detailed naming guidance lives in the `naming` skill — load it for anything na
 ## Testing
 
 - Use Swift Testing for unit tests, not XCTest.
+- Test our own logic and invariants, not Foundation, Swift standard library, or SwiftUI built-ins (for example, do not write unit tests to prove `String.replacingOccurrences(of:with:)` works).
+- Do not assert exact user-facing localized copy in unit tests unless an explicit contract requires exact wording; asserting prose duplicates strings and causes churn when copy changes.
+- When testing a localization catalog invariant (such as verifying a placeholder token like `{{appName}}` is preserved), iterate all bundled localizations rather than a hardcoded subset of language codes.
 
 ## Platform support
 
