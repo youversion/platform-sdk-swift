@@ -79,3 +79,12 @@ public extension BibleVersion {
         }
     }
 }
+
+extension BibleVersion {
+    /// The attribution to show with this version's text: its copyright, or its promotional content when the copyright is blank.
+    var attributionText: String? {
+        [copyright, promotionalContent]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty }
+    }
+}
