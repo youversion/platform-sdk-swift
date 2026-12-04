@@ -11,7 +11,7 @@ struct BibleCardAudioSourceTests {
         defer { session.invalidateAndCancel() }
 
         let reference = BibleReference(versionId: 111, bookId: "GEN", chapter: 1, verse: 1)
-        let clip = try await BibleCardAudioSource.clip(for: reference, session: session)
+        let clip = try await BibleAudioSource.clip(for: reference, session: session)
 
         #expect(clip?.url == URL(string: "https://example.test/exact.mp3"))
         #expect(clip?.startSeconds == 0)

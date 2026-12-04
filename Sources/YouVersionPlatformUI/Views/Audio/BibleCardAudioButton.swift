@@ -36,7 +36,7 @@ struct BibleCardAudioButton: View {
             }
             availableClip = nil
             do {
-                let clip = try await BibleCardAudioSource.clip(for: reference)
+                let clip = try await BibleAudioSource.clip(for: reference)
                 try Task.checkCancellation()
                 availableClip = clip.map { ResolvedClip(reference: reference, clip: $0) }
             } catch {
@@ -47,8 +47,8 @@ struct BibleCardAudioButton: View {
 
     @ViewBuilder
     private func playbackButton(clip: BibleAudioClip) -> some View {
-        let playback = BibleCardAudioViewModel.shared
-        let showsPause = playback.activeCardID == cardID && playback.isPlaybackRequested
+        let playback = BibleAudioPlayback.shared
+        let showsPause = playback.activeOwnerID == cardID && playback.isPlaybackRequested
         let progress = showsPause ? playback.playbackProgress : nil
         let matchesVersionPicker = tint == nil && showsVersionPicker
         let borderScale = diameter / (borderedButtonHeight ?? diameter)
@@ -60,7 +60,7 @@ struct BibleCardAudioButton: View {
                 Image(systemName: showsPause ? "pause.circle.fill" : "play.circle.fill")
             }
         let button = Button {
-            playback.toggle(clip: clip, cardID: cardID, scopeID: scopeID, onStarted: onStarted, onStopped: onStopped)
+            playback.toggle(clip: clip, ownerID: cardID, scopeID: scopeID, onStarted: onStarted, onStopped: onStopped)
         } label: {
             if matchesVersionPicker {
                 glyph
@@ -144,11 +144,11 @@ private struct BibleCardAudioPlaybackScope: ViewModifier {
         content
             .environment(\.bibleCardAudioScopeID, scopeID)
             .onDisappear {
-                BibleCardAudioViewModel.shared.stop(scopeID: scopeID)
+                BibleAudioPlayback.shared.stop(scopeID: scopeID)
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .background {
-                    BibleCardAudioViewModel.shared.stop(scopeID: scopeID)
+                    BibleAudioPlayback.shared.stop(scopeID: scopeID)
                 }
             }
     }

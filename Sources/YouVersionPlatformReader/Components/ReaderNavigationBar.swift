@@ -17,6 +17,7 @@ struct ReaderNavigationBar: View {
     static let assumedTopTabRowBottomSpacing: CGFloat = 12
 
     @Environment(BibleReaderViewModel.self) private var viewModel
+    @Environment(ReaderAudioViewModel.self) private var audio
     let layout: ReaderNavigationLayout
     let isUpperBar: Bool
     let width: CGFloat
@@ -32,7 +33,7 @@ struct ReaderNavigationBar: View {
                 lowerBar
             }
         }
-        .padding(.vertical, viewModel.showChrome ? Self.verticalPadding : 0)
+        .padding(.vertical, laysOutExpandedChrome ? Self.verticalPadding : 0)
         .background {
             if isUpperBar {
                 viewModel.readerCanvasPrimaryColor
@@ -62,16 +63,25 @@ struct ReaderNavigationBar: View {
                     .padding(.leading, leading)
                     .padding(.trailing, trailing)
             } else {
-                HStack(spacing: 8) {
-                    ReaderNavigationPickers(
-                        width: min(preferredPickerWidth, max(0, width - leading - trailing - actionsWidth - 8)),
-                        includesArrows: !layout.usesSystemChapterNavigation,
-                        fillsAvailableWidth: true,
-                        compactAlignment: .leading,
-                        compactLeadingPadding: max(0, columnLeading + BibleReaderView.contentHorizontalPadding - leading)
-                    )
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    if !layout.usesSystemToolbar {
+                let stacksActions = laysOutAudioButton && actionsWidth > 0 &&
+                    width - leading - trailing - actionsWidth - audioWidth < 200
+                let pickerWidth = width - leading - trailing - (stacksActions ? 0 : actionsWidth) - audioWidth - 8
+                VStack(alignment: .trailing, spacing: 4) {
+                    HStack(spacing: 8) {
+                        audioButton
+                        ReaderNavigationPickers(
+                            width: min(preferredPickerWidth, max(0, pickerWidth)),
+                            includesArrows: !layout.usesSystemChapterNavigation,
+                            fillsAvailableWidth: true,
+                            compactAlignment: .leading,
+                            compactLeadingPadding: max(0, columnLeading + BibleReaderView.contentHorizontalPadding - leading)
+                        )
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        if !layout.usesSystemToolbar && !stacksActions {
+                            upperActions
+                        }
+                    }
+                    if stacksActions {
                         upperActions
                     }
                 }
@@ -83,12 +93,15 @@ struct ReaderNavigationBar: View {
 
     private var lowerBar: some View {
         HStack(spacing: 8) {
-            if viewModel.showChrome, let action = layout.primaryAction {
+            audioButton
+            if laysOutExpandedChrome, let action = layout.primaryAction, !laysOutAudioButton {
                 ReaderNavigationActionButton(action: action)
                     .modifier(ReaderNavigationCapsule())
+                    .modifier(ChromeVisibility(isVisible: viewModel.showChrome && !audio.showsLyrics))
             }
             ReaderNavigationPickers(
-                width: min(width, Self.bottomBarMaximumWidth) - 24 - (layout.primaryAction == nil ? 0 : 52),
+                width: min(width, Self.bottomBarMaximumWidth) - 24
+                    - (layout.primaryAction == nil || laysOutAudioButton ? 0 : 52) - audioWidth,
                 includesArrows: !layout.usesSystemChapterNavigation
             )
         }
@@ -97,16 +110,52 @@ struct ReaderNavigationBar: View {
         .frame(maxWidth: .infinity)
     }
 
+    private var laysOutExpandedChrome: Bool {
+        if #available(iOS 18.0, macOS 15.0, tvOS 18.0, *) {
+            viewModel.showChrome
+        } else {
+            // Keep the safe-area inset stable when scroll tracking cannot observe inset changes.
+            true
+        }
+    }
+
+    private var laysOutAudioButton: Bool {
+        laysOutExpandedChrome && audio.isAvailable(for: viewModel.audioReference)
+    }
+
+    private var audioWidth: CGFloat {
+        laysOutAudioButton ? (audio.hasOpenedAudio ? 96 : 52) : 0
+    }
+
+    @ViewBuilder
+    private var audioButton: some View {
+        if laysOutAudioButton {
+            ReaderAudioToolbarButton()
+                .modifier(ChromeVisibility(isVisible: viewModel.showChrome && !audio.showsLyrics))
+        }
+    }
+
     private var upperActions: some View {
         HStack(spacing: 8) {
             if let action = layout.upperAction {
                 ReaderNavigationActionButton(action: action)
+            } else if layout.primaryAction == .search && (laysOutAudioButton || audio.showsDrawer) {
+                ReaderNavigationActionButton(action: .search)
             }
             BibleReaderHeaderMenuView(actions: layout.menuActions)
         }
-        .opacity(viewModel.showChrome ? 1 : 0)
-        .allowsHitTesting(viewModel.showChrome)
-        .accessibilityHidden(!viewModel.showChrome)
+        .modifier(ChromeVisibility(isVisible: viewModel.showChrome && !audio.showsLyrics))
     }
 
+}
+
+private struct ChromeVisibility: ViewModifier {
+    let isVisible: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(isVisible ? 1 : 0)
+            .allowsHitTesting(isVisible)
+            .accessibilityHidden(!isVisible)
+    }
 }

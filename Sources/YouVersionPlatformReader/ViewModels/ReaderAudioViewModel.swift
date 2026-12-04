@@ -1,0 +1,270 @@
+import Foundation
+import Observation
+import YouVersionPlatformCore
+import YouVersionPlatformUI
+
+/// Owns Reader presentation and narrator selection while sharing the transport with BibleCard.
+@MainActor
+@Observable
+final class ReaderAudioViewModel {
+    struct LoadRequest: Equatable {
+        let reference: BibleReference?
+        let verseNumbers: Set<Int>
+    }
+
+    private(set) var loadedReference: BibleReference?
+    private(set) var recordings: [BibleAudioRecording.Passage] = []
+    private(set) var recording: BibleAudioRecording.Passage?
+    private(set) var showsLyrics = false
+    private(set) var showsDrawer = false
+    private(set) var hasOpenedAudio = false
+    private(set) var rate: Float = 1
+
+    static let sleepTimerOptions = [5, 10, 15, 30, 60, 120].map { Duration.seconds($0 * 60) }
+
+    @ObservationIgnored private let ownerID = UUID()
+    @ObservationIgnored private let playback: BibleAudioPlayback
+    @ObservationIgnored private var chapterTransition: ChapterTransition?
+    @ObservationIgnored private var preferredRecordingID: String?
+    @ObservationIgnored private let sleepTimer = ReaderAudioSleepTimer()
+    private var idlePosition: TimeInterval?
+
+    init() {
+        playback = .shared
+    }
+
+    /// Indicates whether the visible reference has a complete lyric-ready recording.
+    func isAvailable(for reference: BibleReference?) -> Bool {
+        reference != nil && loadedReference == reference && recording != nil
+    }
+
+    var isPlaying: Bool {
+        playback.activeOwnerID == ownerID && playback.isPlaybackRequested
+    }
+
+    var completedChapter: BibleReference? {
+        guard playback.completedOwnerID == ownerID, loadedReference?.verseStart == nil else {
+            return nil
+        }
+        return loadedReference
+    }
+
+    var sleepTimerDuration: Duration? { sleepTimer.duration }
+
+    var position: TimeInterval {
+        if playback.activeOwnerID == ownerID, let position = playback.position {
+            return position
+        }
+        return idlePosition ?? recording?.clip.startSeconds ?? 0
+    }
+
+    var timedVerse: BibleAudioRecording.Verse? {
+        guard let recording else {
+            return nil
+        }
+        let seconds = position
+        return seconds == recording.clip.endSeconds ? recording.verses.last : recording.verse(at: seconds)
+    }
+
+    /// Loads timings for the visible text. A partial or untimed recording cannot drive Lyrics.
+    func update(for request: LoadRequest) async {
+        guard !Task.isCancelled else {
+            return
+        }
+        let reference = request.reference
+        if chapterTransition?.reference != reference {
+            chapterTransition = nil
+        }
+        playback.stop(ownerID: ownerID)
+        loadedReference = nil
+        recordings = []
+        recording = nil
+        idlePosition = nil
+
+        if chapterTransition == nil {
+            close()
+        }
+
+        guard let reference, !request.verseNumbers.isEmpty else {
+            close()
+            return
+        }
+
+        let requestedVerses: Set<Int>
+        if let first = reference.verseStart {
+            let last = reference.verseEnd ?? first
+            requestedVerses = request.verseNumbers.filter { $0 >= first && $0 <= last }
+            guard requestedVerses.contains(first) && requestedVerses.contains(last) else {
+                close()
+                return
+            }
+        } else {
+            requestedVerses = request.verseNumbers
+        }
+
+        do {
+            let sources = try await BibleAudioSource.recordings(for: reference)
+            try Task.checkCancellation()
+
+            var seenIDs = Set<String>()
+            recordings = sources.compactMap { source in
+                guard let passage = source.passage(for: reference, verseNumbers: requestedVerses),
+                      seenIDs.insert(passage.id).inserted else {
+                    return nil
+                }
+                return passage
+            }
+            recording = recordings.first { $0.id == preferredRecordingID } ?? recordings.first
+            loadedReference = reference
+            let shouldPlay = chapterTransition?.shouldPlay == true
+            chapterTransition = nil
+
+            if recording == nil {
+                close()
+            } else if shouldPlay {
+                play()
+            }
+        } catch {
+            if !Task.isCancelled {
+                close()
+            }
+        }
+    }
+
+    /// Opens Lyrics and starts playback from its current position.
+    func openLyrics() {
+        guard recording != nil else {
+            return
+        }
+        let shouldStartPlayback = !hasOpenedAudio
+        hasOpenedAudio = true
+        showsLyrics = true
+        showsDrawer = true
+        if shouldStartPlayback {
+            play()
+        }
+    }
+
+    /// Returns to the reader with the transport still running in its collapsed controls.
+    func dismissLyrics() {
+        showsLyrics = false
+        showsDrawer = false
+    }
+
+    /// Expands or collapses controls without affecting playback.
+    func toggleDrawer() {
+        showsDrawer.toggle()
+    }
+
+    /// Toggles playback without changing the presentation.
+    func togglePlayback() {
+        if isPlaying {
+            pause()
+        } else {
+            play()
+        }
+    }
+
+    /// Preserves play intent when Reader navigation selects an adjacent chapter.
+    func prepareChapterChange(to reference: BibleReference, shouldPlay: Bool? = nil) {
+        chapterTransition = ChapterTransition(reference: reference, shouldPlay: shouldPlay ?? isPlaying)
+        playback.stop(ownerID: ownerID)
+    }
+
+    /// Changes narrator, keeping the current verse when the new recording has a cue for it.
+    func selectRecording(id: String) {
+        guard recording?.id != id, let replacement = recordings.first(where: { $0.id == id }) else {
+            return
+        }
+        let shouldResume = isPlaying
+        let verse = timedVerse?.reference.verseStart ?? adjacentVerse(isNext: false)?.reference.verseStart
+        playback.stop(ownerID: ownerID)
+        preferredRecordingID = id
+        recording = replacement
+        idlePosition = replacement.verses.first {
+            guard let verse, let first = $0.reference.verseStart, let last = $0.reference.verseEnd else {
+                return false
+            }
+            return (first...last).contains(verse)
+        }?.startSeconds
+        if shouldResume {
+            play()
+        }
+    }
+
+    /// Changes playback speed without opening or closing the drawer.
+    func setRate(_ rate: Float) {
+        self.rate = rate
+        playback.setRate(rate, ownerID: ownerID)
+    }
+
+    /// Sets a wall-clock sleep timer for whole chapters. Passing nil turns it off.
+    func setSleepTimer(_ duration: Duration?) {
+        if let duration, let loadedReference, loadedReference.verseStart == nil {
+            sleepTimer.schedule(for: duration) { [weak self] in
+                self?.chapterTransition?.shouldPlay = false
+                self?.pause()
+            }
+        } else if duration == nil {
+            sleepTimer.cancel()
+        }
+    }
+
+    /// Seeks to the previous or next timed verse, using actual cues even for verse one.
+    func moveVerse(isNext: Bool) {
+        if let verse = adjacentVerse(isNext: isNext) {
+            seek(to: verse.startSeconds)
+        }
+    }
+
+    /// Returns the adjacent verse in transport order. In a gap this uses the neighboring cue.
+    func adjacentVerse(isNext: Bool) -> BibleAudioRecording.Verse? {
+        recording?.adjacentVerse(to: position, isNext: isNext)
+    }
+
+    /// Sets the absolute time in the asset, clamped to the displayed passage.
+    func seek(to seconds: TimeInterval) {
+        guard let clip = recording?.clip, seconds.isFinite else {
+            return
+        }
+        let target = min(max(seconds, clip.startSeconds), clip.endSeconds)
+        idlePosition = target
+        playback.seek(clip: clip, ownerID: ownerID, to: target)
+    }
+
+    /// Releases this reader's audio when the host removes it or goes to the background.
+    func close() {
+        sleepTimer.cancel()
+        playback.stop(ownerID: ownerID)
+        chapterTransition = nil
+        idlePosition = nil
+        showsLyrics = false
+        showsDrawer = false
+        hasOpenedAudio = false
+    }
+
+    private func play() {
+        guard let clip = recording?.clip else {
+            return
+        }
+        let seconds = position
+        let start: TimeInterval? = if seconds >= clip.endSeconds {
+            clip.startSeconds
+        } else if playback.activeOwnerID == ownerID {
+            nil
+        } else {
+            seconds
+        }
+        playback.play(clip: clip, ownerID: ownerID, at: start, rate: rate)
+    }
+
+    private func pause() {
+        idlePosition = position
+        playback.pause(ownerID: ownerID)
+    }
+
+    private struct ChapterTransition {
+        let reference: BibleReference
+        var shouldPlay: Bool
+    }
+}

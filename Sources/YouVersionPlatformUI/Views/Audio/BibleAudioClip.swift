@@ -2,10 +2,20 @@ import Foundation
 import YouVersionPlatformCore
 
 /// The portion of a recording that narrates the passage displayed by a card.
-struct BibleAudioClip: Equatable, Sendable {
-    let url: URL
-    let startSeconds: TimeInterval
-    let endSeconds: TimeInterval
+package struct BibleAudioClip: Equatable, Sendable {
+    package let url: URL
+    package let startSeconds: TimeInterval
+    package let endSeconds: TimeInterval
+
+    /// Creates bounded playback for a resolved recording.
+    package init(url: URL, startSeconds: TimeInterval, endSeconds: TimeInterval) {
+        self.url = url
+        self.startSeconds = startSeconds
+        self.endSeconds = endSeconds
+    }
+
+    /// The playback length, measured in seconds.
+    package var duration: TimeInterval { endSeconds - startSeconds }
 
     struct Cue: Equatable, Sendable {
         let passageID: String
@@ -67,7 +77,7 @@ struct BibleAudioClip: Equatable, Sendable {
     }
 }
 
-private extension BibleAudioClip.Cue {
+extension BibleAudioClip.Cue {
     func verses(chapterPrefix: String) -> ClosedRange<Int>? {
         guard passageID.hasPrefix(chapterPrefix) else {
             return nil

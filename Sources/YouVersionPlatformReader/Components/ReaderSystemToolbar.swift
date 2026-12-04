@@ -4,28 +4,31 @@ import YouVersionPlatformCore
 /// Actions participate in the host toolbar; chapter arrows join them on a vertical edge.
 struct ReaderSystemToolbar: ToolbarContent {
     @Environment(BibleReaderViewModel.self) private var viewModel
+    @Environment(ReaderAudioViewModel.self) private var audio
     let layout: ReaderNavigationLayout
 
     var body: some ToolbarContent {
-        ToolbarItemGroup(placement: .primaryAction) {
-            if layout.usesSystemChapterNavigation {
-                chapterNavigation
+        if !audio.showsLyrics {
+            ToolbarItemGroup(placement: .primaryAction) {
+                if layout.usesSystemChapterNavigation {
+                    chapterNavigation
+                }
+                ForEach(layout.actions, id: \.self) { action in
+                    ReaderNavigationActionButton(action: action, isMenuItem: true)
+                }
             }
-            ForEach(layout.actions, id: \.self) { action in
-                ReaderNavigationActionButton(action: action, isMenuItem: true)
-            }
-        }
 #if compiler(>=6.4) && os(iOS)
-        if #available(iOS 27.0, *) {
-            ToolbarOverflowMenu {
-                ReaderMenuItems()
+            if #available(iOS 27.0, *) {
+                ToolbarOverflowMenu {
+                    ReaderMenuItems()
+                }
+            } else {
+                fallbackMenu
             }
-        } else {
-            fallbackMenu
-        }
 #else
-        fallbackMenu
+            fallbackMenu
 #endif
+        }
     }
 
     private var fallbackMenu: some ToolbarContent {
@@ -46,10 +49,12 @@ struct ReaderSystemToolbar: ToolbarContent {
                 Label(String.localized("previousChapterAriaLabel"), systemImage: "chevron.backward")
             }
             .accessibilityIdentifier("previousChapterBtn")
+            .disabled(!viewModel.canNavigateChapter(isNext: false))
             Button(action: viewModel.goToNextChapter) {
                 Label(String.localized("nextChapterAriaLabel"), systemImage: "chevron.forward")
             }
             .accessibilityIdentifier("nextChapterBtn")
+            .disabled(!viewModel.canNavigateChapter(isNext: true))
         } label: {
             Label(chapterNavigationTitle, systemImage: "arrow.left.arrow.right")
         }

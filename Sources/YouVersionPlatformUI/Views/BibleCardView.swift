@@ -150,7 +150,7 @@ public struct BibleCardView: View {
         }
         .onChange(of: audioOptions != nil) { _, hasAudio in
             if !hasAudio {
-                BibleCardAudioViewModel.shared.stop(cardID: audioCardID)
+                BibleAudioPlayback.shared.stop(ownerID: audioCardID)
             }
         }
         .onDisappear {
@@ -235,7 +235,7 @@ public struct BibleCardView: View {
 
     private func stopAudio() {
         if audioOptions != nil {
-            BibleCardAudioViewModel.shared.stop(cardID: audioCardID)
+            BibleAudioPlayback.shared.stop(ownerID: audioCardID)
         }
     }
 

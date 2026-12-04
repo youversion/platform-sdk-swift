@@ -1,58 +1,107 @@
 import AVFoundation
 import Observation
 
-/// Coordinates the single active Card playback session.
+/// Coordinates the single active Bible audio session.
 @MainActor
 @Observable
-final class BibleCardAudioViewModel {
-    static let shared = BibleCardAudioViewModel()
+package final class BibleAudioPlayback {
+    package static let shared = BibleAudioPlayback()
 
-    private(set) var activeCardID: UUID?
-    private(set) var isPlaybackRequested = false
+    package private(set) var activeOwnerID: UUID?
+    package private(set) var completedOwnerID: UUID?
+    package private(set) var isPlaybackRequested = false
     private(set) var playbackProgress: Double?
+    package private(set) var position: TimeInterval?
+
+    @ObservationIgnored private var playbackRate: Float = 1
+    @ObservationIgnored private var retainsPositionAtEnd = false
+    @ObservationIgnored private var isSeeking = false
+    @ObservationIgnored private var hasReachedEnd = false
+    @ObservationIgnored private var seekPosition: TimeInterval?
 
     @ObservationIgnored private var activeScopeID: UUID?
     @ObservationIgnored private let player = AVPlayer()
     @ObservationIgnored private var playTask: Task<Void, Never>?
-    @ObservationIgnored private var observations: BibleCardAudioObservations?
+    @ObservationIgnored private var observations: BibleAudioObservations?
     @ObservationIgnored private var hasStarted = false
     @ObservationIgnored private var isReady = false
     @ObservationIgnored private var onStarted: (() -> Void)?
     @ObservationIgnored private var onStopped: (() -> Void)?
 
-    /// Starts a new clip, pauses the active card, or resumes its clip from the current position.
+    /// Starts a new clip, pauses active playback, or resumes its clip from the current position.
     func toggle(
         clip: BibleAudioClip,
-        cardID: UUID,
+        ownerID: UUID,
         scopeID: UUID,
         onStarted: (() -> Void)?,
         onStopped: (() -> Void)?
     ) {
-        if activeCardID == cardID, isPlaybackRequested {
+        if activeOwnerID == ownerID, isPlaybackRequested {
             pause()
             return
         }
 
-        if activeCardID != cardID {
+        if activeOwnerID != ownerID {
             endPlayback()
-            guard activeCardID == nil else {
+            guard activeOwnerID == nil else {
                 return
             }
-            activeCardID = cardID
+            activeOwnerID = ownerID
             activeScopeID = scopeID
             self.onStarted = onStarted
             self.onStopped = onStopped
         }
 
         isPlaybackRequested = true
-        playTask = Task { [weak self] in
-            await self?.play(clip: clip)
+        schedulePlayback(clip: clip, seekTo: nil)
+    }
+
+    /// Starts or resumes Reader audio, optionally at a specific time in the asset.
+    package func play(clip: BibleAudioClip, ownerID: UUID, at position: TimeInterval?, rate: Float) {
+        if activeOwnerID != ownerID {
+            endPlayback()
+            guard activeOwnerID == nil else {
+                return
+            }
+            activeOwnerID = ownerID
+        }
+        retainsPositionAtEnd = true
+        playbackRate = rate
+        isPlaybackRequested = true
+        schedulePlayback(clip: clip, seekTo: position)
+    }
+
+    /// Moves playback within the active clip without changing play or pause intent.
+    package func seek(clip: BibleAudioClip, ownerID: UUID, to position: TimeInterval) {
+        guard activeOwnerID == ownerID else {
+            return
+        }
+        schedulePlayback(clip: clip, seekTo: position)
+    }
+
+    /// Pauses the current owner if its audio is active.
+    package func pause(ownerID: UUID) {
+        if activeOwnerID == ownerID {
+            completedOwnerID = nil
+            pause()
         }
     }
 
-    /// Stops playback owned by this card, for example when it changes passage.
-    func stop(cardID: UUID) {
-        if activeCardID == cardID {
+    /// Changes speed without resuming paused audio.
+    package func setRate(_ rate: Float, ownerID: UUID) {
+        guard activeOwnerID == ownerID else {
+            return
+        }
+        playbackRate = rate
+        player.defaultRate = rate
+        if isPlaybackRequested && isReady && !isSeeking && player.timeControlStatus != .paused {
+            player.rate = rate
+        }
+    }
+
+    /// Stops playback for this owner, for example when it changes passage.
+    package func stop(ownerID: UUID) {
+        if activeOwnerID == ownerID {
             endPlayback()
         }
     }
@@ -64,7 +113,22 @@ final class BibleCardAudioViewModel {
         }
     }
 
-    private func play(clip: BibleAudioClip) async {
+    private func schedulePlayback(clip: BibleAudioClip, seekTo requestedPosition: TimeInterval?) {
+        playTask?.cancel()
+        let target = requestedPosition.map { min(max($0, clip.startSeconds), clip.endSeconds) } ?? seekPosition
+        seekPosition = target
+        hasReachedEnd = false
+        completedOwnerID = nil
+        isSeeking = target != nil || !isReady
+        if let target {
+            updateProgress(position: target, start: clip.startSeconds, end: clip.endSeconds)
+        }
+        playTask = Task { [weak self] in
+            await self?.preparePlayback(clip: clip, seekTo: target)
+        }
+    }
+
+    private func preparePlayback(clip: BibleAudioClip, seekTo target: TimeInterval?) async {
         do {
             try Task.checkCancellation()
             if !isReady {
@@ -85,7 +149,7 @@ final class BibleCardAudioViewModel {
                 }
                 item.forwardPlaybackEndTime = end
                 player.replaceCurrentItem(with: item)
-                observations = BibleCardAudioObservations(player: player, item: item, end: end) { [weak self, weak item] event in
+                observations = BibleAudioObservations(player: player, item: item, end: end) { [weak self, weak item] event in
                     guard let self, let item, player.currentItem === item else {
                         return
                     }
@@ -96,31 +160,45 @@ final class BibleCardAudioViewModel {
                             updateProgress(position: player.currentTime().seconds, start: from.seconds, end: end.seconds)
                             onStarted?()
                         }
-                    case .position(let seconds):
-                        if hasStarted && isPlaybackRequested {
-                            updateProgress(position: seconds, start: from.seconds, end: end.seconds)
+                    case .position:
+                        if hasStarted && isPlaybackRequested && !isSeeking {
+                            updateProgress(position: player.currentTime().seconds, start: from.seconds, end: end.seconds)
                         }
                     case .paused:
-                        if hasStarted && player.timeControlStatus == .paused {
+                        if hasStarted && !isSeeking && player.timeControlStatus == .paused {
                             pause()
                         }
                     case .interrupted:
                         pause()
-                    case .ended, .failed:
+                    case .ended:
+                        if !isSeeking && player.currentTime().seconds >= end.seconds - 0.02 {
+                            finishClip(clip, didPlayToEnd: true)
+                        }
+                    case .failed:
                         endPlayback()
                     }
                 }
+            }
 
-                let didSeek = await player.seek(to: from, toleranceBefore: .zero, toleranceAfter: .zero)
+            if let seconds = target ?? (isReady ? nil : clip.startSeconds) {
+                let time = CMTime(seconds: seconds, preferredTimescale: 1000)
+                let didSeek = await player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero)
                 try Task.checkCancellation()
                 guard didSeek else {
                     endPlayback()
                     return
                 }
-                isReady = true
             }
 
-            player.play()
+            isReady = true
+            isSeeking = false
+            seekPosition = nil
+            if target == clip.endSeconds {
+                finishClip(clip, didPlayToEnd: false)
+            } else if isPlaybackRequested {
+                player.defaultRate = playbackRate
+                player.play()
+            }
         } catch {
             if !Task.isCancelled {
                 endPlayback()
@@ -130,6 +208,7 @@ final class BibleCardAudioViewModel {
 
     private func updateProgress(position: TimeInterval, start: TimeInterval, end: TimeInterval) {
         if position.isFinite {
+            self.position = min(max(position, start), end)
             playbackProgress = min(max((position - start) / (end - start), 0), 1)
         }
     }
@@ -140,13 +219,27 @@ final class BibleCardAudioViewModel {
             return
         }
 
-        playTask?.cancel()
-        playTask = nil
         isPlaybackRequested = false
         player.pause()
         if hasStarted {
             hasStarted = false
             onStopped?()
+        }
+    }
+
+    private func finishClip(_ clip: BibleAudioClip, didPlayToEnd: Bool) {
+        guard !hasReachedEnd else {
+            return
+        }
+        hasReachedEnd = true
+        if retainsPositionAtEnd {
+            pause()
+            updateProgress(position: clip.endSeconds, start: clip.startSeconds, end: clip.endSeconds)
+            if didPlayToEnd {
+                completedOwnerID = activeOwnerID
+            }
+        } else {
+            endPlayback()
         }
     }
 
@@ -160,19 +253,26 @@ final class BibleCardAudioViewModel {
         isPlaybackRequested = false
         isReady = false
         hasStarted = false
-        activeCardID = nil
+        activeOwnerID = nil
+        completedOwnerID = nil
+        hasReachedEnd = false
         activeScopeID = nil
         playbackProgress = nil
+        position = nil
+        playbackRate = 1
+        retainsPositionAtEnd = false
+        isSeeking = false
+        seekPosition = nil
         onStarted = nil
         onStopped = nil
         didStop?()
     }
 }
 
-private final class BibleCardAudioObservations {
+private final class BibleAudioObservations {
     enum Event: Sendable {
         case playing
-        case position(TimeInterval)
+        case position
         case paused
         case interrupted
         case ended
@@ -206,9 +306,8 @@ private final class BibleCardAudioObservations {
         boundary = player.addBoundaryTimeObserver(forTimes: [NSValue(time: end)], queue: nil) {
             Task { @MainActor in receive(.ended) }
         }
-        position = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 10), queue: .main) { time in
-            let seconds = time.seconds
-            Task { @MainActor in receive(.position(seconds)) }
+        position = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 10), queue: .main) { _ in
+            Task { @MainActor in receive(.position) }
         }
         let center = NotificationCenter.default
         notifications = [
