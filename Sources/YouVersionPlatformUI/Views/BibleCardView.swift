@@ -29,14 +29,6 @@ public struct BibleCardView: View {
         self.onVersionChange = onVersionChange
     }
     
-    private func update(version: BibleVersion) {
-        let updatedReference = reference(forVersionId: version.id)
-        self.version = version
-        reference = updatedReference
-        isReferenceUnavailable = !updatedReference.existsIn(version: version)
-        onVersionChange?(version)
-    }
-    
     private var textOptions: BibleTextOptions {
         BibleTextOptions(
             fontFamily: fontFamily,
@@ -45,6 +37,14 @@ public struct BibleCardView: View {
             verseNumberColor: Color.secondary,
             wordsOfChristColor: colorScheme.readerTheme.wordsOfChristColor
         )
+    }
+
+    private func update(version: BibleVersion) {
+        let updatedReference = reference(forVersionId: version.id)
+        self.version = version
+        reference = updatedReference
+        isReferenceUnavailable = !updatedReference.existsIn(version: version)
+        onVersionChange?(version)
     }
 
     public var body: some View {

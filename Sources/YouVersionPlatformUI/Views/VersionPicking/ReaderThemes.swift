@@ -21,13 +21,13 @@ public struct ReaderTheme: Identifiable, Equatable, Sendable {
         ReaderTheme(id: 7, foreground: Color(hex: "#ffffff"), background: Color(hex: "#121212"), colorScheme: .dark)
     ]
 
-    public static func theme(withId: Int? = nil) -> ReaderTheme {
-        allThemes.first(where: { $0.id == withId }) ?? allThemes.first!
-    }
-
     /// Words of Jesus red, matching the other YouVersion SDKs.
     @usableFromInline var wordsOfChristColor: Color {
         colorScheme == .dark ? Color(hex: "#E4BFC2") : Color(hex: "#94000C")
+    }
+
+    public static func theme(withId: Int? = nil) -> ReaderTheme {
+        allThemes.first(where: { $0.id == withId }) ?? allThemes.first!
     }
 }
 
