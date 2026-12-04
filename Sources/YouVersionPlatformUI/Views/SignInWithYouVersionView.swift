@@ -69,7 +69,7 @@ public struct SignInWithYouVersionView: View {
                     .padding(.horizontal)
                     .padding(.bottom, 16)
             }
-            Text(String(format: String.localized("signIn.paragraph"), appName))
+            Text(String.localized("signInParagraph").replacingOccurrences(of: "{{appName}}", with: appName))
                 .padding(.bottom, 16)
             Button(action: onSignIn) {
                 Text(String.localized("signInYesButton"))

@@ -1,3 +1,4 @@
+import Dispatch
 import Foundation
 #if canImport(FoundationNetworking)
 import FoundationNetworking
@@ -146,6 +147,62 @@ extension ConfigurationStateTests {
             await YouVersionPlatformConfiguration.configure(appKey: originalAppKey)
         }
 
+        @Test(arguments: [false, true])
+        @MainActor func signingOutWhileRefreshingDoesNotRestoreThePreviousSession(signsBackIn: Bool) async throws {
+            let originalAppKey = YouVersionPlatformConfiguration.appKey
+            let expiredAccessToken = "expired-session-token-\(signsBackIn)"
+            let expiredRefreshToken = "expired-session-refresh-\(signsBackIn)"
+            YouVersionPlatformConfiguration.configure(appKey: "test-app")
+            YouVersionPlatformConfiguration.saveAuthData(
+                accessToken: expiredAccessToken, refreshToken: expiredRefreshToken, idToken: nil,
+                expiryDate: Date(timeIntervalSinceNow: -60), permissions: ["highlights"]
+            )
+            defer {
+                YouVersionPlatformConfiguration.clearAuthTokens()
+                YouVersionPlatformConfiguration.configure(appKey: originalAppKey)
+            }
+
+            let (session, token) = HTTPMocking.makeSession()
+            defer { HTTPMocking.clear(token: token) }
+            let responseData = try JSONEncoder().encode([
+                "access_token": "new-access-token", "expires_in": "7200", "refresh_token": "new-refresh-token",
+                "scope": "highlights"
+            ])
+            let (signOut, continuation) = AsyncStream<Void>.makeStream()
+            let didSignOut = DispatchSemaphore(value: 0)
+            HTTPMocking.setHandler(token: token) { request in
+                continuation.yield()
+                continuation.finish()
+                guard didSignOut.wait(timeout: .now() + 5) == .success else {
+                    Issue.record("Expected sign-out before the refresh response")
+                    throw URLError(.timedOut)
+                }
+                let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+                return (responseData, response)
+            }
+            let refresh = Task {
+                defer { continuation.finish() }
+                return await YouVersionAPI.hasValidToken(session: session)
+            }
+            var didReceiveRefreshRequest = false
+            for await _ in signOut {
+                didReceiveRefreshRequest = true
+                YouVersionPlatformConfiguration.clearAuthTokens()
+                if signsBackIn {
+                    YouVersionPlatformConfiguration.saveAuthData(
+                        accessToken: expiredAccessToken, refreshToken: expiredRefreshToken, idToken: nil,
+                        expiryDate: Date(timeIntervalSinceNow: -60), permissions: ["profile"]
+                    )
+                }
+                didSignOut.signal()
+            }
+
+            #expect(didReceiveRefreshRequest)
+            #expect(await refresh.value == false)
+            #expect(YouVersionPlatformConfiguration.accessToken == (signsBackIn ? expiredAccessToken : nil))
+            #expect(!YouVersionAPI.hasPermission("highlights"))
+        }
+
         @Test func authenticatedRequestWaitsForSharedTokenRefresh() async throws {
             let originalAppKey = YouVersionPlatformConfiguration.appKey
             let responsePayload: [String: String] = [
@@ -214,36 +271,26 @@ extension ConfigurationStateTests {
 
         @Test func refreshBackoffRetriesAtExponentialIntervals() {
             var refreshBackoff = AccessTokenRefreshBackoff()
+            let key = RefreshKey(generation: 1, accessToken: "access-token", refreshToken: "refresh-token")
+            let nextSession = RefreshKey(generation: 2, accessToken: key.accessToken, refreshToken: key.refreshToken)
             let retryIntervals = [5, 10, 20, 40, 80, 160, 300, 300]
             var attemptInstant = ContinuousClock().now
 
             for retryInterval in retryIntervals {
-                #expect(refreshBackoff.shouldAttemptRefresh(
-                    accessToken: "access-token",
-                    refreshToken: "refresh-token",
-                    at: attemptInstant
-                ))
+                #expect(refreshBackoff.shouldAttemptRefresh(for: key, at: attemptInstant))
 
-                refreshBackoff.recordFailure(
-                    accessToken: "access-token",
-                    refreshToken: "refresh-token",
-                    at: attemptInstant
-                )
+                refreshBackoff.recordFailure(for: key, at: attemptInstant)
+                #expect(refreshBackoff.shouldAttemptRefresh(for: nextSession, at: attemptInstant))
 
                 #expect(!refreshBackoff.shouldAttemptRefresh(
-                    accessToken: "access-token",
-                    refreshToken: "refresh-token",
+                    for: key,
                     at: attemptInstant.advanced(by: .seconds(retryInterval - 1))
                 ))
 
                 attemptInstant = attemptInstant.advanced(by: .seconds(retryInterval))
             }
 
-            #expect(refreshBackoff.shouldAttemptRefresh(
-                accessToken: "access-token",
-                refreshToken: "refresh-token",
-                at: attemptInstant
-            ))
+            #expect(refreshBackoff.shouldAttemptRefresh(for: key, at: attemptInstant))
         }
 
         @Test func hasValidTokenDoesNotRepeatRefreshDuringBackoff() async {

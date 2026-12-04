@@ -39,7 +39,12 @@ public struct YouVersionPlatformConfiguration {
     private static let expiryDateKey = "YouVersionPlatformExpiryDate"
     private static let permissionsKey = "YouVersionPlatformDataExchangePermissions"
 
+    /// Posted on the main actor after sign-in, sign-out, or a known account change and after highlights reset.
     public static let authStateDidChangeNotification = Notification.Name("YouVersionPlatformAuthStateDidChange")
+    /// Credentials or permissions changed, including reauthorization while already signed in.
+    package static let authDataDidChangeNotification = Notification.Name("YouVersionPlatformAuthDataDidChange")
+
+    @MainActor private(set) static var authSessionGeneration = 0
 
     @available(*, deprecated, message: "Use hasPermission(_:) instead.")
     static var permissionEnums: [SignInWithYouVersionPermission] {
@@ -103,23 +108,38 @@ public struct YouVersionPlatformConfiguration {
         expiryDate: Date?,
         permissions: [String]? = nil
     ) {
-        let wasSignedIn = Self.accessToken != nil
+        let previousAuthData = Self.authData
+        let previousPermissions = storedPermissions
+        let previousUserID = YouVersionAPI.Users.currentUserId
         UserDefaults.standard.set(accessToken, forKey: accessTokenKey)
         UserDefaults.standard.set(refreshToken, forKey: refreshTokenKey)
         UserDefaults.standard.set(idToken, forKey: idTokenKey)
         UserDefaults.standard.set(expiryDate, forKey: expiryDateKey)
-        if let permissions {
+        let currentUserID = YouVersionAPI.Users.currentUserId
+        let didReplaceAccount = previousUserID != nil && currentUserID != nil && previousUserID != currentUserID
+        let didChangeSession = (previousAuthData != nil) != (accessToken != nil) || didReplaceAccount
+        if didChangeSession || accessToken == nil {
+            UserDefaults.standard.removeObject(forKey: permissionsKey)
+        }
+        if accessToken != nil, let permissions {
             savePermissions(permissions)
         }
         YouVersionPlatformLogger.debug("Auth storage: incoming permissions=\(permissions?.sorted().description ?? "<not supplied>"); cumulative stored permissions=\(storedPermissions); \(accessToken.map(YouVersionAPI.Users.tokenScopeSummary) ?? "access token absent")", category: "Auth")
         YouVersionAPI.Users.warnIfClientIDMismatch(accessToken, appKey: Self.appKey)
-        postAuthStateDidChangeNotificationIfNeeded(wasSignedIn: wasSignedIn)
+        if didChangeSession {
+            authSessionGeneration += 1
+            BibleHighlightsViewModel.shared.reset()
+            NotificationCenter.default.post(name: BibleHighlightsViewModel.resetCustomInstancesNotification, object: nil)
+            NotificationCenter.default.post(name: authStateDidChangeNotification, object: nil)
+        }
+        if previousAuthData?.accessToken != accessToken || previousAuthData?.idToken != idToken || previousPermissions != storedPermissions {
+            NotificationCenter.default.post(name: authDataDidChangeNotification, object: nil)
+        }
     }
 
     @MainActor
     public static func clearAuthTokens() {
         saveAuthData(accessToken: nil, refreshToken: nil, idToken: nil, expiryDate: nil)
-        UserDefaults.standard.removeObject(forKey: permissionsKey)
     }
 
     public static var accessToken: String? {
@@ -157,13 +177,6 @@ public struct YouVersionPlatformConfiguration {
 
     public static func hasPermission(_ permission: String) -> Bool {
         storedPermissions.contains(permission)
-    }
-
-    private static func postAuthStateDidChangeNotificationIfNeeded(wasSignedIn: Bool) {
-        guard wasSignedIn != (accessToken != nil) else {
-            return
-        }
-        NotificationCenter.default.post(name: authStateDidChangeNotification, object: nil)
     }
 
 }

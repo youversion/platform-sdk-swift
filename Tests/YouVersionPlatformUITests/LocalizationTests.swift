@@ -73,6 +73,25 @@ import YouVersionPlatformUI
             localizedString(forKey: "suggested", languageCode: "en") == "Suggested"
         )
     }
+
+    /// Confirms every translated localization of `signInParagraph` preserves the `{{appName}}` token.
+    @Test
+    func signInParagraphKeepsAppNameTokenInAllLocalizations() {
+        let languageCodes = Bundle.YouVersionUIBundle.localizations.filter { $0 != "Base" }
+        var translatedCount = 0
+
+        for languageCode in languageCodes {
+            let template = localizedString(forKey: "signInParagraph", languageCode: languageCode)
+            if template.isEmpty {
+                continue
+            }
+            translatedCount += 1
+            #expect(template != "signInParagraph", "\(languageCode) is missing signInParagraph")
+            #expect(template.contains("{{appName}}"), "\(languageCode) template is missing {{appName}}")
+        }
+
+        #expect(translatedCount > 1)
+    }
 }
 
 private func localizedString(
