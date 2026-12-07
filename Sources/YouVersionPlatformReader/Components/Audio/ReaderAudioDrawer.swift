@@ -23,7 +23,7 @@ struct ReaderAudioDrawer: View {
             header
             if let recording = audio.recording {
                 ReaderAudioTransport { transportControls }
-                timeline(clip: recording.clip)
+                timeline(recording: recording)
                 recordingDetails(recording)
             } else {
                 ProgressView()
@@ -73,6 +73,7 @@ struct ReaderAudioDrawer: View {
             }
             HStack {
                 audioButton("chevron.down", identifier: "readerAudioCollapse", action: audio.toggleDrawer)
+                    .foregroundStyle(reader.readerTextMutedColor)
                     .accessibilityLabel(String.localized("close"))
                 Spacer()
                 if !audio.showsLyrics && audio.recording != nil {
@@ -102,13 +103,7 @@ struct ReaderAudioDrawer: View {
     }
 
     private func verseButton(isNext: Bool) -> some View {
-        let icon: String
-        switch navigation {
-        case .verses:
-            icon = isNext ? "forward.end.fill" : "backward.end.fill"
-        case .chapters:
-            icon = isNext ? "forward.fill" : "backward.fill"
-        }
+        let icon = isNext ? "forward.fill" : "backward.fill"
         let verse = audio.adjacentVerse(isNext: isNext)
         return audioButton(icon, identifier: isNext ? "readerAudioNextVerse" : "readerAudioPreviousVerse") {
             audio.moveVerse(isNext: isNext)
@@ -134,15 +129,43 @@ struct ReaderAudioDrawer: View {
         }
     }
 
-    private func timeline(clip: BibleAudioClip) -> some View {
-        HStack(spacing: 8) {
-            speedMenu
-            ReaderAudioTransport { scrubbingControls(clip: clip) }
-            if audio.loadedReference?.verseStart == nil {
-                sleepTimerMenu
+    private func timeline(recording: BibleAudioRecording.Passage) -> some View {
+        VStack(spacing: 0) {
+            ReaderAudioTransport {
+                if let verse = recording.displayedVerse(at: scrubPosition ?? audio.position) {
+                    Text(verseIndicator(for: verse.textReferences))
+                        .font(.caption2.weight(.medium))
+                        .monospacedDigit()
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 4)
+                        .background(reader.readerSurfacePrimaryColor, in: .capsule)
+                        .accessibilityIdentifier("readerAudioVerseIndicator")
+                }
             }
+            HStack(spacing: 8) {
+                speedMenu
+                ReaderAudioTransport { scrubbingControls(clip: recording.clip) }
+                if audio.loadedReference?.verseStart == nil {
+                    sleepTimerMenu
+                }
+            }
+            .font(.caption.monospacedDigit())
         }
-        .font(.caption.monospacedDigit())
+    }
+
+    private func verseIndicator(for references: [BibleReference]) -> String {
+        let ranges = references.compactMap { reference -> String? in
+            guard let start = reference.verseStart, let end = reference.verseEnd else {
+                return nil
+            }
+            return start == end ? start.formatted(.number.grouping(.never)) :
+                "\(start.formatted(.number.grouping(.never)))–\(end.formatted(.number.grouping(.never)))"
+        }
+        let isSingleVerse = references.count == 1 && references.first?.verseStart == references.first?.verseEnd
+        let format = isSingleVerse ? ReaderAudioStrings.verseIndicator : ReaderAudioStrings.versesIndicator
+        let placeholder = isSingleVerse ? "{{verse}}" : "{{verses}}"
+        return format.replacingOccurrences(of: placeholder, with: ranges.formatted(.list(type: .and)))
     }
 
     private func scrubbingControls(clip: BibleAudioClip) -> some View {
@@ -277,29 +300,33 @@ struct ReaderAudioDrawer: View {
         if audio.recordings.count > 1 {
             narratorMenu(recording: recording)
         } else if !audio.showsLyrics {
-            Text(verbatim: recording.title).font(.caption)
+            Text(verbatim: narratorTitle(for: recording)).font(.caption)
         }
 
         if audio.showsLyrics {
             attribution(title: recording.title, copyright: recording.copyright)
         } else if let copyright = recording.copyright {
-            Text(verbatim: copyright)
+            Text(verbatim: copyright.split(whereSeparator: \.isWhitespace).joined(separator: " "))
                 .font(.caption2)
                 .foregroundStyle(reader.readerTextMutedColor)
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
         }
     }
 
     private func narratorMenu(recording: BibleAudioRecording.Passage) -> some View {
-        Menu {
+        let selectedTitle = narratorTitle(for: recording)
+        return Menu {
             ForEach(audio.recordings) { option in
                 let isSelected = option.id == recording.id
+                let title = narratorTitle(for: option)
                 Button {
                     audio.selectRecording(id: option.id)
                 } label: {
                     if isSelected {
-                        Label(option.title, systemImage: "checkmark")
+                        Label(title, systemImage: "checkmark")
                     } else {
-                        narratorTitle(option.title, isDramatized: option.isDramatized)
+                        Text(verbatim: title)
                     }
                 }
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -310,7 +337,7 @@ struct ReaderAudioDrawer: View {
                 if audio.showsLyrics {
                     Text(ReaderAudioStrings.switchNarrator)
                 } else {
-                    narratorTitle(recording.title, isDramatized: recording.isDramatized)
+                    Text(verbatim: selectedTitle)
                 }
                 Image(systemName: "chevron.down")
                     .accessibilityHidden(true)
@@ -328,8 +355,16 @@ struct ReaderAudioDrawer: View {
             .contentShape(Rectangle())
         }
         .menuStyle(.borderlessButton)
-        .accessibilityValue(Text(verbatim: recording.title))
+        .menuOrder(.fixed)
+        .accessibilityValue(Text(verbatim: selectedTitle))
         .accessibilityIdentifier("readerAudioNarrator")
+    }
+
+    private func narratorTitle(for recording: BibleAudioRecording.Passage) -> String {
+        guard recording.isDramatized else {
+            return recording.title
+        }
+        return ReaderAudioStrings.dramatizedNarrator.replacingOccurrences(of: "{{narrator}}", with: recording.title)
     }
 
     private func attribution(title: String, copyright: String?) -> some View {
@@ -337,14 +372,15 @@ struct ReaderAudioDrawer: View {
             showsAttribution = true
         } label: {
             HStack(spacing: 6) {
-                Text(verbatim: copyright ?? title)
-                    .lineLimit(1)
+                Text(verbatim: (copyright ?? title).split(whereSeparator: \.isWhitespace).joined(separator: " "))
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
                 Image(systemName: "chevron.forward")
                     .accessibilityHidden(true)
             }
             .font(.caption)
             .foregroundStyle(reader.readerTextMutedColor)
-            .frame(maxWidth: 210, minHeight: 44)
+            .frame(maxWidth: .infinity, minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -373,15 +409,6 @@ struct ReaderAudioDrawer: View {
         }
         .multilineTextAlignment(.center)
         .padding()
-    }
-
-    @ViewBuilder
-    private func narratorTitle(_ title: String, isDramatized: Bool) -> some View {
-        if isDramatized {
-            Label(title, systemImage: "theatermasks")
-        } else {
-            Text(verbatim: title)
-        }
     }
 
     private func audioButton(_ icon: String, identifier: String, action: @escaping () -> Void) -> some View {

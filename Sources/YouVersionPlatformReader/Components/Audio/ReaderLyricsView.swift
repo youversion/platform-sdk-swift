@@ -48,13 +48,13 @@ private struct ReaderLyricsVerse: View {
                 .padding(.bottom, 24)
                 .frame(maxWidth: .infinity)
         }
-        .id(audio.timedVerse?.textReferences)
+        .id(audio.displayedVerse?.textReferences)
         .accessibilityIdentifier("readerLyricsScroll")
     }
 
     @ViewBuilder
     private var verseContent: some View {
-        if let verse = audio.timedVerse {
+        if let verse = audio.displayedVerse {
             let options = reader.textOptions
             VStack(alignment: .leading) {
                 ForEach(verse.textReferences, id: \.self) { reference in

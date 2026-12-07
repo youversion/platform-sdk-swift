@@ -59,12 +59,8 @@ final class ReaderAudioViewModel {
         return idlePosition ?? recording?.clip.startSeconds ?? 0
     }
 
-    var timedVerse: BibleAudioRecording.Verse? {
-        guard let recording else {
-            return nil
-        }
-        let seconds = position
-        return seconds == recording.clip.endSeconds ? recording.verses.last : recording.verse(at: seconds)
+    var displayedVerse: BibleAudioRecording.Verse? {
+        recording?.displayedVerse(at: position)
     }
 
     /// Loads timings for the visible text. A partial or untimed recording cannot drive Lyrics.
@@ -187,7 +183,7 @@ final class ReaderAudioViewModel {
             return
         }
         let shouldResume = isPlaying
-        let cue = timedVerse ?? adjacentVerse(isNext: false)
+        let cue = recording?.verse(at: position) ?? adjacentVerse(isNext: false)
         let verse = cue?.textReferences.first?.verseStart
         playback.stop(ownerID: ownerID)
         preferredRecordingID = id

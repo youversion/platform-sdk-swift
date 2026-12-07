@@ -23,6 +23,11 @@ package struct BibleAudioRecording: Sendable {
             verses.last { $0.startSeconds <= seconds && seconds < $0.endSeconds }
         }
 
+        /// Shows the first verse during the preamble and holds each verse until the next begins.
+        package func displayedVerse(at seconds: TimeInterval) -> Verse? {
+            verses.last { $0.startSeconds <= seconds } ?? verses.first
+        }
+
         /// In a cue gap, returns the nearest cue in the requested direction.
         package func adjacentVerse(to seconds: TimeInterval, isNext: Bool) -> Verse? {
             if isNext {

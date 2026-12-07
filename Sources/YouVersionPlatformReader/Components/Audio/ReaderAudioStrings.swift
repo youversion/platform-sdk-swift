@@ -7,6 +7,22 @@ enum ReaderAudioStrings {
         String(localized: "audio.switchNarrator", defaultValue: "Switch Narrator", bundle: .YouVersionUIBundle)
     }
 
+    static var dramatizedNarrator: String {
+        String(
+            localized: "audio.dramatizedNarrator",
+            defaultValue: "{{narrator}} (Dramatized)",
+            bundle: .YouVersionUIBundle
+        )
+    }
+
+    static var verseIndicator: String {
+        String(localized: "audio.verseIndicator", defaultValue: "Verse {{verse}}", bundle: .YouVersionUIBundle)
+    }
+
+    static var versesIndicator: String {
+        String(localized: "audio.versesIndicator", defaultValue: "Verses {{verses}}", bundle: .YouVersionUIBundle)
+    }
+
     static var sleepTimer: String {
         String(localized: "audio.sleepTimer", defaultValue: "Sleep Timer", bundle: .YouVersionUIBundle)
     }
