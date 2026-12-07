@@ -1,5 +1,6 @@
 import AVFoundation
 import Observation
+import YouVersionPlatformCore
 
 /// Coordinates the single active Bible audio session.
 @MainActor
@@ -129,6 +130,9 @@ package final class BibleAudioPlayback {
     }
 
     private func preparePlayback(clip: BibleAudioClip, seekTo target: TimeInterval?) async {
+        YouVersionPlatformLogger.debug(
+            "Preparing clip: start=\(clip.startSeconds)s end=\(clip.endSeconds)s seek=\(target ?? clip.startSeconds)s", category: "Audio"
+        )
         do {
             try Task.checkCancellation()
             if !isReady {
@@ -136,6 +140,9 @@ package final class BibleAudioPlayback {
                 let duration = try await asset.load(.duration).seconds
                 try Task.checkCancellation()
                 guard duration.isFinite && clip.endSeconds <= duration else {
+                    YouVersionPlatformLogger.error(
+                        "Invalid clip bounds: duration=\(duration)s end=\(clip.endSeconds)s", category: "Audio"
+                    )
                     endPlayback()
                     return
                 }
@@ -144,6 +151,7 @@ package final class BibleAudioPlayback {
                 let from = CMTime(seconds: clip.startSeconds, preferredTimescale: 1000)
                 let end = CMTime(seconds: clip.endSeconds, preferredTimescale: 1000)
                 guard from < end else {
+                    YouVersionPlatformLogger.error("Clip start must precede its end", category: "Audio")
                     endPlayback()
                     return
                 }
@@ -155,11 +163,14 @@ package final class BibleAudioPlayback {
                     }
                     switch event {
                     case .playing:
+                        logTransport("Playing")
                         if isPlaybackRequested && !hasStarted && player.timeControlStatus == .playing {
                             hasStarted = true
                             updateProgress(position: player.currentTime().seconds, start: from.seconds, end: end.seconds)
                             onStarted?()
                         }
+                    case .waiting:
+                        logTransport("Waiting")
                     case .position:
                         if hasStarted && isPlaybackRequested && !isSeeking {
                             updateProgress(position: player.currentTime().seconds, start: from.seconds, end: end.seconds)
@@ -169,12 +180,14 @@ package final class BibleAudioPlayback {
                             pause()
                         }
                     case .interrupted:
+                        logTransport("Interrupted")
                         pause()
                     case .ended:
                         if !isSeeking && player.currentTime().seconds >= end.seconds - 0.02 {
                             finishClip(clip, didPlayToEnd: true)
                         }
-                    case .failed:
+                    case .failed(let failure):
+                        YouVersionPlatformLogger.error("Player item failed: \(failure)", category: "Audio")
                         endPlayback()
                     }
                 }
@@ -185,6 +198,7 @@ package final class BibleAudioPlayback {
                 let didSeek = await player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero)
                 try Task.checkCancellation()
                 guard didSeek else {
+                    YouVersionPlatformLogger.error("Player did not reach the requested seek position", category: "Audio")
                     endPlayback()
                     return
                 }
@@ -196,14 +210,54 @@ package final class BibleAudioPlayback {
             if target == clip.endSeconds {
                 finishClip(clip, didPlayToEnd: false)
             } else if isPlaybackRequested {
+#if !os(macOS)
+                configureAudioSessionIfNeeded()
+#endif
                 player.defaultRate = playbackRate
                 player.play()
+                logTransport("Play requested")
             }
         } catch {
             if !Task.isCancelled {
+                YouVersionPlatformLogger.error("Preparing clip failed: \(audioErrorCode(error))", category: "Audio")
                 endPlayback()
             }
         }
+    }
+
+#if !os(macOS)
+    private func configureAudioSessionIfNeeded() {
+        guard YouVersionPlatformConfiguration.shouldAutomaticallyConfigureBibleAudioSession else {
+            return
+        }
+        let session = AVAudioSession.sharedInstance()
+        guard session.category == .soloAmbient && session.mode == .default && session.categoryOptions.isEmpty else {
+            return
+        }
+        do {
+            try session.setCategory(.playback)
+        } catch {
+            YouVersionPlatformLogger.error("Setting Bible audio session category failed: \(audioErrorCode(error))", category: "Audio")
+        }
+    }
+#endif
+
+    private func logTransport(_ event: String) {
+        let waiting = player.reasonForWaitingToPlay?.rawValue ?? "none"
+        YouVersionPlatformLogger.debug(
+            "\(event): rate=\(player.rate) position=\(player.currentTime().seconds)s muted=\(player.isMuted) " +
+                "playerVolume=\(player.volume) waiting=\(waiting)",
+            category: "Audio"
+        )
+#if !os(macOS)
+        let session = AVAudioSession.sharedInstance()
+        let outputs = session.currentRoute.outputs.map { $0.portType.rawValue }.joined(separator: ", ")
+        YouVersionPlatformLogger.debug(
+            "\(event) session: category=\(session.category.rawValue) mode=\(session.mode.rawValue) " +
+                "outputVolume=\(session.outputVolume) outputs=[\(outputs)]",
+            category: "Audio"
+        )
+#endif
     }
 
     private func updateProgress(position: TimeInterval, start: TimeInterval, end: TimeInterval) {
@@ -269,14 +323,22 @@ package final class BibleAudioPlayback {
     }
 }
 
+private func audioErrorCode(_ error: (any Error)?) -> String {
+    guard let error = error as NSError? else {
+        return "no underlying error reported"
+    }
+    return "\(error.domain) (\(error.code))"
+}
+
 private final class BibleAudioObservations {
     enum Event: Sendable {
         case playing
+        case waiting
         case position
         case paused
         case interrupted
         case ended
-        case failed
+        case failed(String)
     }
 
     private let player: AVPlayer
@@ -294,13 +356,16 @@ private final class BibleAudioObservations {
                 Task { @MainActor in receive(.playing) }
             case .paused:
                 Task { @MainActor in receive(.paused) }
-            default:
+            case .waitingToPlayAtSpecifiedRate:
+                Task { @MainActor in receive(.waiting) }
+            @unknown default:
                 break
             }
         }
         itemStatus = item.observe(\.status, options: [.initial]) { item, _ in
             if item.status == .failed {
-                Task { @MainActor in receive(.failed) }
+                let failure = audioErrorCode(item.error)
+                Task { @MainActor in receive(.failed(failure)) }
             }
         }
         boundary = player.addBoundaryTimeObserver(forTimes: [NSValue(time: end)], queue: nil) {
@@ -314,8 +379,9 @@ private final class BibleAudioObservations {
             center.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification, object: item, queue: nil) { _ in
                 Task { @MainActor in receive(.ended) }
             },
-            center.addObserver(forName: AVPlayerItem.failedToPlayToEndTimeNotification, object: item, queue: nil) { _ in
-                Task { @MainActor in receive(.failed) }
+            center.addObserver(forName: AVPlayerItem.failedToPlayToEndTimeNotification, object: item, queue: nil) { notification in
+                let failure = audioErrorCode(notification.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? any Error)
+                Task { @MainActor in receive(.failed(failure)) }
             }
         ]
 #if !os(macOS)

@@ -16,7 +16,7 @@ struct CardView: View {
                     fontSize: 14,
                     showVersionPicker: true
                 )
-                .audioPlayback(buttonBackground: .teal)
+                .audioPlayback()
 
                 BibleCardView(
                     reference: BibleReference(versionId: 111, bookId: "MAT", chapter: 1, verse: 24),

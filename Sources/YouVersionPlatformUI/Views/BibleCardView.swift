@@ -42,7 +42,8 @@ public struct BibleCardView: View {
     /// Enables passage play/pause with optional button colors and playback callbacks.
     /// The icon defaults to white with a custom button background and to the theme’s primary color otherwise.
     /// The progress indicator defaults to YouVersion orange on a theme-aware gray track.
-    /// Playback uses the host app’s audio-session configuration.
+    /// Playback defaults to the playback audio session category when the host app uses the system defaults.
+    /// The host can opt out with `YouVersionPlatformConfiguration.automaticallyConfigureAudio(false)`.
     /// Apply `bibleCardAudioPlaybackScope()` to the host screen to continue playing when this card scrolls offscreen.
     public func audioPlayback(
         buttonBackground: Color? = nil,
