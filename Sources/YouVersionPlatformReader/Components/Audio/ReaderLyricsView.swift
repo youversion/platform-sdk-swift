@@ -3,13 +3,14 @@ import YouVersionPlatformUI
 
 /// A focused presentation of a single timed verse or combined verse range.
 struct ReaderLyricsView: View {
+    @Environment(\.readerAudioDrawerUXEnabled) private var usesAudioDrawer
     @Environment(ReaderAudioViewModel.self) private var audio
     @Environment(BibleReaderViewModel.self) private var reader
 
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Button(action: audio.dismissLyrics) {
+                Button(action: dismissLyrics) {
                     Image(systemName: "chevron.backward")
                         .font(.body.weight(.semibold))
                         .readerIconButton()
@@ -24,13 +25,17 @@ struct ReaderLyricsView: View {
             if audio.showsDrawer {
                 ReaderAudioDrawer(navigation: .verses)
             } else {
-                ReaderAudioToolbarButton()
+                ReaderAudioToolbarButton(showsDrawerControls: true)
                     .padding(.bottom, 8)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(reader.readerCanvasPrimaryColor.ignoresSafeArea())
-        .accessibilityAction(.escape, audio.dismissLyrics)
+        .accessibilityAction(.escape, dismissLyrics)
+    }
+
+    private func dismissLyrics() {
+        audio.dismissLyrics(keepsPlaying: usesAudioDrawer)
     }
 }
 

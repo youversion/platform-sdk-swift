@@ -18,6 +18,7 @@ struct ReaderNavigationBar: View {
 
     @Environment(BibleReaderViewModel.self) private var viewModel
     @Environment(ReaderAudioViewModel.self) private var audio
+    @Environment(\.readerAudioDrawerUXEnabled) private var usesAudioDrawer
     let layout: ReaderNavigationLayout
     let isUpperBar: Bool
     let width: CGFloat
@@ -123,14 +124,18 @@ struct ReaderNavigationBar: View {
         laysOutExpandedChrome && audio.isAvailable(for: viewModel.audioReference)
     }
 
+    private var showsAudioDrawerControls: Bool {
+        usesAudioDrawer && audio.hasOpenedAudio
+    }
+
     private var audioWidth: CGFloat {
-        laysOutAudioButton ? (audio.hasOpenedAudio ? 96 : 52) : 0
+        laysOutAudioButton ? (showsAudioDrawerControls ? 96 : 52) : 0
     }
 
     @ViewBuilder
     private var audioButton: some View {
         if laysOutAudioButton {
-            ReaderAudioToolbarButton()
+            ReaderAudioToolbarButton(showsDrawerControls: showsAudioDrawerControls)
                 .modifier(ChromeVisibility(isVisible: viewModel.showChrome && !audio.showsLyrics))
         }
     }
@@ -139,7 +144,7 @@ struct ReaderNavigationBar: View {
         HStack(spacing: 8) {
             if let action = layout.upperAction {
                 ReaderNavigationActionButton(action: action)
-            } else if layout.primaryAction == .search && (laysOutAudioButton || audio.showsDrawer) {
+            } else if layout.primaryAction == .search && (laysOutAudioButton || (usesAudioDrawer && audio.showsDrawer)) {
                 ReaderNavigationActionButton(action: .search)
             }
             BibleReaderHeaderMenuView(actions: layout.menuActions)

@@ -5,11 +5,12 @@ import YouVersionPlatformUI
 struct ReaderAudioToolbarButton: View {
     @Environment(ReaderAudioViewModel.self) private var audio
     @Environment(BibleReaderViewModel.self) private var reader
+    let showsDrawerControls: Bool
 
     var body: some View {
         if audio.isAvailable(for: reader.audioReference) {
             HStack(spacing: 0) {
-                if audio.hasOpenedAudio {
+                if showsDrawerControls {
                     Button(action: audio.toggleDrawer) {
                         Image(systemName: "chevron.up")
                             .font(.body.weight(.semibold))

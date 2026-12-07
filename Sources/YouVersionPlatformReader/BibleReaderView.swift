@@ -16,6 +16,7 @@ public struct BibleReaderView: View {
     private let onVerseTap: ((BibleReference) -> Void)?
     private var preferredNavigationPlacement = BibleReaderNavigationPlacement.bottomBar
     private var navigationStackUsage = BibleReaderNavigationStackUsage.none
+    private var usesAudioDrawer = false
     private var verseActions: [BibleReaderVerseAction] = [.highlight, .save, .copy, .share]
     private var chapterHeaderBuilder: ((BibleChapterDescriptor) -> AnyView)?
 
@@ -104,6 +105,14 @@ public struct BibleReaderView: View {
     public func usingNavigationStack(_ usage: BibleReaderNavigationStackUsage) -> BibleReaderView {
         var copy = self
         copy.navigationStackUsage = usage
+        return copy
+    }
+
+    /// Temporary API that enables the audio drawer in the Reader. Defaults to `false`.
+    /// By default, Play opens Lyrics and returning to the Reader ends playback.
+    public func audioDrawerUXEnabled(_ enabled: Bool) -> BibleReaderView {
+        var copy = self
+        copy.usesAudioDrawer = enabled
         return copy
     }
 
@@ -222,6 +231,7 @@ public struct BibleReaderView: View {
                     preferredNavigationPlacement: preferredNavigationPlacement,
                     navigationStackUsage: navigationStackUsage
                 )
+                    .environment(\.readerAudioDrawerUXEnabled, usesAudioDrawer)
                     .modifier(ReaderNavigationEnvironmentModifier())
             } else {
                 Color.clear
@@ -256,6 +266,7 @@ private struct ReaderContent: View {
     let navigationStackUsage: BibleReaderNavigationStackUsage
     @Environment(\.readerTabLocation) private var tabLocation
     @Environment(\.readerHasVerticalToolbar) private var hasVerticalToolbar
+    @Environment(\.readerAudioDrawerUXEnabled) private var usesAudioDrawer
 #if !os(tvOS)
     @State private var contextProvider = ReaderAuthenticationContextProvider()
 #endif
@@ -312,7 +323,7 @@ private struct ReaderContent: View {
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     if viewModel.showingVerseActionsDrawer && !verseActions.isEmpty {
                         verseActionDrawer.frame(maxWidth: BibleReaderView.contentMaximumWidth)
-                    } else if audio.showsDrawer && !audio.showsLyrics {
+                    } else if usesAudioDrawer && audio.showsDrawer && !audio.showsLyrics {
                         readerAudioDrawer
                     } else if layout.placement == .bottomBar {
                         ReaderNavigationBar(layout: layout, isUpperBar: false, width: geometry.size.width)

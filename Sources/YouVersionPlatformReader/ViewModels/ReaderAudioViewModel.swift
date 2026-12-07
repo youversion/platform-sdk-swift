@@ -151,8 +151,12 @@ final class ReaderAudioViewModel {
         }
     }
 
-    /// Returns to the reader with the transport still running in its collapsed controls.
-    func dismissLyrics() {
+    /// Returns to the reader and keeps playback only when its drawer controls are available.
+    func dismissLyrics(keepsPlaying: Bool) {
+        guard keepsPlaying else {
+            close()
+            return
+        }
         showsLyrics = false
         showsDrawer = false
     }
