@@ -111,11 +111,11 @@ struct ReaderNavigationBar: View {
         .frame(maxWidth: .infinity)
     }
 
+    /// Keeps the safe-area inset stable on systems where scroll tracking cannot observe inset changes.
     private var laysOutExpandedChrome: Bool {
         if #available(iOS 18.0, macOS 15.0, tvOS 18.0, *) {
             viewModel.showChrome
         } else {
-            // Keep the safe-area inset stable when scroll tracking cannot observe inset changes.
             true
         }
     }

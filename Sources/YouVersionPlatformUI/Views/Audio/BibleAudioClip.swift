@@ -25,7 +25,7 @@ package struct BibleAudioClip: Equatable, Sendable {
 
     /// Finds a clip only when the recording has timings for the entire requested verse range.
     /// Starts at zero for verse 1 to match the main YouVersion Bible app.
-    static func resolve(reference: BibleReference, url: URL, cues: [Cue]) -> BibleAudioClip? {
+    static func clip(for reference: BibleReference, url: URL, cues: [Cue]) -> BibleAudioClip? {
         guard let firstVerse = reference.verseStart else {
             return nil
         }
@@ -45,6 +45,7 @@ package struct BibleAudioClip: Equatable, Sendable {
 }
 
 extension BibleAudioClip.Cue {
+    /// Returns the verse numbers explicitly covered by this cue in the requested chapter.
     func verseNumbers(chapterPrefix: String) -> IndexSet? {
         guard passageID.hasPrefix(chapterPrefix) else {
             return nil
@@ -55,11 +56,11 @@ extension BibleAudioClip.Cue {
             return Int(verse)
         }
         guard parts.count == verses.count, let first = verses.first, let last = verses.last,
-              first > 0, first <= last, last < Int.max else {
+              first > 0 && first <= last && last < Int.max else {
             return nil
         }
         if passageID.contains("+") {
-            guard !passageID.contains("-"), zip(verses, verses.dropFirst()).allSatisfy({ $0 < $1 }) else {
+            guard !passageID.contains("-") && zip(verses, verses.dropFirst()).allSatisfy({ $0 < $1 }) else {
                 return nil
             }
             return IndexSet(verses)

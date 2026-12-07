@@ -21,7 +21,7 @@ package enum BibleAudioSource {
             guard let recording = try? await recording(for: reference, entry: entry, session: session) else {
                 continue
             }
-            if let clip = BibleAudioClip.resolve(reference: reference, url: recording.url, cues: recording.cues) {
+            if let clip = BibleAudioClip.clip(for: reference, url: recording.url, cues: recording.cues) {
                 return clip
             }
         }
@@ -78,7 +78,7 @@ package enum BibleAudioSource {
         guard let chapter = try await YouVersionAPI.AudioBibles.chapter(
             audioBibleID: entry.id, bookID: reference.bookId, chapterID: String(reference.chapter), session: session
         ),
-           chapter.passageID == reference.chapterPassageId, chapter.durationMilliseconds > 0,
+           chapter.passageID == reference.chapterPassageId && chapter.durationMilliseconds > 0,
            let timings = chapter.timings, !timings.isEmpty else {
             return nil
         }
@@ -94,7 +94,7 @@ package enum BibleAudioSource {
             isDramatized: entry.isDramatized,
             url: source.url,
             cues: timings.compactMap { timing in
-                guard timing.startMilliseconds >= 0, timing.endMilliseconds > timing.startMilliseconds,
+                guard timing.startMilliseconds >= 0 && timing.endMilliseconds > timing.startMilliseconds &&
                       timing.endMilliseconds <= chapter.durationMilliseconds else {
                     return nil
                 }

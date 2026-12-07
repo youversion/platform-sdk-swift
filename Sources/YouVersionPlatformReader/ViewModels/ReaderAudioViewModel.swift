@@ -30,8 +30,9 @@ final class ReaderAudioViewModel {
     @ObservationIgnored private let sleepTimer = ReaderAudioSleepTimer()
     private var idlePosition: TimeInterval?
 
-    init() {
-        playback = .shared
+    /// Allows independent Reader playback in tests while sharing the transport in the SDK UI.
+    init(playback: BibleAudioPlayback = .shared) {
+        self.playback = playback
     }
 
     /// Indicates whether the visible reference has a complete lyric-ready recording.
@@ -44,7 +45,7 @@ final class ReaderAudioViewModel {
     }
 
     var completedChapter: BibleReference? {
-        guard playback.completedOwnerID == ownerID, loadedReference?.verseStart == nil else {
+        guard playback.completedOwnerID == ownerID && loadedReference?.verseStart == nil else {
             return nil
         }
         return loadedReference
@@ -64,7 +65,7 @@ final class ReaderAudioViewModel {
     }
 
     /// Loads timings for the visible text. A partial or untimed recording cannot drive Lyrics.
-    func update(for request: LoadRequest) async {
+    func update(for request: LoadRequest, session: URLSession = .shared) async {
         guard !Task.isCancelled else {
             return
         }
@@ -104,12 +105,12 @@ final class ReaderAudioViewModel {
             if let existing = self.catalog, existing.versionID == reference.versionId {
                 catalog = existing
             } else {
-                catalog = try await BibleAudioSource.catalog(for: reference.versionId)
+                catalog = try await BibleAudioSource.catalog(for: reference.versionId, session: session)
                 try Task.checkCancellation()
                 self.catalog = catalog
                 preferredRecordingID = nil
             }
-            let sources = try await BibleAudioSource.recordings(for: reference, catalog: catalog)
+            let sources = try await BibleAudioSource.recordings(for: reference, catalog: catalog, session: session)
             try Task.checkCancellation()
 
             var seenIDs = Set<String>()

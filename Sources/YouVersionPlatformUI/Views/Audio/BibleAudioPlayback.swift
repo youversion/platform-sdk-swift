@@ -36,7 +36,7 @@ package final class BibleAudioPlayback {
         onStarted: (() -> Void)?,
         onStopped: (() -> Void)?
     ) {
-        if activeOwnerID == ownerID, isPlaybackRequested {
+        if activeOwnerID == ownerID && isPlaybackRequested {
             pause()
             return
         }
@@ -135,7 +135,7 @@ package final class BibleAudioPlayback {
                 let asset = AVURLAsset(url: clip.url)
                 let duration = try await asset.load(.duration).seconds
                 try Task.checkCancellation()
-                guard duration.isFinite, clip.endSeconds <= duration else {
+                guard duration.isFinite && clip.endSeconds <= duration else {
                     endPlayback()
                     return
                 }

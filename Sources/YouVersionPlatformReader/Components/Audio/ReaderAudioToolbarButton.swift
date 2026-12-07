@@ -16,6 +16,7 @@ struct ReaderAudioToolbarButton: View {
                             .font(.body.weight(.semibold))
                             .readerIconButton()
                     }
+                    .accessibilityLabel(ReaderAudioStrings.expandControls)
                     .accessibilityIdentifier("readerAudioExpand")
                     Button(action: audio.togglePlayback) {
                         Image(systemName: audio.isPlaying ? "pause.fill" : "play.fill")

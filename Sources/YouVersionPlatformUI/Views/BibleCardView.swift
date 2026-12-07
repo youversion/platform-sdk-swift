@@ -13,6 +13,7 @@ public struct BibleCardView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var audioCardID = UUID()
     @State private var headerControlHeight = BibleCardAudioButton.defaultDiameter
+    @State private var versionPickerID = UUID()
     private var audioOptions: AudioOptions?
     @State private var showingCopyrightSheet = false
     private let showVersionPicker: Bool
@@ -93,6 +94,7 @@ public struct BibleCardView: View {
                     BibleVersionPickingButton(initialVersionId: reference.versionId) { version in
                         update(version: version)
                     }
+                    .id(versionPickerID)
                     .onGeometryChange(for: CGFloat.self) { geometry in
                         geometry.size.height
                     } action: { height in
@@ -127,15 +129,16 @@ public struct BibleCardView: View {
             let versionID = reference.versionId
             guard version?.id != versionID,
                   let loadedVersion = try? await BibleVersionRepository.shared.version(withId: versionID),
-                  !Task.isCancelled,
-                  reference.versionId == versionID,
-                  version?.id != versionID
+                  !Task.isCancelled && reference.versionId == versionID && version?.id != versionID
             else {
                 return
             }
             version = loadedVersion
         }
         .onChange(of: initialReference) { _, newReference in
+            if reference.versionId != newReference.versionId {
+                versionPickerID = UUID()
+            }
             if version?.id != newReference.versionId {
                 version = nil
             }

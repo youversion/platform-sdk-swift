@@ -43,6 +43,7 @@ package struct BibleAudioRecording: Sendable {
         package let startSeconds: TimeInterval
         package let endSeconds: TimeInterval
 
+        /// Indicates whether any text reference in this cue contains the verse.
         package func contains(_ verse: Int) -> Bool {
             textReferences.contains { reference in
                 guard let first = reference.verseStart, let last = reference.verseEnd else {
@@ -71,8 +72,8 @@ package struct BibleAudioRecording: Sendable {
     ) -> (clip: BibleAudioClip, verses: [Verse])? {
         let prefix = reference.chapterPassageId + "."
         let eligibleCues = cues.compactMap { cue -> TimedCue? in
-            guard cue.startSeconds.isFinite, cue.endSeconds.isFinite,
-                  cue.startSeconds >= 0, cue.endSeconds > cue.startSeconds,
+            guard cue.startSeconds.isFinite && cue.endSeconds.isFinite &&
+                  cue.startSeconds >= 0 && cue.endSeconds > cue.startSeconds,
                   let numbers = cue.verseNumbers(chapterPrefix: prefix),
                   numbers.isSubset(of: verseNumbers) else {
                 return nil

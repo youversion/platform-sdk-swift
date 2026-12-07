@@ -18,6 +18,7 @@ struct BibleCardAudioButton: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
+    // Keep the button hidden until an audio lookup succeeds.
     @State private var availableClip: ResolvedClip?
 
     var body: some View {
@@ -36,9 +37,7 @@ struct BibleCardAudioButton: View {
                 let clip = try await BibleAudioSource.clip(for: reference)
                 try Task.checkCancellation()
                 availableClip = clip.map { ResolvedClip(reference: reference, clip: $0) }
-            } catch {
-                // Keep the button hidden until a future lookup succeeds.
-            }
+            } catch {}
         }
     }
 

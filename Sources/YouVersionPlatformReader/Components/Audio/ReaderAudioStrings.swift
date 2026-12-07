@@ -3,6 +3,14 @@ import YouVersionPlatformUI
 
 enum ReaderAudioStrings {
     // Use the source English values during development while the shared localization catalog syncs.
+    static var expandControls: String {
+        String(localized: "audio.expandControls", defaultValue: "Expand audio controls", bundle: .YouVersionUIBundle)
+    }
+
+    static var collapseControls: String {
+        String(localized: "audio.collapseControls", defaultValue: "Collapse audio controls", bundle: .YouVersionUIBundle)
+    }
+
     static var switchNarrator: String {
         String(localized: "audio.switchNarrator", defaultValue: "Switch Narrator", bundle: .YouVersionUIBundle)
     }

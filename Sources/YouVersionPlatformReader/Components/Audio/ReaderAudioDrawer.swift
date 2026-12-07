@@ -74,7 +74,7 @@ struct ReaderAudioDrawer: View {
             HStack {
                 audioButton("chevron.down", identifier: "readerAudioCollapse", action: audio.toggleDrawer)
                     .foregroundStyle(reader.readerTextMutedColor)
-                    .accessibilityLabel(String.localized("close"))
+                    .accessibilityLabel(ReaderAudioStrings.collapseControls)
                 Spacer()
                 if !audio.showsLyrics && audio.recording != nil {
                     audioButton("text.alignleft", identifier: "readerAudioShowLyrics", action: audio.openLyrics)

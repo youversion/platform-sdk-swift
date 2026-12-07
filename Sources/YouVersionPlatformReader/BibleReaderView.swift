@@ -376,8 +376,8 @@ private struct ReaderContent: View {
             await audio.update(for: audioRequest)
         }
         .onChange(of: audio.completedChapter) { _, completedChapter in
-            if let completedChapter, completedChapter == audio.completedChapter,
-               completedChapter == viewModel.audioReference, let next = viewModel.adjacentChapter(isNext: true) {
+            if let completedChapter, completedChapter == audio.completedChapter && completedChapter == viewModel.audioReference,
+               let next = viewModel.adjacentChapter(isNext: true) {
                 moveAudio(to: next, shouldPlay: true)
             }
         }
