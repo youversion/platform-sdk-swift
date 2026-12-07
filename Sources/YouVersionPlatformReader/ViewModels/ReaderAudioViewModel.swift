@@ -26,6 +26,7 @@ final class ReaderAudioViewModel {
     @ObservationIgnored private let playback: BibleAudioPlayback
     @ObservationIgnored private var chapterTransition: ChapterTransition?
     @ObservationIgnored private var preferredRecordingID: String?
+    @ObservationIgnored private var catalog: BibleAudioSource.Catalog?
     @ObservationIgnored private let sleepTimer = ReaderAudioSleepTimer()
     private var idlePosition: TimeInterval?
 
@@ -103,7 +104,16 @@ final class ReaderAudioViewModel {
         }
 
         do {
-            let sources = try await BibleAudioSource.recordings(for: reference)
+            let catalog: BibleAudioSource.Catalog
+            if let existing = self.catalog, existing.versionID == reference.versionId {
+                catalog = existing
+            } else {
+                catalog = try await BibleAudioSource.catalog(for: reference.versionId)
+                try Task.checkCancellation()
+                self.catalog = catalog
+                preferredRecordingID = nil
+            }
+            let sources = try await BibleAudioSource.recordings(for: reference, catalog: catalog)
             try Task.checkCancellation()
 
             var seenIDs = Set<String>()
@@ -177,16 +187,14 @@ final class ReaderAudioViewModel {
             return
         }
         let shouldResume = isPlaying
-        let verse = timedVerse?.reference.verseStart ?? adjacentVerse(isNext: false)?.reference.verseStart
+        let cue = timedVerse ?? adjacentVerse(isNext: false)
+        let verse = cue?.textReferences.first?.verseStart
         playback.stop(ownerID: ownerID)
         preferredRecordingID = id
         recording = replacement
-        idlePosition = replacement.verses.first {
-            guard let verse, let first = $0.reference.verseStart, let last = $0.reference.verseEnd else {
-                return false
-            }
-            return (first...last).contains(verse)
-        }?.startSeconds
+        idlePosition = verse.flatMap { number in
+            replacement.verses.first { $0.contains(number) }?.startSeconds
+        }
         if shouldResume {
             play()
         }

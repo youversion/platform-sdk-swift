@@ -2,18 +2,18 @@ import Foundation
 import YouVersionPlatformCore
 
 /// Playback metadata for one narrator's chapter recording.
-package struct BibleAudioRecording {
+package struct BibleAudioRecording: Sendable {
     package let id: String
-    package let title: String?
-    package let publisherName: String?
+    package let title: String
+    package let copyright: String?
     let isDramatized: Bool
     let url: URL
     let cues: [BibleAudioClip.Cue]
 
     package struct Passage: Identifiable {
         package let id: String
-        package let title: String?
-        package let publisherName: String?
+        package let title: String
+        package let copyright: String?
         package let isDramatized: Bool
         package let clip: BibleAudioClip
         package let verses: [Verse]
@@ -34,76 +34,115 @@ package struct BibleAudioRecording {
     }
 
     package struct Verse: Equatable {
-        package let reference: BibleReference
+        package let textReferences: [BibleReference]
         package let startSeconds: TimeInterval
         package let endSeconds: TimeInterval
+
+        package func contains(_ verse: Int) -> Bool {
+            textReferences.contains { reference in
+                guard let first = reference.verseStart, let last = reference.verseEnd else {
+                    return false
+                }
+                return (first...last).contains(verse)
+            }
+        }
     }
 
-    /// Resolves a bounded passage with timings for every verse present in the displayed text.
-    /// Combined cues must fit inside the passage. When it starts at verse 1, start audio
-    /// at offset zero to match the YouVersion Bible app and keep the original cues for Lyrics.
+    /// Resolves a bounded passage with timings for every verse in the displayed text.
     package func passage(for reference: BibleReference, verseNumbers: Set<Int>) -> Passage? {
-        guard let first = verseNumbers.min(), let last = verseNumbers.max() else {
+        guard let resolved = Self.timedPassage(for: reference, url: url, cues: cues, verseNumbers: IndexSet(verseNumbers)) else {
             return nil
         }
+        return Passage(
+            id: id, title: title, copyright: copyright, isDramatized: isDramatized, clip: resolved.clip, verses: resolved.verses
+        )
+    }
 
+    /// Matches the exact indexed verse set, including discontinuous compound cues.
+    /// Starts at asset offset zero for verse 1 to match the YouVersion Bible app.
+    static func timedPassage(
+        for reference: BibleReference, url: URL, cues: [BibleAudioClip.Cue], verseNumbers: IndexSet,
+        prefersSingleCue: Bool = false
+    ) -> (clip: BibleAudioClip, verses: [Verse])? {
         let prefix = reference.chapterPassageId + "."
-        let eligibleCues = cues.compactMap { cue -> Verse? in
+        let eligibleCues = cues.compactMap { cue -> TimedCue? in
             guard cue.startSeconds.isFinite, cue.endSeconds.isFinite,
                   cue.startSeconds >= 0, cue.endSeconds > cue.startSeconds,
-                  let verses = cue.verses(chapterPrefix: prefix),
-                  (first...last).contains(verses.lowerBound), (first...last).contains(verses.upperBound),
-                  verseNumbers.contains(verses.lowerBound), verseNumbers.contains(verses.upperBound) else {
+                  let numbers = cue.verseNumbers(chapterPrefix: prefix),
+                  numbers.isSubset(of: verseNumbers) else {
                 return nil
             }
-            return Verse(
-                reference: BibleReference(
-                    versionId: reference.versionId, bookId: reference.bookId, chapter: reference.chapter,
-                    verseStart: verses.lowerBound, verseEnd: verses.upperBound
-                ),
-                startSeconds: cue.startSeconds,
-                endSeconds: cue.endSeconds
-            )
+            return TimedCue(numbers: numbers, start: cue.startSeconds, end: cue.endSeconds)
+        }.sorted { $0.start < $1.start }
+
+        let path: [TimedCue]?
+        if prefersSingleCue, let match = eligibleCues.first(where: { $0.numbers == verseNumbers }) {
+            path = [match]
+        } else {
+            path = completePath(in: eligibleCues, covering: verseNumbers)
         }
-
-        let sortedCues = eligibleCues.sorted { $0.startSeconds < $1.startSeconds }
-        let cuesByVerse = Dictionary(grouping: sortedCues.indices) { sortedCues[$0].reference.verseStart }
-        let orderedVerses = verseNumbers.sorted()
-        let nextVerse = Dictionary(uniqueKeysWithValues: zip(orderedVerses, orderedVerses.dropFirst()))
-        var deadEnds = Set<Int>()
-
-        func completePath(from index: Int) -> [Verse]? {
-            let cue = sortedCues[index]
-            guard !deadEnds.contains(index), let endVerse = cue.reference.verseEnd else {
-                return nil
-            }
-            if endVerse == last {
-                return [cue]
-            }
-            if let next = nextVerse[endVerse] {
-                for candidate in cuesByVerse[next] ?? [] {
-                    let successor = sortedCues[candidate]
-                    if successor.startSeconds > cue.startSeconds && successor.endSeconds > cue.endSeconds,
-                       let tail = completePath(from: candidate) {
-                        return [cue] + tail
-                    }
-                }
-            }
-            deadEnds.insert(index)
-            return nil
-        }
-
-        guard let verses = cuesByVerse[first]?.lazy.compactMap({ completePath(from: $0) }).first,
-              let firstCue = verses.first, let lastCue = verses.last else {
+        guard let path, let firstCue = path.first, let lastCue = path.last else {
             return nil
         }
         let clip = BibleAudioClip(
             url: url,
-            startSeconds: first == 1 ? 0 : firstCue.startSeconds,
-            endSeconds: lastCue.endSeconds
+            startSeconds: verseNumbers.first == 1 ? 0 : firstCue.start,
+            endSeconds: lastCue.end
         )
-        return Passage(
-            id: id, title: title, publisherName: publisherName, isDramatized: isDramatized, clip: clip, verses: verses
-        )
+        let verses = path.map { cue in
+            Verse(
+                textReferences: cue.numbers.rangeView.map { range in
+                    BibleReference(
+                        versionId: reference.versionId, bookId: reference.bookId, chapter: reference.chapter,
+                        verseStart: range.lowerBound, verseEnd: range.upperBound - 1
+                    )
+                },
+                startSeconds: cue.start,
+                endSeconds: cue.end
+            )
+        }
+        return (clip, verses)
+    }
+
+    private static func completePath(in cues: [TimedCue], covering requested: IndexSet) -> [TimedCue]? {
+        let cuesByVerse = Dictionary(grouping: cues.indices, by: { cues[$0].numbers.first })
+        var deadEnds: Set<SearchStep> = []
+
+        func path(covering remaining: IndexSet, after previous: Int?) -> [TimedCue]? {
+            guard let first = remaining.first else {
+                return []
+            }
+            let step = SearchStep(remaining: remaining, previous: previous)
+            guard !deadEnds.contains(step) else {
+                return nil
+            }
+            for index in cuesByVerse[first] ?? [] {
+                let cue = cues[index]
+                guard cue.numbers.isSubset(of: remaining) else {
+                    continue
+                }
+                if let previous, cue.start < cues[previous].start || cue.end <= cues[previous].end {
+                    continue
+                }
+                if let tail = path(covering: remaining.subtracting(cue.numbers), after: index) {
+                    return [cue] + tail
+                }
+            }
+            deadEnds.insert(step)
+            return nil
+        }
+
+        return path(covering: requested, after: nil)
+    }
+
+    private struct TimedCue {
+        let numbers: IndexSet
+        let start: TimeInterval
+        let end: TimeInterval
+    }
+
+    private struct SearchStep: Hashable {
+        let remaining: IndexSet
+        let previous: Int?
     }
 }

@@ -113,10 +113,9 @@ struct ReaderAudioDrawer: View {
         return audioButton(icon, identifier: isNext ? "readerAudioNextVerse" : "readerAudioPreviousVerse") {
             audio.moveVerse(isNext: isNext)
         }
-        .accessibilityLabel(Text(verbatim: verse.map {
-            reader.version?.displayTitle(for: $0.reference, includesVersionAbbreviation: false)
-                ?? $0.reference.passageId
-        } ?? ""))
+        .accessibilityLabel(Text(verbatim: verse?.textReferences.map { reference in
+            reader.version?.displayTitle(for: reference, includesVersionAbbreviation: false) ?? reference.passageId
+        }.formatted(.list(type: .and)) ?? ""))
         .disabled(verse == nil)
     }
 
@@ -275,52 +274,43 @@ struct ReaderAudioDrawer: View {
 
     @ViewBuilder
     private func recordingDetails(_ recording: BibleAudioRecording.Passage) -> some View {
-        if let title = recording.title {
-            let namedRecordings = audio.recordings.filter { $0.title != nil }
-            if namedRecordings.count > 1 {
-                narratorMenu(recording: recording, title: title, choices: namedRecordings)
-            } else if !audio.showsLyrics {
-                Text(verbatim: title).font(.caption)
-            }
-            if audio.showsLyrics {
-                attribution(title: title, publisher: recording.publisherName)
-            }
+        if audio.recordings.count > 1 {
+            narratorMenu(recording: recording)
+        } else if !audio.showsLyrics {
+            Text(verbatim: recording.title).font(.caption)
         }
-        if !audio.showsLyrics, let publisher = recording.publisherName, publisher != recording.title {
-            Text(verbatim: publisher)
+
+        if audio.showsLyrics {
+            attribution(title: recording.title, copyright: recording.copyright)
+        } else if let copyright = recording.copyright {
+            Text(verbatim: copyright)
                 .font(.caption2)
                 .foregroundStyle(reader.readerTextMutedColor)
         }
     }
 
-    private func narratorMenu(
-        recording: BibleAudioRecording.Passage,
-        title: String,
-        choices: [BibleAudioRecording.Passage]
-    ) -> some View {
+    private func narratorMenu(recording: BibleAudioRecording.Passage) -> some View {
         Menu {
-            ForEach(choices) { option in
-                if let title = option.title {
-                    let isSelected = option.id == recording.id
-                    Button {
-                        audio.selectRecording(id: option.id)
-                    } label: {
-                        if isSelected {
-                            Label(title, systemImage: "checkmark")
-                        } else {
-                            narratorTitle(title, isDramatized: option.isDramatized)
-                        }
+            ForEach(audio.recordings) { option in
+                let isSelected = option.id == recording.id
+                Button {
+                    audio.selectRecording(id: option.id)
+                } label: {
+                    if isSelected {
+                        Label(option.title, systemImage: "checkmark")
+                    } else {
+                        narratorTitle(option.title, isDramatized: option.isDramatized)
                     }
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
-                    .menuActionDismissBehavior(.enabled)
                 }
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+                .menuActionDismissBehavior(.enabled)
             }
         } label: {
             HStack(spacing: 6) {
                 if audio.showsLyrics {
                     Text(ReaderAudioStrings.switchNarrator)
                 } else {
-                    narratorTitle(title, isDramatized: recording.isDramatized)
+                    narratorTitle(recording.title, isDramatized: recording.isDramatized)
                 }
                 Image(systemName: "chevron.down")
                     .accessibilityHidden(true)
@@ -338,16 +328,16 @@ struct ReaderAudioDrawer: View {
             .contentShape(Rectangle())
         }
         .menuStyle(.borderlessButton)
-        .accessibilityValue(Text(verbatim: title))
+        .accessibilityValue(Text(verbatim: recording.title))
         .accessibilityIdentifier("readerAudioNarrator")
     }
 
-    private func attribution(title: String, publisher: String?) -> some View {
+    private func attribution(title: String, copyright: String?) -> some View {
         Button {
             showsAttribution = true
         } label: {
             HStack(spacing: 6) {
-                Text(verbatim: "© \(title)")
+                Text(verbatim: copyright ?? title)
                     .lineLimit(1)
                 Image(systemName: "chevron.forward")
                     .accessibilityHidden(true)
@@ -361,22 +351,22 @@ struct ReaderAudioDrawer: View {
         .accessibilityIdentifier("readerAudioAttribution")
 #if os(tvOS)
         .sheet(isPresented: $showsAttribution) {
-            attributionDetails(title: title, publisher: publisher)
+            attributionDetails(title: title, copyright: copyright)
         }
 #else
         .popover(isPresented: $showsAttribution) {
-            attributionDetails(title: title, publisher: publisher)
+            attributionDetails(title: title, copyright: copyright)
                 .presentationCompactAdaptation(.popover)
         }
 #endif
     }
 
-    private func attributionDetails(title: String, publisher: String?) -> some View {
+    private func attributionDetails(title: String, copyright: String?) -> some View {
         VStack(spacing: 8) {
-            Text(verbatim: "© \(title)")
+            Text(verbatim: title)
                 .font(.subheadline.weight(.semibold))
-            if let publisher, publisher != title {
-                Text(verbatim: publisher)
+            if let copyright, copyright != title {
+                Text(verbatim: copyright)
                     .font(.caption)
             }
             Button(String.localized("close")) { showsAttribution = false }

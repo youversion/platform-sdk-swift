@@ -1,108 +1,109 @@
 import Foundation
 import YouVersionPlatformCore
 
-/// Resolves recordings through the temporary Bible.com chapter endpoint.
+/// Resolves timed playback through the Platform Audio Bibles catalog and chapter routes.
+@MainActor
 package enum BibleAudioSource {
-    /// Fetches and resolves the first playable recording, preferring the chapter's default recording.
+    /// The recordings and opaque IDs from a catalog listing for one Bible version.
+    package struct Catalog: Sendable {
+        package let versionID: Int
+        let recordings: [YouVersionAudioBible]
+    }
+
+    /// Fetches the first eligible recording in catalog rank order for a Bible Card.
     static func clip(for reference: BibleReference, session: URLSession = .shared) async throws -> BibleAudioClip? {
         guard reference.verseStart != nil else {
             return nil
         }
-
-        return try await recordings(for: reference, session: session).lazy.compactMap { recording in
-            BibleAudioClip.resolve(reference: reference, url: recording.url, cues: recording.cues)
-        }.first
-    }
-
-    /// Returns chapter recordings in playback preference order. The Platform catalog and
-    /// chapter resource can replace this lookup once the audio API is available.
-    package static func recordings(for reference: BibleReference, session: URLSession = .shared) async throws -> [BibleAudioRecording] {
-        var components = URLComponents(string: "https://www.bible.com/api/bible/audio")
-        components?.queryItems = [
-            URLQueryItem(name: "usfm", value: reference.chapterPassageId),
-            URLQueryItem(name: "versionId", value: String(reference.versionId))
-        ]
-        guard let url = components?.url else {
-            throw URLError(.badURL)
-        }
-
-        var request = URLRequest(url: url)
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.httpShouldHandleCookies = false
-        let (data, response) = try await session.data(for: request)
-        guard let response = response as? HTTPURLResponse else {
-            throw YouVersionAPIError.invalidResponse
-        }
-
-        switch response.statusCode {
-        case 200:
-            break
-        case 204, 404:
-            return []
-        default:
-            throw YouVersionAPIError.cannotDownload
-        }
-
-        let chapter = try JSONDecoder().decode(Chapter.self, from: data)
-        guard chapter.versionId == reference.versionId, chapter.chapterUsfm == reference.chapterPassageId else {
-            throw YouVersionAPIError.invalidResponse
-        }
-        let recordings = chapter.recordings.filter { $0.isDefault == true } +
-            chapter.recordings.filter { $0.isDefault != true }
-        return recordings.compactMap { recording in
-            guard let url = recording.mp3URL, url.scheme?.lowercased() == "https", url.host != nil else {
-                return nil
+        let catalog = try await catalog(for: reference.versionId, session: session)
+        for entry in catalog.recordings {
+            try Task.checkCancellation()
+            guard let recording = try? await recording(for: reference, entry: entry, session: session) else {
+                continue
             }
-            return BibleAudioRecording(
-                id: recording.id.map(String.init) ?? url.absoluteString,
-                title: recording.title,
-                publisherName: recording.publisherName,
-                isDramatized: recording.isDramatized,
-                url: url,
-                cues: recording.verseTimings.map {
-                    BibleAudioClip.Cue(passageID: $0.usfm, startSeconds: $0.startSeconds, endSeconds: $0.endSeconds)
-                }
+            if let clip = BibleAudioClip.resolve(reference: reference, url: recording.url, cues: recording.cues) {
+                return clip
+            }
+        }
+        try Task.checkCancellation()
+        return nil
+    }
+
+    /// Lists timed recordings in server rank order and preserves the IDs from this listing.
+    package static func catalog(for versionID: Int, session: URLSession = .shared) async throws -> Catalog {
+        var entries: [YouVersionAudioBible] = []
+        var nextPageToken: String?
+        var usedPageTokens: Set<String> = []
+        repeat {
+            try Task.checkCancellation()
+            let page = try await YouVersionAPI.AudioBibles.recordings(
+                bibleID: versionID, pageSize: 99, pageToken: nextPageToken, session: session
             )
-        }
+            entries += page.data.filter { $0.hasTimings && $0.bibleIDs.contains(versionID) }
+            nextPageToken = page.nextPageToken
+            if let nextPageToken, !usedPageTokens.insert(nextPageToken).inserted {
+                throw YouVersionAPIError.invalidResponse
+            }
+        } while nextPageToken != nil
+
+        return Catalog(versionID: versionID, recordings: entries)
     }
 
-    private struct Chapter: Decodable {
-        let versionId: Int
-        let chapterUsfm: String
-        let recordings: [Recording]
+    /// Resolves playable chapters concurrently, keeping their original catalog order for the Reader.
+    package static func recordings(
+        for reference: BibleReference, catalog: Catalog, session: URLSession = .shared
+    ) async throws -> [BibleAudioRecording] {
+        guard catalog.versionID == reference.versionId else {
+            throw CancellationError()
+        }
+        let results = await withTaskGroup(of: (Int, BibleAudioRecording?).self) { group in
+            for (index, entry) in catalog.recordings.enumerated() {
+                group.addTask {
+                    (index, try? await recording(for: reference, entry: entry, session: session))
+                }
+            }
+            var recordings = [BibleAudioRecording?](repeating: nil, count: catalog.recordings.count)
+            for await (index, recording) in group {
+                recordings[index] = recording
+            }
+            return recordings.compactMap { $0 }
+        }
+        try Task.checkCancellation()
+        return results
     }
 
-    private struct Recording: Decodable {
-        let id: Int?
-        let title: String?
-        let publisherName: String?
-        let mp3URL: URL?
-        let isDefault: Bool?
-        let isDramatized: Bool
-        let verseTimings: [Timing]
-
-        private enum CodingKeys: String, CodingKey {
-            case id, title, publisherName
-            case mp3URL = "mp3Url"
-            case isDefault, isDramatized
-            case verseTimings
+    private static func recording(
+        for reference: BibleReference, entry: YouVersionAudioBible, session: URLSession
+    ) async throws -> BibleAudioRecording? {
+        guard let chapter = try await YouVersionAPI.AudioBibles.chapter(
+            audioBibleID: entry.id, bookID: reference.bookId, chapterID: String(reference.chapter), session: session
+        ),
+           chapter.passageID == reference.chapterPassageId, chapter.durationMilliseconds > 0,
+           let timings = chapter.timings, !timings.isEmpty else {
+            return nil
+        }
+        let sources = chapter.playbackSources.filter { $0.url.scheme?.lowercased() == "https" && $0.url.host != nil }
+        guard let source = sources.first(where: { $0.format == "mp3" }) ?? sources.first(where: { $0.format == "hls" }) else {
+            return nil
         }
 
-        init(from decoder: any Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
-            id = try? container.decode(Int.self, forKey: .id)
-            title = try? container.decode(String.self, forKey: .title)
-            publisherName = try? container.decode(String.self, forKey: .publisherName)
-            mp3URL = try? container.decode(URL.self, forKey: .mp3URL)
-            isDefault = try? container.decode(Bool.self, forKey: .isDefault)
-            isDramatized = (try? container.decode(Bool.self, forKey: .isDramatized)) ?? false
-            verseTimings = (try? container.decode([Timing].self, forKey: .verseTimings)) ?? []
-        }
-    }
-
-    private struct Timing: Decodable {
-        let usfm: String
-        let startSeconds: TimeInterval
-        let endSeconds: TimeInterval
+        return BibleAudioRecording(
+            id: entry.id,
+            title: entry.title,
+            copyright: entry.copyright,
+            isDramatized: entry.isDramatized,
+            url: source.url,
+            cues: timings.compactMap { timing in
+                guard timing.startMilliseconds >= 0, timing.endMilliseconds > timing.startMilliseconds,
+                      timing.endMilliseconds <= chapter.durationMilliseconds else {
+                    return nil
+                }
+                return BibleAudioClip.Cue(
+                    passageID: timing.passageID,
+                    startSeconds: Double(timing.startMilliseconds) / 1000,
+                    endSeconds: Double(timing.endMilliseconds) / 1000
+                )
+            }
+        )
     }
 }

@@ -48,7 +48,7 @@ private struct ReaderLyricsVerse: View {
                 .padding(.bottom, 24)
                 .frame(maxWidth: .infinity)
         }
-        .id(audio.timedVerse?.reference)
+        .id(audio.timedVerse?.textReferences)
         .accessibilityIdentifier("readerLyricsScroll")
     }
 
@@ -56,19 +56,22 @@ private struct ReaderLyricsVerse: View {
     private var verseContent: some View {
         if let verse = audio.timedVerse {
             let options = reader.textOptions
-            BibleTextView(
-                verse.reference,
-                textOptions: BibleTextOptions(
-                    fontFamily: options.fontFamily,
-                    fontSize: max(options.fontSize, verseFontSize),
-                    lineSpacing: options.lineSpacing,
-                    textColor: options.textColor,
-                    verseNumberColor: options.verseNumberColor,
-                    wordsOfChristColor: options.wordsOfChristColor,
-                    renderHeadlines: false
-                )
-            )
-            .id(verse.reference)
+            VStack(alignment: .leading) {
+                ForEach(verse.textReferences, id: \.self) { reference in
+                    BibleTextView(
+                        reference,
+                        textOptions: BibleTextOptions(
+                            fontFamily: options.fontFamily,
+                            fontSize: max(options.fontSize, verseFontSize),
+                            lineSpacing: options.lineSpacing,
+                            textColor: options.textColor,
+                            verseNumberColor: options.verseNumberColor,
+                            wordsOfChristColor: options.wordsOfChristColor,
+                            renderHeadlines: false
+                        )
+                    )
+                }
+            }
             .accessibilityIdentifier("readerLyricsVerse")
         }
     }

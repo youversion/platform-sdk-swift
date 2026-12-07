@@ -34,51 +34,18 @@ package struct BibleAudioClip: Equatable, Sendable {
         guard firstVerse > 0 && lastVerse >= firstVerse else {
             return nil
         }
-        func makeClip(startSeconds: TimeInterval, endSeconds: TimeInterval) -> BibleAudioClip {
-            BibleAudioClip(url: url, startSeconds: firstVerse == 1 ? 0 : startSeconds, endSeconds: endSeconds)
+        guard lastVerse < Int.max else {
+            return nil
         }
-
-        let requestedVerses = firstVerse...lastVerse
-        let chapterPrefix = reference.chapterPassageId + "."
-        let timedVerses = cues.compactMap { cue -> (verses: ClosedRange<Int>, cue: Cue)? in
-            guard cue.startSeconds.isFinite,
-                  cue.endSeconds.isFinite,
-                  cue.startSeconds >= 0,
-                  cue.endSeconds > cue.startSeconds,
-                  let verses = cue.verses(chapterPrefix: chapterPrefix),
-                  requestedVerses.contains(verses.lowerBound),
-                  requestedVerses.contains(verses.upperBound)
-            else {
-                return nil
-            }
-            return (verses, cue)
-        }
-        if let match = timedVerses.first(where: { $0.verses == requestedVerses }) {
-            return makeClip(startSeconds: match.cue.startSeconds, endSeconds: match.cue.endSeconds)
-        }
-
-        var nextVerse = firstVerse
-        var startSeconds: TimeInterval?
-        var latestCueStart: TimeInterval = 0
-        var endSeconds: TimeInterval = 0
-        for (verses, cue) in timedVerses.sorted(by: { $0.verses.lowerBound < $1.verses.lowerBound }) {
-            guard verses.lowerBound == nextVerse, cue.startSeconds >= latestCueStart, cue.endSeconds > endSeconds else {
-                continue
-            }
-            startSeconds = startSeconds ?? cue.startSeconds
-            latestCueStart = cue.startSeconds
-            endSeconds = cue.endSeconds
-            if verses.upperBound == lastVerse, let startSeconds {
-                return makeClip(startSeconds: startSeconds, endSeconds: endSeconds)
-            }
-            nextVerse = verses.upperBound + 1
-        }
-        return nil
+        return BibleAudioRecording.timedPassage(
+            for: reference, url: url, cues: cues, verseNumbers: IndexSet(integersIn: firstVerse...lastVerse),
+            prefersSingleCue: true
+        )?.clip
     }
 }
 
 extension BibleAudioClip.Cue {
-    func verses(chapterPrefix: String) -> ClosedRange<Int>? {
+    func verseNumbers(chapterPrefix: String) -> IndexSet? {
         guard passageID.hasPrefix(chapterPrefix) else {
             return nil
         }
@@ -87,17 +54,19 @@ extension BibleAudioClip.Cue {
             let verse = part.hasPrefix(chapterPrefix) ? part.dropFirst(chapterPrefix.count) : part
             return Int(verse)
         }
-        guard parts.count == verses.count, let first = verses.first, let last = verses.last, first > 0, first <= last else {
+        guard parts.count == verses.count, let first = verses.first, let last = verses.last,
+              first > 0, first <= last, last < Int.max else {
             return nil
         }
         if passageID.contains("+") {
-            guard !passageID.contains("-"), last - first == verses.count - 1,
-                  zip(verses, first...last).allSatisfy({ $0 == $1 }) else {
+            guard !passageID.contains("-"), zip(verses, verses.dropFirst()).allSatisfy({ $0 < $1 }) else {
                 return nil
             }
-        } else if verses.count > 2 {
+            return IndexSet(verses)
+        }
+        guard verses.count <= 2 else {
             return nil
         }
-        return first...last
+        return IndexSet(integersIn: first...last)
     }
 }

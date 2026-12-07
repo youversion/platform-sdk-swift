@@ -25,6 +25,9 @@ struct APIRequestDiagnostics {
         components?.user = nil
         components?.password = nil
         components?.fragment = nil
+        if let path = components?.percentEncodedPath, let id = audioBibleID(in: path) {
+            components?.percentEncodedPath = path.replacingCharacters(in: id.startIndex..<id.endIndex, with: "%5Bredacted%5D")
+        }
         let queryItems = components?.queryItems?.map { item in
             URLQueryItem(name: item.name, value: isSensitive(item.name) || item.name == "code" ? "[redacted]" : item.value)
         }
@@ -58,11 +61,14 @@ struct APIRequestDiagnostics {
             }
         }
         if !(200..<300).contains(response.statusCode) {
+            let audioBibleID = request.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }
+                .flatMap { Self.audioBibleID(in: $0.percentEncodedPath) }.map(String.init)
             let secrets = (request.allHTTPHeaderFields ?? [:]).filter { isSensitive($0.key) }.values.flatMap { value in
                 let parts = value.split(separator: " ", maxSplits: 1)
                 return parts.count == 2 && ["bearer", "basic"].contains(parts[0].lowercased()) ? [value, String(parts[1])] : [value]
             } + (request.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }?.queryItems ?? [])
-                .filter { isSensitive($0.name) || $0.name == "code" }.compactMap(\.value) + (request.httpBody.map(bodyCredentials) ?? [])
+                .filter { isSensitive($0.name) || $0.name == "code" }.compactMap(\.value) + (request.httpBody.map(bodyCredentials) ?? []) +
+                [audioBibleID, audioBibleID?.removingPercentEncoding].compactMap { $0 }
             let body: String
             if data.isEmpty {
                 body = "<empty>"
@@ -116,6 +122,14 @@ struct APIRequestDiagnostics {
             let error = error as NSError
             return "\(error.domain) code=\(error.code)"
         }
+    }
+
+    private static func audioBibleID(in path: String) -> Substring? {
+        let prefix = "/v1-beta/audio-bibles/"
+        guard path.hasPrefix(prefix) else {
+            return nil
+        }
+        return path.dropFirst(prefix.count).split(separator: "/", maxSplits: 1).first
     }
 
     private static func path(_ context: DecodingError.Context) -> String {

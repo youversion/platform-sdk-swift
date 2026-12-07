@@ -4,7 +4,7 @@ import YouVersionPlatformCore
 @testable import YouVersionPlatformUI
 
 struct BibleCardAudioSourceTests {
-    @Test func skipsRecordingsWithoutAPlayableExactClip() async throws {
+    @Test func skipsMissingAndInexactChaptersAcrossCatalogPages() async throws {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [ChapterAudioProtocol.self]
         let session = URLSession(configuration: configuration)
@@ -15,7 +15,21 @@ struct BibleCardAudioSourceTests {
 
         #expect(clip?.url == URL(string: "https://example.test/exact.mp3"))
         #expect(clip?.startSeconds == 0)
-        #expect(clip?.endSeconds == 3)
+        #expect(clip?.endSeconds == 3.25)
+    }
+
+    @Test func readerPreservesCatalogOrderAndRecordingCopyright() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [ChapterAudioProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+
+        let reference = BibleReference(versionId: 111, bookId: "GEN", chapter: 1)
+        let catalog = try await BibleAudioSource.catalog(for: reference.versionId, session: session)
+        let recordings = try await BibleAudioSource.recordings(for: reference, catalog: catalog, session: session)
+
+        #expect(recordings.map(\.id) == ["combined", "exact"])
+        #expect(recordings.last?.copyright == "Audio copyright")
     }
 }
 
@@ -25,47 +39,63 @@ private final class ChapterAudioProtocol: URLProtocol {
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
-        guard let url = request.url,
-              url.absoluteString == "https://www.bible.com/api/bible/audio?usfm=GEN.1&versionId=111",
-              !request.httpShouldHandleCookies,
-              let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)
-        else {
+        guard let url = request.url, let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
             client?.urlProtocol(self, didFailWithError: URLError(.badURL))
             return
         }
-
-        let json = """
-            {
-              "versionId": 111,
-              "chapterUsfm": "GEN.1",
-              "recordings": [
-                {
-                  "mp3Url": "https://example.test/combined.mp3",
-                  "isDefault": true,
-                  "verseTimings": [{"usfm": "GEN.1.1-2", "startSeconds": 0, "endSeconds": 5}]
-                },
-                {
-                  "mp3Url": "file:///not-a-stream.mp3",
-                  "verseTimings": [{"usfm": "GEN.1.1", "startSeconds": 0, "endSeconds": 3}]
-                },
-                {
-                  "mp3Url": 8
-                },
-                {
-                  "mp3Url": "https://example.test/untimed.mp3",
-                  "verseTimings": null
-                },
-                {
-                  "mp3Url": "https://example.test/exact.mp3",
-                  "verseTimings": [{"usfm": "GEN.1.1", "startSeconds": 0, "endSeconds": 3}]
-                }
-              ]
-            }
-            """
+        let (status, json) = payload(for: components)
+        guard let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil) else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
+            return
+        }
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Data(json.utf8))
         client?.urlProtocolDidFinishLoading(self)
     }
 
     override func stopLoading() {}
+
+    private func payload(for components: URLComponents) -> (Int, String) {
+        let catalog = "/v1-beta/audio-bibles"
+        if components.path == catalog && components.queryItems?.contains(URLQueryItem(name: "bible_id", value: "111")) == true {
+            if components.queryItems?.contains(URLQueryItem(name: "page_token", value: "page+2/=")) == true {
+                return (200, page(ids: ["exact"], nextPage: "null"))
+            }
+            if components.queryItems?.contains(where: { $0.name == "page_token" }) != true {
+                return (200, page(ids: ["missing", "combined", "invalid", "untimed"], nextPage: "\"page+2/=\""))
+            }
+        }
+        switch components.path {
+        case "\(catalog)/missing/books/GEN/chapters/1":
+            return (404, "{}")
+        case "\(catalog)/combined/books/GEN/chapters/1":
+            return (200, chapter(url: "https://example.test/combined.mp3", cue: "GEN.1.1-2", end: 5000))
+        case "\(catalog)/invalid/books/GEN/chapters/1":
+            return (200, chapter(url: "file:///invalid.mp3", cue: "GEN.1.1", end: 3250))
+        case "\(catalog)/exact/books/GEN/chapters/1":
+            return (200, chapter(url: "https://example.test/exact.mp3", cue: "GEN.1.1", end: 3250))
+        default:
+            return (400, "{}")
+        }
+    }
+
+    private func page(ids: [String], nextPage: String) -> String {
+        let recordings = ids.map { id in
+            """
+            {"id":"\(id)","title":"Narrator","dramatized":false,"has_timings":\(id != "untimed"),
+             "copyright":"Audio copyright","organization_id":null,"bible_ids":[111],"language_tag":"en"}
+            """
+        }
+        return """
+            {"data":[\(recordings.joined(separator: ","))],"next_page_token":\(nextPage),"total_size":5}
+            """
+    }
+
+    private func chapter(url: String, cue: String, end: Int) -> String {
+        """
+        {"id":"1","passage_id":"GEN.1","duration_ms":6000,
+         "playback_sources":[{"format":"mp3","url":"\(url)"}],
+         "timings":[{"passage_id":"\(cue)","start_ms":200,"end_ms":\(end)}]}
+        """
+    }
 }
