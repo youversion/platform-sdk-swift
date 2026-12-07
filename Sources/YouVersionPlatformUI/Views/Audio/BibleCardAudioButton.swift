@@ -8,20 +8,17 @@ struct BibleCardAudioButton: View {
     let reference: BibleReference
     let cardID: UUID
     let scopeID: UUID
-    let tint: Color?
+    let buttonBackground: Color?
+    let buttonForeground: Color?
     let progressColor: Color?
     let progressTrackColor: Color?
-    let showsVersionPicker: Bool
     let diameter: CGFloat
-    let cardForeground: Color
-    let cardBackground: Color
     let onStarted: (() -> Void)?
     let onStopped: (() -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @State private var availableClip: ResolvedClip?
-    @State private var borderedButtonHeight: CGFloat?
 
     var body: some View {
         ZStack {
@@ -45,55 +42,28 @@ struct BibleCardAudioButton: View {
         }
     }
 
-    @ViewBuilder
     private func playbackButton(clip: BibleAudioClip) -> some View {
         let playback = BibleAudioPlayback.shared
         let showsPause = playback.activeOwnerID == cardID && playback.isPlaybackRequested
         let progress = showsPause ? playback.playbackProgress : nil
-        let matchesVersionPicker = tint == nil && showsVersionPicker
-        let borderScale = diameter / (borderedButtonHeight ?? diameter)
-        let glyph = Image(showsPause ? "pause_96" : "play_96", bundle: .YouVersionUIBundle)
-            .resizable()
-            .scaledToFit()
-            .frame(width: 24, height: 24)
-            .accessibilityRepresentation {
-                Image(systemName: showsPause ? "pause.circle.fill" : "play.circle.fill")
-            }
-        let button = Button {
+        let background = buttonBackground ?? Color(hex: colorScheme == .dark ? "333335" : "E9E9EB")
+        let foreground = buttonForeground ?? (buttonBackground == nil ? .primary : .white)
+        return Button {
             playback.toggle(clip: clip, ownerID: cardID, scopeID: scopeID, onStarted: onStarted, onStopped: onStopped)
         } label: {
-            if matchesVersionPicker {
-                glyph
-                    .foregroundStyle(Color.primary)
-                    .scaleEffect(1 / borderScale)
-            } else {
-                glyph
-                    .foregroundStyle(cardBackground)
-                    .frame(width: diameter, height: diameter)
-                    .background(tint ?? cardForeground, in: .circle)
-                    .contentShape(.circle)
-            }
+            Image(showsPause ? "pause_96" : "play_96", bundle: .YouVersionUIBundle)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 24, height: 24)
+                .foregroundStyle(foreground)
+                .accessibilityRepresentation {
+                    Image(systemName: showsPause ? "pause.circle.fill" : "play.circle.fill")
+                }
+                .frame(width: diameter, height: diameter)
+                .background(background, in: .circle)
+                .contentShape(.circle)
         }
-
-        Group {
-            if matchesVersionPicker {
-                button
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.circle)
-                    .fixedSize()
-                    .onGeometryChange(for: CGFloat.self) { geometry in
-                        geometry.size.height
-                    } action: { height in
-                        if height > 0 {
-                            borderedButtonHeight = height
-                        }
-                    }
-                    .scaleEffect(borderScale)
-                    .frame(width: diameter, height: diameter)
-            } else {
-                button.buttonStyle(.plain)
-            }
-        }
+        .buttonStyle(.plain)
         .overlay {
             if let progress {
                 progressRing(progress: progress)

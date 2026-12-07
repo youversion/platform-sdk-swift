@@ -38,12 +38,14 @@ public struct BibleCardView: View {
         self.onVersionChange = onVersionChange
     }
 
-    /// Enables passage play/pause with a custom tint and callbacks when playback starts or stops.
+    /// Enables passage play/pause with optional button colors and playback callbacks.
+    /// The icon defaults to white with a custom button background and to the theme’s primary color otherwise.
     /// The progress indicator defaults to YouVersion orange on a theme-aware gray track.
     /// Playback uses the host app’s audio-session configuration.
     /// Apply `bibleCardAudioPlaybackScope()` to the host screen to continue playing when this card scrolls offscreen.
     public func audioPlayback(
-        tint: Color? = nil,
+        buttonBackground: Color? = nil,
+        buttonForeground: Color? = nil,
         progressColor: Color? = nil,
         progressTrackColor: Color? = nil,
         onPlaybackStarted: (() -> Void)? = nil,
@@ -51,7 +53,8 @@ public struct BibleCardView: View {
     ) -> BibleCardView {
         var card = self
         card.audioOptions = AudioOptions(
-            tint: tint,
+            buttonBackground: buttonBackground,
+            buttonForeground: buttonForeground,
             progressColor: progressColor,
             progressTrackColor: progressTrackColor,
             onStarted: onPlaybackStarted,
@@ -77,13 +80,11 @@ public struct BibleCardView: View {
                         reference: reference,
                         cardID: audioCardID,
                         scopeID: audioScopeID ?? audioCardID,
-                        tint: audioOptions.tint,
+                        buttonBackground: audioOptions.buttonBackground,
+                        buttonForeground: audioOptions.buttonForeground,
                         progressColor: audioOptions.progressColor,
                         progressTrackColor: audioOptions.progressTrackColor,
-                        showsVersionPicker: showVersionPicker,
                         diameter: showVersionPicker ? headerControlHeight : BibleCardAudioButton.defaultDiameter,
-                        cardForeground: foregroundColor,
-                        cardBackground: backgroundColor,
                         onStarted: audioOptions.onStarted,
                         onStopped: audioOptions.onStopped
                     )
@@ -240,7 +241,8 @@ public struct BibleCardView: View {
     }
 
     private struct AudioOptions {
-        let tint: Color?
+        let buttonBackground: Color?
+        let buttonForeground: Color?
         let progressColor: Color?
         let progressTrackColor: Color?
         let onStarted: (() -> Void)?

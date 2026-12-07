@@ -16,7 +16,7 @@ struct CardView: View {
                     fontSize: 14,
                     showVersionPicker: true
                 )
-                .audioPlayback(tint: .teal)
+                .audioPlayback(buttonBackground: .teal)
 
                 BibleCardView(
                     reference: BibleReference(versionId: 111, bookId: "MAT", chapter: 1, verse: 24),
@@ -24,7 +24,8 @@ struct CardView: View {
                     showVersionPicker: true
                 )
                 .audioPlayback(
-                    tint: .teal,
+                    buttonBackground: .teal,
+                    buttonForeground: .black,
                     progressColor: Color(hex: "FFC551"),
                     progressTrackColor: .gray
                 )
