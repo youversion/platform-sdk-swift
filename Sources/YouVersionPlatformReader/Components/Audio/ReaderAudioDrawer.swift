@@ -272,7 +272,7 @@ struct ReaderAudioDrawer: View {
 
     private var sleepTimerMenu: some View {
         Menu {
-            Picker(selection: Binding(get: { audio.sleepTimerDuration }, set: audio.setSleepTimer)) {
+            Picker(selection: Binding(get: { audio.sleepTimerDuration }, set: { audio.setSleepTimer($0) })) {
                 Text(ReaderAudioStrings.sleepTimerOff).tag(nil as Duration?)
                 ForEach(ReaderAudioViewModel.sleepTimerOptions, id: \.self) { duration in
                     Text(timerLabel(duration)).tag(Optional(duration))
