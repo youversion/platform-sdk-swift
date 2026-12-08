@@ -52,17 +52,19 @@ public enum YouVersionAPI {
         try await responseData(at: url, accessToken: accessToken, session: session, headers: headers).value
     }
 
+    /// Returns nil only for the HTTP status documenting an absent result for this endpoint.
     static func dataIfPresent(
         at url: URL,
         accessToken: String?,
         session: URLSession,
-        headers: [String: String] = [:]
+        headers: [String: String] = [:],
+        emptyStatus: Int = 204
     ) async throws -> Data? {
         try await response(
             at: url,
             accessToken: accessToken,
             session: session,
-            allowsNoContent: true,
+            emptyStatus: emptyStatus,
             headers: headers
         ).data
     }
@@ -77,7 +79,7 @@ public enum YouVersionAPI {
             at: url,
             accessToken: accessToken,
             session: session,
-            allowsNoContent: false,
+            emptyStatus: nil,
             headers: headers
         )
         guard let data = response.data else {
@@ -94,7 +96,7 @@ public enum YouVersionAPI {
         at url: URL,
         accessToken: String?,
         session: URLSession,
-        allowsNoContent: Bool,
+        emptyStatus: Int?,
         headers: [String: String]
     ) async throws -> (data: Data?, httpResponse: HTTPURLResponse) {
         var request = urlRequest(with: url, accessToken: accessToken, session: session)
@@ -108,7 +110,7 @@ public enum YouVersionAPI {
             throw YouVersionAPIError.invalidResponse
         }
 
-        if httpResponse.statusCode == 204 && allowsNoContent {
+        if httpResponse.statusCode == emptyStatus {
             return (nil, httpResponse)
         }
 
