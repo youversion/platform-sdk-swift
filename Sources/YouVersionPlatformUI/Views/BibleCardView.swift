@@ -1,6 +1,12 @@
 import SwiftUI
 import YouVersionPlatformCore
 
+/// Selects and orders recordings for a Bible passage.
+/// Return a subset of the supplied recordings in your preferred order.
+public typealias YouVersionAudioBibleSelection = @MainActor (
+    _ reference: BibleReference, _ recordings: [YouVersionAudioBible]
+) -> [YouVersionAudioBible]
+
 public struct BibleCardView: View {
     private static let maximumContentWidth: CGFloat = 700
 
@@ -15,6 +21,7 @@ public struct BibleCardView: View {
     @State private var headerControlHeight = BibleCardAudioButton.defaultDiameter
     @State private var versionPickerID = UUID()
     private var audioOptions: AudioOptions?
+    private var selectAudioBibles: YouVersionAudioBibleSelection?
     @State private var showingCopyrightSheet = false
     private let showVersionPicker: Bool
     private let onVersionChange: ((BibleVersion) -> Void)?
@@ -45,6 +52,7 @@ public struct BibleCardView: View {
     /// Playback defaults to the playback audio session category when the host app uses the system defaults.
     /// The host can opt out with `YouVersionPlatformConfiguration.automaticallyConfigureAudio(false)`.
     ///
+    /// Call this on the card before modifiers that return another view type.
     /// For cards in a scrolling screen, apply ``BibleCardView/bibleCardAudioPlaybackScope()`` to the
     /// enclosing screen so that scrolling this card offscreen keeps its audio playing.
     public func audioPlayback(
@@ -64,6 +72,22 @@ public struct BibleCardView: View {
             onStarted: onPlaybackStarted,
             onStopped: onPlaybackStopped
         )
+        return card
+    }
+
+    /// Sets the recording preferences used when the card looks up audio for its passage.
+    ///
+    /// The selection receives the passage and all catalog pages for its Bible version
+    /// in server order. Keep the recordings you want and return them in playback
+    /// preference order. The card skips unavailable recordings and recordings without
+    /// valid timings for the full passage. An empty selection hides the playback button.
+    ///
+    /// Pass `nil` to use the server's ranking. Apply this and ``audioPlayback()``
+    /// directly to the card before modifiers that return another view type. The card
+    /// applies the selection when it first looks up audio and when the passage changes.
+    public func audioBibleSelection(_ selection: YouVersionAudioBibleSelection? = nil) -> BibleCardView {
+        var card = self
+        card.selectAudioBibles = selection
         return card
     }
 
@@ -89,6 +113,7 @@ public struct BibleCardView: View {
                         progressColor: audioOptions.progressColor,
                         progressTrackColor: audioOptions.progressTrackColor,
                         diameter: showVersionPicker ? headerControlHeight : BibleCardAudioButton.defaultDiameter,
+                        selectAudioBibles: selectAudioBibles,
                         onStarted: audioOptions.onStarted,
                         onStopped: audioOptions.onStopped
                     )

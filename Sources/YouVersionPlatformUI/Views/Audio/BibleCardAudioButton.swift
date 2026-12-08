@@ -13,6 +13,7 @@ struct BibleCardAudioButton: View {
     let progressColor: Color?
     let progressTrackColor: Color?
     let diameter: CGFloat
+    let selectAudioBibles: YouVersionAudioBibleSelection?
     let onStarted: (() -> Void)?
     let onStopped: (() -> Void)?
 
@@ -34,7 +35,7 @@ struct BibleCardAudioButton: View {
             }
             availableClip = nil
             do {
-                let clip = try await BibleAudioSource.clip(for: reference)
+                let clip = try await BibleAudioSource.clip(for: reference, selection: selectAudioBibles)
                 try Task.checkCancellation()
                 availableClip = clip.map { ResolvedClip(reference: reference, clip: $0) }
             } catch {}
@@ -60,16 +61,17 @@ struct BibleCardAudioButton: View {
                 }
                 .frame(width: diameter, height: diameter)
                 .background(background, in: .circle)
-                .contentShape(.circle)
+                .overlay {
+                    if let progress {
+                        progressRing(progress: progress)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .frame(minWidth: 44, alignment: .trailing)
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .overlay {
-            if let progress {
-                progressRing(progress: progress)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            }
-        }
         .accessibilityValue(Text(verbatim: progress?.formatted(.percent.precision(.fractionLength(0))) ?? ""))
     }
 
@@ -105,7 +107,8 @@ public extension View {
     /// screen, attach it to the `ScrollView` or `List` itself, outside the card
     /// rows. The playing card can then scroll out of view without interrupting
     /// playback. Playback stops when the scoped screen disappears or its scene
-    /// enters the background.
+    /// enters the background. When SwiftUI recreates a card, it shows Play.
+    /// Tapping Play on the new card starts its passage from the beginning.
     ///
     /// Enable playback on each card with `audioPlayback()`.
     ///

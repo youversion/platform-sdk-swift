@@ -10,27 +10,31 @@ package enum BibleAudioSource {
         let recordings: [YouVersionAudioBible]
     }
 
-    /// Fetches the first eligible recording in catalog rank order for a Bible Card.
-    static func clip(for reference: BibleReference, session: URLSession = .shared) async throws -> BibleAudioClip? {
+    /// Fetches the first playable recording in catalog or host preference order.
+    static func clip(
+        for reference: BibleReference,
+        selection: YouVersionAudioBibleSelection? = nil,
+        session: URLSession = .shared
+    ) async throws -> BibleAudioClip? {
         guard reference.verseStart != nil else {
             return nil
         }
         let versionID = reference.versionId
         var nextPageToken: String?
         var usedPageTokens: Set<String> = []
+        var catalog: [YouVersionAudioBible] = []
         repeat {
             try Task.checkCancellation()
             let page = try await YouVersionAPI.AudioBibles.recordings(
                 bibleID: versionID, pageSize: 99, pageToken: nextPageToken, session: session
             )
-            for entry in page.data where entry.hasTimings && entry.bibleIDs.contains(versionID) {
-                try Task.checkCancellation()
-                guard let recording = try? await recording(for: reference, entry: entry, session: session) else {
-                    continue
-                }
-                if let clip = BibleAudioClip.clip(for: reference, url: recording.url, cues: recording.cues) {
+            let entries = page.data.filter { $0.bibleIDs.contains(versionID) }
+            if selection == nil {
+                if let clip = try await playableClip(for: reference, in: entries, session: session) {
                     return clip
                 }
+            } else {
+                catalog += entries
             }
             nextPageToken = page.nextPageToken
             if let nextPageToken, !usedPageTokens.insert(nextPageToken).inserted {
@@ -39,6 +43,25 @@ package enum BibleAudioSource {
         } while nextPageToken != nil
 
         try Task.checkCancellation()
+        guard let requestedOrder = selection?(reference, catalog) else {
+            return nil
+        }
+        var catalogByID = Dictionary(catalog.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let selectedEntries = requestedOrder.compactMap { catalogByID.removeValue(forKey: $0.id) }
+        return try await playableClip(for: reference, in: selectedEntries, session: session)
+    }
+
+    private static func playableClip(
+        for reference: BibleReference, in entries: [YouVersionAudioBible], session: URLSession
+    ) async throws -> BibleAudioClip? {
+        for entry in entries where entry.hasTimings {
+            try Task.checkCancellation()
+            let recording = try? await recording(for: reference, entry: entry, session: session)
+            try Task.checkCancellation()
+            if let recording, let clip = BibleAudioClip.clip(for: reference, url: recording.url, cues: recording.cues) {
+                return clip
+            }
+        }
         return nil
     }
 
