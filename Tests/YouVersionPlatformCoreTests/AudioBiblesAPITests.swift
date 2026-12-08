@@ -64,6 +64,44 @@ struct AudioBiblesAPITests {
     }
 
     @Test
+    func catalogPreservesLanguageRangesAcrossPages() async throws {
+        let (session, token) = HTTPMocking.makeSession()
+        defer { HTTPMocking.clear(token: token) }
+        let languageRanges = ["es-MX", "en", "*"]
+        let pageToken = "next+opaque/="
+        HTTPMocking.setHandler(token: token) { request in
+            let url = try #require(request.url)
+            let components = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
+            let items = try #require(components.queryItems)
+            #expect(components.path == "/v1-beta/audio-bibles")
+            #expect(items.filter { $0.name == "language_ranges[]" }.compactMap(\.value) == languageRanges)
+            #expect(items.first { $0.name == "bible_id" }?.value == "111")
+            let requestedToken = items.first { $0.name == "page_token" }?.value
+            if let requestedToken {
+                #expect(requestedToken == pageToken)
+                #expect(items.first { $0.name == "page_size" }?.value == "2")
+                return try response(url, status: 204)
+            }
+            #expect(items.first { $0.name == "page_size" }?.value == "1")
+            let json = """
+            {"data":[\(recordingJSON)],"next_page_token":"\(pageToken)"}
+            """
+            return try response(url, status: 200, json: json)
+        }
+
+        let firstPage = try await YouVersionAPI.AudioBibles.recordings(
+            bibleID: 111, languageRanges: languageRanges, pageSize: 1, accessToken: "audio-tests", session: session
+        )
+        #expect(firstPage.data.map(\.languageTag) == ["en"])
+        let nextPage = try await YouVersionAPI.AudioBibles.recordings(
+            bibleID: 111, languageRanges: languageRanges, pageSize: 2, pageToken: #require(firstPage.nextPageToken),
+            accessToken: "audio-tests", session: session
+        )
+        #expect(nextPage.data.isEmpty)
+        #expect(nextPage.nextPageToken == nil)
+    }
+
+    @Test
     func catalogReturnsEmptyFinalPageForNoContent() async throws {
         let (session, token) = HTTPMocking.makeSession()
         defer { HTTPMocking.clear(token: token) }

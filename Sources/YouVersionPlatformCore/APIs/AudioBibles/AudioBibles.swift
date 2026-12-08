@@ -10,10 +10,19 @@ public extension YouVersionAPI {
 
         /// Returns accessible recordings in catalog order, or rank order when `bibleID` is supplied.
         ///
-        /// Keep the version filter unchanged across pages and pass each continuation token as given.
+        /// Pass ordered `languageRanges` to filter recordings by their language tag.
+        /// The server returns recordings from the first range that matches any recordings.
+        /// For example, `["es-MX", "en"]` falls back to English. The range `es` matches
+        /// `es` and tags such as `es-MX`. Use `*` to match all languages or omit the filter
+        /// with an empty array. You can combine `languageRanges` with `bibleID`.
+        ///
+        /// Pass the returned continuation token as `pageToken`. Keep `bibleID` and
+        /// `languageRanges` (including order) unchanged across pages to avoid HTTP 400.
+        /// You can change `pageSize` between requests.
         /// `pageSize` must be 1...99. Omit it to use the server default of 25. HTTP 204 returns an empty final page.
         public static func recordings(
             bibleID: Int? = nil,
+            languageRanges: [String] = [],
             pageSize: Int? = nil,
             pageToken: String? = nil,
             accessToken providedToken: String? = nil,
@@ -22,7 +31,9 @@ public extension YouVersionAPI {
             guard pageSize.map({ (1...99).contains($0) }) ?? true else {
                 throw YouVersionAPIRequestError(code: .invalidParameter)
             }
-            guard let url = URLBuilder.audioBiblesURL(bibleID: bibleID, pageSize: pageSize, pageToken: pageToken) else {
+            guard let url = URLBuilder.audioBiblesURL(
+                bibleID: bibleID, languageRanges: languageRanges, pageSize: pageSize, pageToken: pageToken
+            ) else {
                 throw URLError(.badURL)
             }
             guard let data = try await YouVersionAPI.dataIfPresent(
