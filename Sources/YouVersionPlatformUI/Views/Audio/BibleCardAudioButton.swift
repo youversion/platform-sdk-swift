@@ -13,6 +13,7 @@ struct BibleCardAudioButton: View {
     let progressColor: Color?
     let progressTrackColor: Color?
     let diameter: CGFloat
+    let selectAudioBibles: YouVersionAudioBibleSelection?
     let onStarted: (() -> Void)?
     let onStopped: (() -> Void)?
 
@@ -34,7 +35,7 @@ struct BibleCardAudioButton: View {
             }
             availableClip = nil
             do {
-                let clip = try await BibleAudioSource.clip(for: reference)
+                let clip = try await BibleAudioSource.clip(for: reference, selection: selectAudioBibles)
                 try Task.checkCancellation()
                 availableClip = clip.map { ResolvedClip(reference: reference, clip: $0) }
             } catch {}

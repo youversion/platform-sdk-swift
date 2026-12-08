@@ -1,6 +1,12 @@
 import SwiftUI
 import YouVersionPlatformCore
 
+/// Selects and orders recordings for a Bible passage.
+/// Return a subset of the supplied recordings in your preferred order.
+public typealias YouVersionAudioBibleSelection = @MainActor (
+    _ reference: BibleReference, _ recordings: [YouVersionAudioBible]
+) -> [YouVersionAudioBible]
+
 public struct BibleCardView: View {
     private static let maximumContentWidth: CGFloat = 700
 
@@ -15,6 +21,7 @@ public struct BibleCardView: View {
     @State private var headerControlHeight = BibleCardAudioButton.defaultDiameter
     @State private var versionPickerID = UUID()
     private var audioOptions: AudioOptions?
+    private var selectAudioBibles: YouVersionAudioBibleSelection?
     @State private var showingCopyrightSheet = false
     private let showVersionPicker: Bool
     private let onVersionChange: ((BibleVersion) -> Void)?
@@ -67,6 +74,22 @@ public struct BibleCardView: View {
         return card
     }
 
+    /// Sets the recording preferences used when the card looks up audio for its passage.
+    ///
+    /// The selection receives the passage and all catalog pages for its Bible version
+    /// in server order. Keep the recordings you want and return them in playback
+    /// preference order. The card tries each retained recording until it finds valid
+    /// timings covering the full passage. An empty selection hides the playback button.
+    ///
+    /// Pass `nil` to use the server's ranking. Enable the button separately with
+    /// `audioPlayback()`. The card applies the selection when it looks up audio,
+    /// such as when it first appears or the passage changes.
+    public func audioBibleSelection(_ selection: YouVersionAudioBibleSelection? = nil) -> BibleCardView {
+        var card = self
+        card.selectAudioBibles = selection
+        return card
+    }
+
     private func update(version: BibleVersion) {
         let updatedReference = reference(forVersionId: version.id)
         self.version = version
@@ -89,6 +112,7 @@ public struct BibleCardView: View {
                         progressColor: audioOptions.progressColor,
                         progressTrackColor: audioOptions.progressTrackColor,
                         diameter: showVersionPicker ? headerControlHeight : BibleCardAudioButton.defaultDiameter,
+                        selectAudioBibles: selectAudioBibles,
                         onStarted: audioOptions.onStarted,
                         onStopped: audioOptions.onStopped
                     )

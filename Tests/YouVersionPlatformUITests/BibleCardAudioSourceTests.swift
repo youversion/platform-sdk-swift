@@ -26,6 +26,46 @@ struct BibleCardAudioSourceTests {
         #expect(clip?.url == URL(string: "https://example.test/exact.mp3"))
     }
 
+    @MainActor
+    @Test func selectionCanPreferARecordingFromALaterPage() async throws {
+        let session = session()
+        defer { session.invalidateAndCancel() }
+        let reference = BibleReference(versionId: 333, bookId: "GEN", chapter: 1, verse: 1)
+        var catalogs: [[String]] = []
+
+        let clip = try await BibleAudioSource.clip(for: reference, selection: { passage, recordings in
+            #expect(passage == reference)
+            catalogs.append(recordings.map(\.id))
+            return Array(recordings.reversed())
+        }, session: session)
+
+        #expect(catalogs == [["first", "untimed", "preferred"]])
+        #expect(clip?.url == URL(string: "https://example.test/preferred.mp3"))
+    }
+
+    @Test func selectionCanExcludeTheDefaultRecording() async throws {
+        let session = session()
+        defer { session.invalidateAndCancel() }
+        let reference = BibleReference(versionId: 333, bookId: "GEN", chapter: 1, verse: 1)
+
+        let clip = try await BibleAudioSource.clip(
+            for: reference, selection: { _, recordings in recordings.filter { !$0.hasTimings } }, session: session
+        )
+
+        #expect(clip == nil)
+    }
+
+    @Test func selectionCannotUseARecordingFromAnotherListing() async throws {
+        let session = session()
+        defer { session.invalidateAndCancel() }
+        let otherRecordings = try await YouVersionAPI.AudioBibles.recordings(bibleID: 222, session: session).data
+        let reference = BibleReference(versionId: 333, bookId: "GEN", chapter: 1, verse: 1)
+
+        let clip = try await BibleAudioSource.clip(for: reference, selection: { _, _ in otherRecordings }, session: session)
+
+        #expect(clip == nil)
+    }
+
     private func session() -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [ChapterAudioProtocol.self]
@@ -71,6 +111,12 @@ private final class ChapterAudioProtocol: URLProtocol {
                 return (200, page(ids: ["missing", "combined", "invalid", "untimed"], nextPage: "\"page+2/=\""))
             }
         }
+        if components.path == catalog && components.queryItems?.contains(URLQueryItem(name: "bible_id", value: "333")) == true {
+            if components.queryItems?.contains(URLQueryItem(name: "page_token", value: "selection-next")) == true {
+                return (200, page(ids: ["preferred"], nextPage: "null", bibleID: 333))
+            }
+            return (200, page(ids: ["first", "untimed", "different-version"], nextPage: "\"selection-next\"", bibleID: 333))
+        }
         switch components.path {
         case "\(catalog)/missing/books/GEN/chapters/1":
             return (404, "{}")
@@ -85,6 +131,10 @@ private final class ChapterAudioProtocol: URLProtocol {
                 """)
         case "\(catalog)/exact/books/GEN/chapters/1":
             return (200, chapter(url: "https://example.test/exact.mp3", cue: "GEN.1.1", end: 3250))
+        case "\(catalog)/first/books/GEN/chapters/1":
+            return (200, chapter(url: "https://example.test/first.mp3", cue: "GEN.1.1", end: 3000))
+        case "\(catalog)/preferred/books/GEN/chapters/1":
+            return (200, chapter(url: "https://example.test/preferred.mp3", cue: "GEN.1.1", end: 4100))
         default:
             return (400, "{}")
         }
@@ -94,7 +144,7 @@ private final class ChapterAudioProtocol: URLProtocol {
         let recordings = ids.map { id in
             """
             {"id":"\(id)","title":"Narrator","dramatized":false,"has_timings":\(id != "untimed"),
-             "copyright":"Audio copyright","organization_id":null,"bible_ids":[\(bibleID)],"language_tag":"en"}
+             "copyright":"Audio copyright","organization_id":null,"bible_ids":[\(id == "different-version" ? 444 : bibleID)],"language_tag":"en"}
             """
         }
         return """
