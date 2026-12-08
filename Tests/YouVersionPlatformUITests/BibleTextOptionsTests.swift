@@ -75,9 +75,16 @@ import Testing
         ))
         context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
         let target = try #require(Color.rgbValue(fromHex: hexColor))
-        return stride(from: 0, to: pixels.count, by: 4).filter { index in
-            UInt32(pixels[index]) << 16 | UInt32(pixels[index + 1]) << 8 | UInt32(pixels[index + 2]) == target
-        }.count
+        var count = 0
+        for index in stride(from: 0, to: pixels.count, by: 4) {
+            let red = UInt32(pixels[index]) << 16
+            let green = UInt32(pixels[index + 1]) << 8
+            let blue = UInt32(pixels[index + 2])
+            if red | green | blue == target {
+                count += 1
+            }
+        }
+        return count
     }
 }
 
