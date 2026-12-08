@@ -43,16 +43,32 @@ struct BibleCardAudioSourceTests {
         #expect(clip?.url == URL(string: "https://example.test/preferred.mp3"))
     }
 
-    @Test func selectionCanExcludeTheDefaultRecording() async throws {
+    @Test(arguments: [true, false])
+    func selectionCanExcludeTheDefaultRecording(keepsUntimedRecording: Bool) async throws {
         let session = session()
         defer { session.invalidateAndCancel() }
         let reference = BibleReference(versionId: 333, bookId: "GEN", chapter: 1, verse: 1)
 
         let clip = try await BibleAudioSource.clip(
-            for: reference, selection: { _, recordings in recordings.filter { !$0.hasTimings } }, session: session
+            for: reference, selection: { _, recordings in
+                recordings.filter { keepsUntimedRecording && !$0.hasTimings }
+            }, session: session
         )
 
         #expect(clip == nil)
+    }
+
+    @Test(arguments: ["combined", "unavailable"])
+    func selectionFallsBackWithinReturnedRecordings(firstRecordingID: String) async throws {
+        let session = session()
+        defer { session.invalidateAndCancel() }
+        let reference = BibleReference(versionId: 111, bookId: "GEN", chapter: 1, verse: 1)
+
+        let clip = try await BibleAudioSource.clip(for: reference, selection: { _, recordings in
+            recordings.filter { $0.id == firstRecordingID || $0.id == "exact" }
+        }, session: session)
+
+        #expect(clip?.url == URL(string: "https://example.test/exact.mp3"))
     }
 
     @Test func selectionCannotUseARecordingFromAnotherListing() async throws {
@@ -108,7 +124,7 @@ private final class ChapterAudioProtocol: URLProtocol {
                 return (200, page(ids: ["exact"], nextPage: "null"))
             }
             if components.queryItems?.contains(where: { $0.name == "page_token" }) != true {
-                return (200, page(ids: ["missing", "combined", "invalid", "untimed"], nextPage: "\"page+2/=\""))
+                return (200, page(ids: ["missing", "combined", "invalid", "untimed", "unavailable"], nextPage: "\"page+2/=\""))
             }
         }
         if components.path == catalog && components.queryItems?.contains(URLQueryItem(name: "bible_id", value: "333")) == true {
@@ -120,6 +136,8 @@ private final class ChapterAudioProtocol: URLProtocol {
         switch components.path {
         case "\(catalog)/missing/books/GEN/chapters/1":
             return (404, "{}")
+        case "\(catalog)/unavailable/books/GEN/chapters/1":
+            return (500, "{}")
         case "\(catalog)/combined/books/GEN/chapters/1":
             return (200, chapter(url: "https://example.test/combined.mp3", cue: "GEN.1.1-2", end: 5000))
         case "\(catalog)/invalid/books/GEN/chapters/1":
