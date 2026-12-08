@@ -66,6 +66,7 @@ struct BibleReaderFootnotesView: View {
             fontSize: 16,
             lineSpacing: 0.4,
             paragraphSpacing: 0,
+            wordsOfChristColor: viewModel.readerWordsOfChristColor,
             renderHeadlines: false,
             renderVerseNumbers: false,
             footnoteMode: .letters,
