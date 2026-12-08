@@ -44,7 +44,9 @@ public struct BibleCardView: View {
     /// The progress indicator defaults to YouVersion orange on a theme-aware gray track.
     /// Playback defaults to the playback audio session category when the host app uses the system defaults.
     /// The host can opt out with `YouVersionPlatformConfiguration.automaticallyConfigureAudio(false)`.
-    /// Apply `bibleCardAudioPlaybackScope()` to the host screen to continue playing when this card scrolls offscreen.
+    ///
+    /// For cards in a scrolling screen, apply ``BibleCardView/bibleCardAudioPlaybackScope()`` to the
+    /// enclosing screen so that scrolling this card offscreen keeps its audio playing.
     public func audioPlayback(
         buttonBackgroundColor: Color? = nil,
         buttonForegroundColor: Color? = nil,
