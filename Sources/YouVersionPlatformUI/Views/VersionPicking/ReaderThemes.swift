@@ -21,9 +21,10 @@ public struct ReaderTheme: Identifiable, Equatable, Sendable {
         ReaderTheme(id: 7, foreground: Color(hex: "#ffffff"), background: Color(hex: "#121212"), colorScheme: .dark)
     ]
 
-    /// Words of Jesus red, matching the other YouVersion SDKs.
-    @usableFromInline var wordsOfChristColor: Color {
-        colorScheme == .dark ? Color(hex: "#E4BFC2") : Color(hex: "#94000C")
+    var wordsOfChristColor: Color {
+        var environment = EnvironmentValues()
+        environment.colorScheme = colorScheme
+        return Color(BibleTextOptions.defaultWordsOfChristColor.resolve(in: environment))
     }
 
     public static func theme(withId: Int? = nil) -> ReaderTheme {

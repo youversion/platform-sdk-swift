@@ -389,13 +389,17 @@ public struct BibleTextOptions {
     public let footnoteMarker: BibleAttributedString?
     public let verseSelectionStyle: VerseSelectionStyle
 
+    @usableFromInline static var defaultWordsOfChristColor: Color {
+        Color("wordsOfChrist", bundle: .module)
+    }
+
     public init(fontFamily: String = "Times New Roman",
                 fontSize: CGFloat = 16,
                 lineSpacing: CGFloat? = nil,
                 paragraphSpacing: CGFloat? = nil,
                 textColor: Color? = nil,
                 verseNumberColor: Color? = nil,
-                wordsOfChristColor: Color = ReaderTheme.theme().wordsOfChristColor,
+                wordsOfChristColor: Color = defaultWordsOfChristColor,
                 renderHeadlines: Bool = true,
                 renderVerseNumbers: Bool = true,
                 footnoteMode: BibleTextFootnoteMode = .none,
@@ -429,7 +433,7 @@ public struct BibleTextOptions {
                 paragraphSpacing: CGFloat? = nil,
                 textColor: Color? = nil,
                 verseNumColor: Color? = nil,
-                wocColor: Color = ReaderTheme.theme().wordsOfChristColor,
+                wocColor: Color = defaultWordsOfChristColor,
                 renderHeadlines: Bool = true,
                 renderVerseNumbers: Bool = true,
                 footnoteMode: BibleTextFootnoteMode = .none,
