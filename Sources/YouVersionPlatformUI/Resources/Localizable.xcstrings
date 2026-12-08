@@ -1021,6 +1021,564 @@
         }
       }
     },
+    "audio.sleepTimer" : {
+      "comment" : "Title for the Bible audio player setting that stops playback automatically after a chosen amount of time.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep Timer"
+          }
+        },
+        "af" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ig" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cy" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "audio.sleepTimerOff" : {
+      "comment" : "Option in the Bible audio sleep timer list that turns the timer off so playback continues without stopping automatically.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        },
+        "af" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ig" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cy" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "audio.switchNarrator" : {
+      "comment" : "Button in the Bible audio player that opens a list of available narrator voices so the listener can choose a different one.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch Narrator"
+          }
+        },
+        "af" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ig" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cy" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        }
+      }
+    },
     "back" : {
       "comment" : "Standard text for Back navigation; used on multiple screens.",
       "extractionState" : "manual",
@@ -4946,7 +5504,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ستطلب منك YouVersion منح الوصول قبل أن يتمكن من حفظ إبراز النصوص."
+            "value" : "سيطلب منك YouVersion منح الصلاحية قبل أن يمكن حفظ التمييزات."
           }
         },
         "zh-Hans" : {
@@ -4970,7 +5528,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YouVersion vás požádá o udělení přístupu, než bude možné zvýraznění uložit."
+            "value" : "YouVersion vás požádá o udělení přístupu, než budou zvýraznění uložena."
           }
         },
         "nl" : {
@@ -5030,7 +5588,7 @@
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YouVersion ber deg om å gi tilgang før markeringene kan lagres."
+            "value" : "YouVersion vil be deg om å gi tilgang før markeringer kan lagres."
           }
         },
         "pl" : {
@@ -5078,7 +5636,7 @@
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YouVersion te pedirá que otorgues acceso antes de que se puedan guardar los resaltados."
+            "value" : "YouVersion te pedirá que otorgues acceso antes de guardar los resaltados."
           }
         },
         "sv" : {
@@ -5090,7 +5648,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YouVersion, vurguların kaydedilebilmesi için önce erişim izni vermenizi isteyecektir."
+            "value" : "YouVersion, vurgular kaydedilmeden önce erişim izni vermenizi isteyecektir."
           }
         },
         "uk" : {
@@ -5144,7 +5702,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "允許此應用程式將畫重點內容儲存至 YouVersion？"
+            "value" : "允許此應用程式將螢光標記儲存至 YouVersion？"
           }
         },
         "zh-HK" : {
@@ -5156,7 +5714,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Povolit této aplikaci ukládání zvýraznění pomocí YouVersion?"
+            "value" : "Povolit této aplikaci ukládat zvýraznění pomocí YouVersion?"
           }
         },
         "nl" : {
@@ -5216,7 +5774,7 @@
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tillat denne appen å lagre markeringer hos YouVersion?"
+            "value" : "Vil du tillate at denne appen lagrer markeringer i YouVersion?"
           }
         },
         "pl" : {
@@ -6415,192 +6973,6 @@
       },
       "comment" : "Section heading for non-suggested fonts in font list."
     },
-    "fontList.suggested" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vorgeschlagen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suggested"
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sugeridas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suggéré"
-          }
-        },
-        "af" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voorgestel"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "مقترح"
-          }
-        },
-        "cy" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Awgrymedig"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sugerido"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Javasolt"
-          }
-        },
-        "ig" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A tụrụ aro"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "추천"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sugerido"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Предложенные"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Förslag"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Önerilen"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gợi ý"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "建议"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "建議"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "建議"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Navrhované"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ehdotettu"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suggerito"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voorgesteld"
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Foreslått"
-          }
-        },
-        "sr-Latn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Predloženo"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Запропоновані"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sugerido"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "おすすめ"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sugerate"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
-          }
-        }
-      },
-      "comment" : "Section heading for suggested fonts in font list."
-    },
     "fontList.title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7579,8 +7951,8 @@
         },
         "nl" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Taal"
           }
         },
         "fi" : {
@@ -7591,14 +7963,14 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Langue"
           }
         },
         "de" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Sprache"
           }
         },
         "hu" : {
@@ -7615,8 +7987,8 @@
         },
         "it" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Lingua"
           }
         },
         "ja" : {
@@ -7645,8 +8017,8 @@
         },
         "pt" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Idioma"
           }
         },
         "pt-BR" : {
@@ -7657,14 +8029,14 @@
         },
         "ro" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Limbă"
           }
         },
         "ru" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Язык"
           }
         },
         "sr-Latn" : {
@@ -7687,8 +8059,8 @@
         },
         "sv" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Språk"
           }
         },
         "tr" : {
@@ -7699,8 +8071,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Мова"
           }
         },
         "vi" : {
@@ -8114,7 +8486,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在加载"
+            "value" : "加载中"
           }
         },
         "zh-Hant" : {
@@ -8168,7 +8540,7 @@
         "ig" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "N'ebugolite"
+            "value" : "N'èmé mbugolite"
           }
         },
         "it" : {
@@ -12331,8 +12703,8 @@
         },
         "es-MX" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Agregaste una nota en {{passage}}"
           }
         },
         "sv" : {
@@ -12511,8 +12883,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Eliminar"
           }
         },
         "es-MX" : {
@@ -12883,8 +13255,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "¿Eliminar la nota guardada?"
           }
         },
         "es-MX" : {
@@ -13069,8 +13441,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Descartar"
           }
         },
         "es-MX" : {
@@ -13441,8 +13813,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "¿Descartar la nota?"
           }
         },
         "es-MX" : {
@@ -13999,8 +14371,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Privada"
           }
         },
         "es-MX" : {
@@ -14185,8 +14557,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Pública"
           }
         },
         "es-MX" : {
@@ -14371,8 +14743,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Reemplazar"
           }
         },
         "es-MX" : {
@@ -14743,8 +15115,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "¿Reemplazar los cambios sin guardar?"
           }
         },
         "es-MX" : {
@@ -14929,8 +15301,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Guardar"
           }
         },
         "es-MX" : {
@@ -15115,8 +15487,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Notas {{verse}}"
           }
         },
         "es-MX" : {
@@ -15734,7 +16106,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "موافق"
+            "value" : "حسناً"
           }
         },
         "zh-Hans" : {
@@ -15866,7 +16238,7 @@
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aceptar"
+            "value" : "OK"
           }
         },
         "sv" : {
@@ -18152,7 +18524,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "شارك"
+            "value" : "مشاركة"
           }
         },
         "zh-Hans" : {
@@ -18691,6 +19063,378 @@
       },
       "comment" : "Placeholder when Bible verse text cannot be loaded for sharing."
     },
+    "showLess" : {
+      "comment" : "Short link label under expanded text that collapses it back to a preview. Pairs with showMore.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Less"
+          }
+        },
+        "af" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ig" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menos"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "cy" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "showMore" : {
+      "comment" : "Short link label under truncated text that expands it to show all of it. Means more of this text, not more options.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More"
+          }
+        },
+        "af" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meer"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المزيد"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更多"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更多"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更多"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Více"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meer"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lisää"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitere"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Továbbiak"
+          }
+        },
+        "ig" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihe Ndị Ọzọ"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altro"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "詳細"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "더 보기"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mer"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_translation",
+            "value" : ""
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mais"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mais"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mai multe"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ещё"
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Više"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mer"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daha fazla"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Більше"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thêm"
+          }
+        },
+        "cy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mwy"
+          }
+        }
+      }
+    },
     "signIn" : {
       "comment" : "Short sign-in label in a header, toolbar, or overflow menu where space is limited.",
       "extractionState" : "manual",
@@ -18734,13 +19478,13 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Přihlášení"
+            "value" : "Přihlásit se"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aanmelden"
+            "value" : "Inloggen"
           }
         },
         "fi" : {
@@ -18770,7 +19514,7 @@
         "ig" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Banye"
+            "value" : "Bànyé"
           }
         },
         "it" : {
@@ -18806,7 +19550,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entrar"
+            "value" : "Iniciar sessão"
           }
         },
         "pt-BR" : {
@@ -19538,7 +20282,7 @@
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "INTRODUSERER"
+            "value" : "VI PRESENTERER"
           }
         },
         "pl" : {
@@ -19598,7 +20342,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TANITIM"
+            "value" : "TANITIM:"
           }
         },
         "uk" : {
@@ -19844,7 +20588,7 @@
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{{appName}} 想要連接你的 YouVersion 聖經軟件帳戶。這將允許他們查看你的聖經軟件活動並與之互動。你是否想繼續嗎？"
+            "value" : "{{appName}} 想要連接你的 YouVersion 聖經軟件帳戶。這將允許他們查看你的聖經軟件活動並與之互動。你想繼續嗎？"
           }
         },
         "cs" : {
@@ -19910,7 +20654,7 @@
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{{appName}} ønsker å koble seg til YouVersion Bibelappen-kontoen din. Dette lar dem se og samhandle med Bibelappaktiviteten din. Vil du fortsette?"
+            "value" : "{{appName}} ønsker å koble seg til YouVersion-kontoen din. Dette vil gi vedkommende tilgang til å se og samhandle med aktiviteten din i Bibelappen. Vil du fortsette?"
           }
         },
         "pl" : {
@@ -19970,7 +20714,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{{appName}}, YouVersion Kutsal Kitap uygulaması hesabınıza bağlanmak istiyor. Bu, uygulama etkinliğinizi görmelerine ve etkileşime girmelerine olanak tanıyacak. Devam etmek ister misiniz?"
+            "value" : "{{appName}}, YouVersion Bible app hesabınıza bağlanmak istiyor. Bu, uygulama etkinliğinizi görmelerine ve etkileşime girmelerine olanak tanıyacak. Devam etmek ister misiniz?"
           }
         },
         "uk" : {
@@ -20594,7 +21338,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opravdu se odhlásit"
+            "value" : "Přesto se odhlásit"
           }
         },
         "nl" : {
@@ -20696,7 +21440,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cerrar sesión de todos modos"
+            "value" : "Cerrar sesión de todas formas"
           }
         },
         "es-MX" : {
@@ -20756,7 +21500,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لم يتم حفظ بعض التمييزات الخاصه بك بعد، وستُفقد إذا قمت بتسجيل الخروج. هل تريد تسجيل الخروج على أي حال؟"
+            "value" : "لم يتم حفظ بعض تمييزاتك بعد، وستُفقد إذا قمت بتسجيل الخروج. هل تريد تسجيل الخروج على أي حال؟"
           }
         },
         "zh-Hans" : {
@@ -20912,13 +21656,13 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Một số điểm nổi bật của bạn chưa được lưu và sẽ bị mất nếu bạn đăng xuất. Bạn có muốn đăng xuất không?"
+            "value" : "Một số điểm đánh dấu của bạn chưa được lưu và sẽ bị mất nếu bạn đăng xuất. Bạn có muốn đăng xuất không?"
           }
         },
         "cy" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nid yw rhai o'ch amlygiadau wedi'u cadw eto, a byddan nhw'n cael eu colli os byddi di'n allgofnodi. A wyt am allgofnodi beth bynnag?"
+            "value" : "Nid yw rhai o'th amlygiadau wedi'u cadw eto, a byddan nhw'n cael eu colli os byddi di'n allgofnodi. Wyt ti am allgofnodi beth bynnag?"
           }
         }
       }
@@ -20942,7 +21686,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "هل تريد حفظ ملاحظاتك المميزة؟"
+            "value" : "هل تريد حفظ تمييزاتك؟"
           }
         },
         "zh-Hans" : {
@@ -21044,7 +21788,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Salvar seus destaques?"
+            "value" : "Salvar destaques?"
           }
         },
         "ro" : {
@@ -21104,7 +21848,7 @@
         "cy" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cadw eich amlygiadau?"
+            "value" : "Cadw dy amlygiadau?"
           }
         }
       }
@@ -21296,7 +22040,7 @@
       }
     },
     "suggested" : {
-      "comment" : "Tab label for suggested languages in language picker.",
+      "comment" : "Heading for suggested fonts in the font list, and tab label for suggested languages in the language picker.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -23154,192 +23898,6 @@
         }
       },
       "comment" : "Button to preview a sample of the Bible version."
-    },
-    "versionInfo.sharingOKButton" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aceptar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
-          }
-        },
-        "af" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In orde"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "موافق"
-          }
-        },
-        "cy" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Iawn"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aceptar"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
-          }
-        },
-        "ig" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ọ DỊ MMA"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "확인"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ОК"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tamam"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "确定"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "確定"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "確定"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
-          }
-        },
-        "sr-Latn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De acord"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
-          }
-        }
-      },
-      "comment" : "Standard text for OK on publisher data-sharing consent dialog."
     },
     "versionInfo.sharingPrivacyButton" : {
       "extractionState" : "manual",
