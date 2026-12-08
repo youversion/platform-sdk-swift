@@ -11,6 +11,8 @@ struct ReaderAudioDrawer: View {
     @State private var showsSpeedOptions = false
     @State private var showsAttribution = false
     @State private var scrubPosition: TimeInterval?
+    @State private var expandedHeight: CGFloat?
+    @State private var compactHeight: CGFloat?
     let navigation: Navigation
 
     enum Navigation {
@@ -21,17 +23,39 @@ struct ReaderAudioDrawer: View {
     var body: some View {
         VStack(spacing: 8) {
             header
-            if let recording = audio.recording {
-                ReaderAudioTransport { transportControls }
-                timeline(recording: recording)
-                recordingDetails(recording)
+            if let recording = audio.recording, !audio.isChangingChapter {
+                if audio.showsDrawer {
+                    ReaderAudioTransport { transportControls }
+                    timeline(recording: recording)
+                    recordingDetails(recording)
+                } else {
+                    attribution(title: recording.title, copyright: recording.copyright)
+                }
             } else {
+                if audio.showsDrawer {
+                    transportControls
+                        .disabled(true)
+                        .opacity(0.45)
+                        .accessibilityHidden(true)
+                }
                 ProgressView()
-                    .padding()
+                    .frame(maxWidth: .infinity, maxHeight: loadingHeight == nil ? nil : .infinity)
+                    .padding(.vertical, 8)
+                    .accessibilityIdentifier("readerAudioChapterLoading")
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            if audio.recording != nil && !audio.isChangingChapter {
+                if audio.showsDrawer {
+                    expandedHeight = height
+                } else {
+                    compactHeight = height
+                }
+            }
+        }
+        .frame(height: loadingHeight, alignment: .top)
         .padding(.horizontal, audio.showsLyrics ? 18 : 12)
-        .padding(.top, audio.showsLyrics ? 12 : 0)
+        .padding(.top, audio.showsLyrics && audio.showsDrawer ? 12 : 0)
         .padding(.bottom, audio.showsLyrics ? 14 : 12)
         .background {
             let shape = RoundedRectangle(cornerRadius: 20)
@@ -54,9 +78,16 @@ struct ReaderAudioDrawer: View {
         }
     }
 
+    private var loadingHeight: CGFloat? {
+        guard audio.isChangingChapter else {
+            return nil
+        }
+        return audio.showsDrawer ? expandedHeight : compactHeight
+    }
+
     private var header: some View {
         ZStack {
-            if let reference = audio.loadedReference ?? reader.audioReference {
+            if let reference = reader.audioReference ?? audio.loadedReference {
                 VStack(spacing: 3) {
                     Text(verbatim: reader.version?.displayTitle(for: reference, includesVersionAbbreviation: false)
                          ?? reference.chapterPassageId)
@@ -73,13 +104,24 @@ struct ReaderAudioDrawer: View {
                 .accessibilityAddTraits(.isHeader)
             }
             HStack {
-                audioButton("chevron.down", identifier: "readerAudioCollapse", action: audio.toggleDrawer)
-                    .foregroundStyle(reader.readerTextMutedColor)
-                    .accessibilityLabel(ReaderAudioStrings.collapseControls)
+                audioButton(
+                    audio.showsDrawer ? "chevron.down" : "chevron.up",
+                    identifier: audio.showsDrawer ? "readerAudioCollapse" : "readerAudioExpand",
+                    action: audio.toggleDrawer
+                )
+                .foregroundStyle(reader.readerTextMutedColor)
+                .accessibilityLabel(audio.showsDrawer ? ReaderAudioStrings.collapseControls : ReaderAudioStrings.expandControls)
                 Spacer()
-                if !audio.showsLyrics && audio.recording != nil {
+                if !audio.showsDrawer && audio.recording != nil {
+                    audioButton(
+                        audio.isPlaying ? "pause.fill" : "play.fill",
+                        identifier: "readerAudioCollapsedPlayPause",
+                        action: audio.togglePlayback
+                    )
+                } else if !audio.showsLyrics && audio.recording != nil {
                     audioButton("text.alignleft", identifier: "readerAudioShowLyrics", action: audio.openLyrics)
                     .accessibilityLabel(String.localized("versionInfo.readButton"))
+                    .disabled(audio.isChangingChapter)
                 }
             }
         }
@@ -121,12 +163,12 @@ struct ReaderAudioDrawer: View {
             let reference = destination(isNext)
             let icon = isNext ? "forward.end.fill" : "backward.end.fill"
             audioButton(icon, identifier: isNext ? "readerAudioNextChapter" : "readerAudioPreviousChapter") {
-                if let reference {
+                if let reference, !audio.isChangingChapter {
                     navigate(reference)
                 }
             }
             .accessibilityLabel(String.localized(isNext ? "nextChapterAriaLabel" : "previousChapterAriaLabel"))
-            .disabled(reference == nil)
+            .disabled(reference == nil || audio.isChangingChapter)
         }
     }
 

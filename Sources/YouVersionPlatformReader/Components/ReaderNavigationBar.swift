@@ -129,7 +129,7 @@ struct ReaderNavigationBar: View {
     }
 
     private var audioWidth: CGFloat {
-        laysOutAudioButton ? (showsAudioDrawerControls ? 96 : 52) : 0
+        laysOutAudioButton ? (showsAudioDrawerControls && audio.isPlaying ? 96 : 52) : 0
     }
 
     @ViewBuilder

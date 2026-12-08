@@ -8,6 +8,7 @@ struct ReaderLyricsView: View {
     @Environment(ReaderAudioViewModel.self) private var audio
     @Environment(BibleReaderViewModel.self) private var reader
     @State private var resumesScrollingAt = ContinuousClock.now
+    let navigation: ReaderAudioDrawer.Navigation
 
     var body: some View {
         VStack(spacing: 0) {
@@ -23,12 +24,7 @@ struct ReaderLyricsView: View {
                     .accessibilityIdentifier("readerLyricsBack")
                     .padding(.horizontal, 12)
                 }
-            if audio.showsDrawer {
-                ReaderAudioDrawer(navigation: .verses)
-            } else {
-                ReaderAudioToolbarButton(showsDrawerControls: true)
-                    .padding(.bottom, 8)
-            }
+            ReaderAudioDrawer(navigation: navigation)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(.rect)
@@ -111,10 +107,13 @@ private struct ReaderLyricsPassage: View {
         let minimumSize = max(18, reader.textOptions.fontSize)
         if let verse {
             let maximumSize = max(minimumSize, verseFontSize)
+            let sizeStep = (maximumSize - minimumSize) / 4
             let references = verse.textReferences
             ViewThatFits(in: .vertical) {
                 centeredText(references, fontSize: maximumSize)
+                centeredText(references, fontSize: maximumSize - sizeStep)
                 centeredText(references, fontSize: (maximumSize + minimumSize) / 2)
+                centeredText(references, fontSize: minimumSize + sizeStep)
                 centeredText(references, fontSize: minimumSize)
                 scrollingText(references, fontSize: minimumSize, times: verse.startSeconds...verse.endSeconds)
             }

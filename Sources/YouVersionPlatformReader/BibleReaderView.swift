@@ -324,7 +324,7 @@ private struct ReaderContent: View {
                     if viewModel.showingVerseActionsDrawer && !verseActions.isEmpty {
                         verseActionDrawer.frame(maxWidth: BibleReaderView.contentMaximumWidth)
                     } else if usesAudioDrawer && audio.showsDrawer && !audio.showsLyrics {
-                        readerAudioDrawer
+                        ReaderAudioDrawer(navigation: audioNavigation)
                     } else if layout.placement == .bottomBar {
                         ReaderNavigationBar(layout: layout, isUpperBar: false, width: geometry.size.width)
                     }
@@ -364,7 +364,7 @@ private struct ReaderContent: View {
                 .allowsHitTesting(!audio.showsLyrics)
 
             if audio.showsLyrics {
-                ReaderLyricsView()
+                ReaderLyricsView(navigation: audioNavigation)
                     .transition(reduceMotion ? .opacity : .move(edge: .trailing))
                     .zIndex(1)
             }
@@ -503,11 +503,11 @@ private struct ReaderContent: View {
         .environment(\.colorScheme, viewModel.colorTheme?.colorScheme ?? .dark)
     }
 
-    private var readerAudioDrawer: some View {
-        ReaderAudioDrawer(navigation: viewModel.audioReference?.verseStart == nil ? .chapters(
-            destination: viewModel.adjacentChapter(isNext:),
-            navigate: { moveAudio(to: $0) }
-        ) : .verses)
+    private var audioNavigation: ReaderAudioDrawer.Navigation {
+        guard let reference = viewModel.audioReference, reference.verseStart == nil else {
+            return .verses
+        }
+        return .chapters(destination: viewModel.adjacentChapter(isNext:), navigate: { moveAudio(to: $0) })
     }
 
     private func moveAudio(to reference: BibleReference, shouldPlay: Bool? = nil) {

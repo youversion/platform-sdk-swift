@@ -30,9 +30,11 @@ package struct BibleAudioRecording: Sendable {
         }
 
         /// In a cue gap, returns the nearest cue in the requested direction.
+        /// During the preamble, the first verse is already displayed, so Next skips its cue.
         package func adjacentVerse(to seconds: TimeInterval, isNext: Bool) -> Verse? {
             if isNext {
-                return verses.first { $0.startSeconds > seconds }
+                let anchor = max(seconds, verses.first?.startSeconds ?? seconds)
+                return verses.first { $0.startSeconds > anchor }
             }
             let anchor = verse(at: seconds)?.startSeconds ?? seconds
             return verses.last { $0.startSeconds < anchor }

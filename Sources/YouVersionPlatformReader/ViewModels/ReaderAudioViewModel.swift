@@ -24,7 +24,7 @@ final class ReaderAudioViewModel {
 
     @ObservationIgnored private let ownerID = UUID()
     @ObservationIgnored private let playback: BibleAudioPlayback
-    @ObservationIgnored private var chapterTransition: ChapterTransition?
+    private var chapterTransition: ChapterTransition?
     @ObservationIgnored private var preferredRecordingID: String?
     @ObservationIgnored private var catalog: BibleAudioSource.Catalog?
     @ObservationIgnored private let sleepTimer = ReaderAudioSleepTimer()
@@ -43,6 +43,8 @@ final class ReaderAudioViewModel {
     var isPlaying: Bool {
         playback.activeOwnerID == ownerID && playback.isPlaybackRequested
     }
+
+    var isChangingChapter: Bool { chapterTransition != nil }
 
     var completedChapter: BibleReference? {
         guard playback.completedOwnerID == ownerID && loadedReference?.verseStart == nil else {
@@ -188,8 +190,7 @@ final class ReaderAudioViewModel {
             return
         }
         let shouldResume = isPlaying
-        let cue = recording?.verse(at: position) ?? adjacentVerse(isNext: false)
-        let verse = cue?.textReferences.first?.verseStart
+        let verse = displayedVerse?.textReferences.first?.verseStart
         playback.stop(ownerID: ownerID)
         preferredRecordingID = id
         recording = replacement

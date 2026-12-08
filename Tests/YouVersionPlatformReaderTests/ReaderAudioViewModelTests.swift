@@ -78,6 +78,95 @@ struct ReaderAudioViewModelTests {
         #expect(audio.showsLyrics && audio.showsDrawer)
     }
 
+    @Test func collapsedLyricsCanResumeAndReopenAtThePausedVerse() async throws {
+        let session = session()
+        defer { session.finishTasksAndInvalidate() }
+        let audio = ReaderAudioViewModel(playback: BibleAudioPlayback())
+        defer { audio.close() }
+
+        await audio.update(for: chapter(1), session: session)
+        try #require(audio.recording != nil)
+        audio.openLyrics()
+        audio.seek(to: 1.5)
+        audio.toggleDrawer()
+        #expect(audio.showsLyrics && !audio.showsDrawer && audio.isPlaying)
+
+        audio.togglePlayback()
+        #expect(!audio.isPlaying)
+        #expect(audio.position == 1.5)
+        audio.toggleDrawer()
+        #expect(audio.showsLyrics && audio.showsDrawer && !audio.isPlaying)
+        #expect(audio.position == 1.5)
+
+        audio.togglePlayback()
+        #expect(audio.isPlaying)
+        #expect(audio.position == 1.5)
+    }
+
+    @Test func advancingToAChapterWithoutEligibleAudioClosesLyricsAndStopsPlayback() async throws {
+        let session = session()
+        defer { session.finishTasksAndInvalidate() }
+        let audio = ReaderAudioViewModel(playback: BibleAudioPlayback())
+        defer { audio.close() }
+
+        await audio.update(for: chapter(2), session: session)
+        try #require(audio.recording != nil)
+        audio.openLyrics()
+        audio.toggleDrawer()
+
+        let next = chapter(3)
+        audio.prepareChapterChange(to: try #require(next.reference), shouldPlay: true)
+        await audio.update(for: next, session: session)
+
+        #expect(audio.loadedReference == next.reference)
+        #expect(audio.recording == nil)
+        #expect(!audio.showsLyrics && !audio.showsDrawer && !audio.isPlaying)
+    }
+
+    @Test(arguments: [false, true])
+    func narratorSwitchUsesDisplayedVerseInPreambleAndFallsBackToClipStart(wasPlaying: Bool) async throws {
+        let session = session()
+        defer { session.finishTasksAndInvalidate() }
+        let audio = ReaderAudioViewModel(playback: BibleAudioPlayback())
+        defer { audio.close() }
+
+        await audio.update(for: chapter(1), session: session)
+        #expect(audio.recording?.id == "recording")
+        audio.openLyrics()
+        if !wasPlaying {
+            audio.togglePlayback()
+        }
+        let verse = try #require(audio.displayedVerse)
+        #expect(audio.position == 0)
+
+        audio.selectRecording(id: "alternate")
+        #expect(audio.recording?.id == "alternate")
+        #expect(audio.displayedVerse?.textReferences == verse.textReferences)
+        #expect(audio.position == 0.75)
+        #expect(audio.isPlaying == wasPlaying)
+
+        audio.selectRecording(id: "untimed")
+        #expect(audio.recording?.id == "untimed")
+        #expect(audio.displayedVerse == nil)
+        #expect(audio.position == 0)
+        #expect(audio.isPlaying == wasPlaying)
+    }
+
+    @Test func preferredRecordingIDDoesNotCarryOverToAnotherCatalog() async throws {
+        let session = session()
+        defer { session.finishTasksAndInvalidate() }
+        let audio = ReaderAudioViewModel(playback: BibleAudioPlayback())
+
+        await audio.update(for: chapter(1), session: session)
+        audio.selectRecording(id: "alternate")
+        try #require(audio.recording?.id == "alternate")
+
+        await audio.update(for: chapter(1, versionID: 222), session: session)
+
+        #expect(audio.recordings.map(\.id) == ["recording", "alternate", "untimed"])
+        #expect(audio.recording?.id == "recording")
+    }
+
     @Test func sleepTimerPreventsPlaybackFromRestartingAfterAChapterLoad() async throws {
         let session = session(holdsNextChapter: true)
         let audio = ReaderAudioViewModel(playback: BibleAudioPlayback())
@@ -93,25 +182,31 @@ struct ReaderAudioViewModelTests {
         audio.setSleepTimer(.seconds(1))
         let next = chapter(2)
         audio.prepareChapterChange(to: try #require(next.reference))
+        #expect(audio.isChangingChapter)
         let loading = Task { await audio.update(for: next, session: session) }
         let pendingChapter = ReaderAudioURLProtocol.pendingChapter
         defer { Task { await pendingChapter.release() } }
 
         try await waitUntil { await pendingChapter.isLoading }
+        #expect(audio.isChangingChapter)
         #expect(audio.loadedReference == nil)
         #expect(audio.sleepTimerDuration != nil)
         try await waitUntil { audio.sleepTimerDuration == nil }
         await pendingChapter.release()
         await loading.value
 
+        #expect(!audio.isChangingChapter)
         #expect(audio.loadedReference == next.reference)
         #expect(audio.recording != nil)
         #expect(!audio.isPlaying)
         #expect(audio.showsLyrics && audio.showsDrawer)
     }
 
-    private func chapter(_ number: Int) -> ReaderAudioViewModel.LoadRequest {
-        ReaderAudioViewModel.LoadRequest(reference: BibleReference(versionId: 111, bookId: "GEN", chapter: number), verseNumbers: [1])
+    private func chapter(_ number: Int, versionID: Int = 111) -> ReaderAudioViewModel.LoadRequest {
+        ReaderAudioViewModel.LoadRequest(
+            reference: BibleReference(versionId: versionID, bookId: "GEN", chapter: number),
+            verseNumbers: [1]
+        )
     }
 
     private func session(holdsNextChapter: Bool = false, hasTimings: Bool = true) -> URLSession {
@@ -153,26 +248,39 @@ private final class ReaderAudioURLProtocol: URLProtocol, @unchecked Sendable {
         }
         let hasTimings = request.value(forHTTPHeaderField: Self.untimedHeader) != "true"
         if url.path == "/v1-beta/audio-bibles" {
+            let versionID = url.query()?.contains("bible_id=222") == true ? 222 : 111
+            let recordings = [
+                catalogEntry(id: "recording", versionID: versionID, hasTimings: hasTimings),
+                catalogEntry(id: "alternate", versionID: versionID, hasTimings: true),
+                catalogEntry(id: "untimed", versionID: versionID, hasTimings: false)
+            ]
             respond(url: url, json: """
-                {"data":[{"id":"recording","title":"Narrator","dramatized":false,"has_timings":\(hasTimings),
-                "copyright":null,"organization_id":null,"bible_ids":[111],"language_tag":"en"}],"total_size":1}
+                {"data":[\(recordings.joined(separator: ","))],"total_size":\(recordings.count)}
                 """)
             return
         }
         let chapter = url.lastPathComponent
-        guard url.path == "/v1-beta/audio-bibles/recording/books/GEN/chapters/\(chapter)" && ["1", "2"].contains(chapter) else {
+        let recording = url.pathComponents.dropFirst(3).first
+        guard let recording, ["recording", "alternate", "untimed"].contains(recording),
+              url.path == "/v1-beta/audio-bibles/\(recording)/books/GEN/chapters/\(chapter)" else {
             client?.urlProtocol(self, didFailWithError: URLError(.badURL))
             return
         }
-        let timings = hasTimings ? """
-            [{"passage_id":"GEN.\(chapter).1","start_ms":250,"end_ms":3000}]
+        guard ["1", "2"].contains(chapter) else {
+            respond(url: url, json: "", status: 404)
+            return
+        }
+        let start = recording == "alternate" ? 750 : 250
+        let includesTimings = recording == "alternate" || (recording == "recording" && hasTimings)
+        let timings = includesTimings ? """
+            [{"passage_id":"GEN.\(chapter).1","start_ms":\(start),"end_ms":3000}]
             """ : "null"
         let json = """
             {"id":"\(chapter)","passage_id":"GEN.\(chapter)","duration_ms":6000,
-            "playback_sources":[{"url":"https://example.test/audio.mp3","format":"mp3"}],
+            "playback_sources":[{"url":"https://example.test/\(recording).mp3","format":"mp3"}],
             "timings":\(timings)}
             """
-        if chapter == "2" && request.value(forHTTPHeaderField: Self.holdHeader) == "true" {
+        if recording == "recording" && chapter == "2" && request.value(forHTTPHeaderField: Self.holdHeader) == "true" {
             Task { @Sendable [self] in
                 await Self.pendingChapter.hold()
                 respond(url: url, json: json)
@@ -184,8 +292,15 @@ private final class ReaderAudioURLProtocol: URLProtocol, @unchecked Sendable {
 
     override func stopLoading() {}
 
-    private func respond(url: URL, json: String) {
-        guard let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil) else {
+    private func catalogEntry(id: String, versionID: Int, hasTimings: Bool) -> String {
+        """
+        {"id":"\(id)","title":"\(id)","dramatized":false,"has_timings":\(hasTimings),
+        "copyright":null,"organization_id":null,"bible_ids":[\(versionID)],"language_tag":"en"}
+        """
+    }
+
+    private func respond(url: URL, json: String, status: Int = 200) {
+        guard let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil) else {
             client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
             return
         }
