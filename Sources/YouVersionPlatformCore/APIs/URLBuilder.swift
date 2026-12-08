@@ -22,9 +22,11 @@ public enum URLBuilder {
         return components.url
     }
 
-    /// Returns the Audio Bible catalog URL with the optional Bible filter and opaque page token.
-    static func audioBiblesURL(bibleID: Int?, pageSize: Int?, pageToken: String?) -> URL? {
-        var queryItems: [URLQueryItem] = []
+    /// Returns the Audio Bible catalog URL with filters in the caller's order and an opaque page token.
+    static func audioBiblesURL(
+        bibleID: Int?, languageRanges: [String], pageSize: Int?, pageToken: String?
+    ) -> URL? {
+        var queryItems = languageRanges.map { URLQueryItem(name: "language_ranges[]", value: $0) }
         if let bibleID { queryItems.append(URLQueryItem(name: "bible_id", value: String(bibleID))) }
         if let pageSize { queryItems.append(URLQueryItem(name: "page_size", value: String(pageSize))) }
         if let pageToken { queryItems.append(URLQueryItem(name: "page_token", value: pageToken)) }
