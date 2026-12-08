@@ -47,6 +47,8 @@ struct BibleAudioPlaybackTests {
         enum Event {
             case started
             case stopped
+            case resumed
+            case stoppedAfterResume
         }
 
         let url = try silentAudioFile()
@@ -58,13 +60,13 @@ struct BibleAudioPlaybackTests {
         let clip = BibleAudioClip(url: url, startSeconds: 0.4, endSeconds: 2.0)
         var events: [Event] = []
 
-        func toggle() {
+        func toggle(start: Event = .started, stop: Event = .stopped) {
             viewModel.toggle(
                 clip: clip,
                 ownerID: cardID,
                 scopeID: cardID,
-                onStarted: { events.append(.started) },
-                onStopped: { events.append(.stopped) }
+                onStarted: { events.append(start) },
+                onStopped: { events.append(stop) }
             )
         }
 
@@ -79,20 +81,21 @@ struct BibleAudioPlaybackTests {
         try await Task.sleep(for: .milliseconds(150))
         #expect(viewModel.playbackProgress == beforePause)
 
-        toggle()
+        toggle(start: .resumed, stop: .stoppedAfterResume)
         try await waitUntil { events.count >= 3 && (viewModel.playbackProgress ?? 0) > beforePause }
         try await waitUntil { events.count >= 4 }
-        #expect(events == [.started, .stopped, .started, .stopped])
+        #expect(events == [.started, .stopped, .resumed, .stoppedAfterResume])
         #expect(viewModel.activeOwnerID == nil)
         #expect(viewModel.playbackProgress == nil)
     }
 
-    @Test func readerSeekClampsAndKeepsTheCurrentPlayIntent() async throws {
+    @Test(arguments: [4.0, 8.01])
+    func readerSeekClampsAndKeepsTheCurrentPlayIntent(endSeconds: TimeInterval) async throws {
         let url = try silentAudioFile()
         defer { try? FileManager.default.removeItem(at: url) }
         let viewModel = BibleAudioPlayback()
         let owner = UUID()
-        let clip = BibleAudioClip(url: url, startSeconds: 1, endSeconds: 4)
+        let clip = BibleAudioClip(url: url, startSeconds: 1, endSeconds: endSeconds)
         defer { viewModel.stop(ownerID: owner) }
 
         viewModel.play(clip: clip, ownerID: owner, at: 2, rate: 1)
@@ -107,7 +110,7 @@ struct BibleAudioPlaybackTests {
         viewModel.seek(clip: clip, ownerID: owner, to: 50)
         try await waitUntil { !viewModel.isPlaybackRequested }
         #expect(viewModel.activeOwnerID == owner)
-        #expect(viewModel.position == 4)
+        #expect(viewModel.position == endSeconds)
         #expect(viewModel.completedOwnerID == nil)
 
         viewModel.play(clip: clip, ownerID: owner, at: clip.startSeconds, rate: 1.5)
@@ -132,6 +135,25 @@ struct BibleAudioPlaybackTests {
         viewModel.play(clip: clip, ownerID: owner, at: 0, rate: 1)
         #expect(viewModel.completedOwnerID == nil)
         #expect(viewModel.isPlaybackRequested)
+    }
+
+    @Test func clipEndJustPastAssetDurationStillPlays() async throws {
+        let url = try silentAudioFile()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let playback = BibleAudioPlayback()
+        let cardID = UUID()
+        defer { playback.stop(ownerID: cardID) }
+        let clip = BibleAudioClip(url: url, startSeconds: 7.5, endSeconds: 8.01)
+        var didStart = false
+        var didStop = false
+
+        playback.toggle(
+            clip: clip, ownerID: cardID, scopeID: cardID,
+            onStarted: { didStart = true }, onStopped: { didStop = true }
+        )
+
+        try await waitUntil { didStart && didStop }
+        #expect(playback.activeOwnerID == nil)
     }
 
     private func silentAudioFile() throws -> URL {

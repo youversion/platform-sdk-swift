@@ -15,16 +15,29 @@ package enum BibleAudioSource {
         guard reference.verseStart != nil else {
             return nil
         }
-        let catalog = try await catalog(for: reference.versionId, session: session)
-        for entry in catalog.recordings where entry.hasTimings {
+        let versionID = reference.versionId
+        var nextPageToken: String?
+        var usedPageTokens: Set<String> = []
+        repeat {
             try Task.checkCancellation()
-            guard let recording = try? await recording(for: reference, entry: entry, session: session) else {
-                continue
+            let page = try await YouVersionAPI.AudioBibles.recordings(
+                bibleID: versionID, pageSize: 99, pageToken: nextPageToken, session: session
+            )
+            for entry in page.data where entry.hasTimings && entry.bibleIDs.contains(versionID) {
+                try Task.checkCancellation()
+                guard let recording = try? await recording(for: reference, entry: entry, session: session) else {
+                    continue
+                }
+                if let clip = BibleAudioClip.clip(for: reference, url: recording.url, cues: recording.cues) {
+                    return clip
+                }
             }
-            if let clip = BibleAudioClip.clip(for: reference, url: recording.url, cues: recording.cues) {
-                return clip
+            nextPageToken = page.nextPageToken
+            if let nextPageToken, !usedPageTokens.insert(nextPageToken).inserted {
+                throw YouVersionAPIError.invalidResponse
             }
-        }
+        } while nextPageToken != nil
+
         try Task.checkCancellation()
         return nil
     }

@@ -24,8 +24,8 @@ struct CardView: View {
                     showVersionPicker: true
                 )
                 .audioPlayback(
-                    buttonBackground: .teal,
-                    buttonForeground: .black,
+                    buttonBackgroundColor: .teal,
+                    buttonForegroundColor: .black,
                     progressColor: Color(hex: "FFC551"),
                     progressTrackColor: .gray
                 )

@@ -8,8 +8,8 @@ struct BibleCardAudioButton: View {
     let reference: BibleReference
     let cardID: UUID
     let scopeID: UUID
-    let buttonBackground: Color?
-    let buttonForeground: Color?
+    let buttonBackgroundColor: Color?
+    let buttonForegroundColor: Color?
     let progressColor: Color?
     let progressTrackColor: Color?
     let diameter: CGFloat
@@ -45,8 +45,8 @@ struct BibleCardAudioButton: View {
         let playback = BibleAudioPlayback.shared
         let showsPause = playback.activeOwnerID == cardID && playback.isPlaybackRequested
         let progress = showsPause ? playback.playbackProgress : nil
-        let background = buttonBackground ?? Color(hex: colorScheme == .dark ? "333335" : "E9E9EB")
-        let foreground = buttonForeground ?? (buttonBackground == nil ? .primary : .white)
+        let background = buttonBackgroundColor ?? Color(hex: colorScheme == .dark ? "333335" : "E9E9EB")
+        let foreground = buttonForegroundColor ?? (buttonBackgroundColor == nil ? .primary : .white)
         return Button {
             playback.toggle(clip: clip, ownerID: cardID, scopeID: scopeID, onStarted: onStarted, onStopped: onStopped)
         } label: {
@@ -94,8 +94,41 @@ struct BibleCardAudioButton: View {
 }
 
 public extension View {
-    /// Keeps opt-in BibleCard audio active while cards scroll offscreen and stops it when this screen disappears.
-    /// Place this around the screen that owns the cards, outside any scrolling or lazy container.
+    /// Keeps BibleCard audio playing when the card scrolls offscreen.
+    ///
+    /// By default, a ``BibleCardView`` stops its audio when it disappears.
+    /// SwiftUI can remove a card from the view hierarchy as it scrolls offscreen
+    /// in a `List` or `LazyVStack`. That can cut playback short while the user
+    /// is still on the same screen.
+    ///
+    /// Apply this modifier once to the screen that owns the cards. In a scrolling
+    /// screen, attach it to the `ScrollView` or `List` itself, outside the card
+    /// rows. The playing card can then scroll out of view without interrupting
+    /// playback. Playback stops when the scoped screen disappears or its scene
+    /// enters the background.
+    ///
+    /// Enable playback on each card with `audioPlayback()`.
+    ///
+    /// ```swift
+    /// import SwiftUI
+    /// import YouVersionPlatform
+    ///
+    /// struct PassageFeed: View {
+    ///     let references: [BibleReference]
+    ///
+    ///     var body: some View {
+    ///         ScrollView {
+    ///             LazyVStack {
+    ///                 ForEach(references, id: \.self) { reference in
+    ///                     BibleCardView(reference: reference)
+    ///                         .audioPlayback()
+    ///                 }
+    ///             }
+    ///         }
+    ///         .bibleCardAudioPlaybackScope()
+    ///     }
+    /// }
+    /// ```
     func bibleCardAudioPlaybackScope() -> some View { // swiftlint:disable:this var_over_func
         modifier(BibleCardAudioPlaybackScope())
     }
