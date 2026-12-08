@@ -240,10 +240,8 @@ final class BibleAudioPlayback {
     }
 }
 
-private func audioErrorCode(_ error: (any Error)?) -> String {
-    guard let error = error as NSError? else {
-        return "no underlying error reported"
-    }
+private func audioErrorCode(_ error: any Error) -> String {
+    let error = error as NSError
     return "\(error.domain) (\(error.code))"
 }
 
@@ -281,7 +279,7 @@ private final class BibleAudioObservations {
         }
         itemStatus = item.observe(\.status, options: [.initial]) { item, _ in
             if item.status == .failed {
-                let failure = audioErrorCode(item.error)
+                let failure = item.error.map(audioErrorCode) ?? "no underlying error reported"
                 Task { @MainActor in receive(.failed(failure)) }
             }
         }
@@ -297,7 +295,8 @@ private final class BibleAudioObservations {
                 Task { @MainActor in receive(.ended) }
             },
             center.addObserver(forName: AVPlayerItem.failedToPlayToEndTimeNotification, object: item, queue: nil) { notification in
-                let failure = audioErrorCode(notification.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? any Error)
+                let error = notification.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? any Error
+                let failure = error.map(audioErrorCode) ?? "no underlying error reported"
                 Task { @MainActor in receive(.failed(failure)) }
             }
         ]
