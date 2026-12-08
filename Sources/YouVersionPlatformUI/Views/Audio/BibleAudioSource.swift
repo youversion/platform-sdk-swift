@@ -43,12 +43,19 @@ package enum BibleAudioSource {
         } while nextPageToken != nil
 
         try Task.checkCancellation()
-        guard let requestedOrder = selection?(reference, catalog) else {
+        guard let selection else {
             return nil
         }
-        var catalogByID = Dictionary(catalog.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let selectedEntries = requestedOrder.compactMap { catalogByID.removeValue(forKey: $0.id) }
-        return try await playableClip(for: reference, in: selectedEntries, session: session)
+        let entries = selectedEntries(for: reference, in: catalog, using: selection)
+        return try await playableClip(for: reference, in: entries, session: session)
+    }
+
+    private static func selectedEntries(
+        for reference: BibleReference, in entries: [YouVersionAudioBible], using selection: YouVersionAudioBibleSelection
+    ) -> [YouVersionAudioBible] {
+        let requestedOrder = selection(reference, entries)
+        var entriesByID = Dictionary(entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return requestedOrder.compactMap { entriesByID.removeValue(forKey: $0.id) }
     }
 
     private static func playableClip(
@@ -85,20 +92,25 @@ package enum BibleAudioSource {
         return Catalog(versionID: versionID, recordings: entries)
     }
 
-    /// Resolves playable chapters concurrently, keeping their original catalog order for the Reader.
+    /// Resolves playable chapters concurrently in catalog or host preference order.
     package static func recordings(
-        for reference: BibleReference, catalog: Catalog, session: URLSession = .shared
+        for reference: BibleReference,
+        catalog: Catalog,
+        selection: YouVersionAudioBibleSelection? = nil,
+        session: URLSession = .shared
     ) async throws -> [BibleAudioRecording] {
         guard catalog.versionID == reference.versionId else {
             throw CancellationError()
         }
+        try Task.checkCancellation()
+        let entries = selection.map { selectedEntries(for: reference, in: catalog.recordings, using: $0) } ?? catalog.recordings
         let results = await withTaskGroup(of: (Int, BibleAudioRecording?).self) { group in
-            for (index, entry) in catalog.recordings.enumerated() where reference.verseStart == nil || entry.hasTimings {
+            for (index, entry) in entries.enumerated() where reference.verseStart == nil || entry.hasTimings {
                 group.addTask {
                     (index, try? await recording(for: reference, entry: entry, session: session))
                 }
             }
-            var recordings = [BibleAudioRecording?](repeating: nil, count: catalog.recordings.count)
+            var recordings = [BibleAudioRecording?](repeating: nil, count: entries.count)
             for await (index, recording) in group {
                 recordings[index] = recording
             }

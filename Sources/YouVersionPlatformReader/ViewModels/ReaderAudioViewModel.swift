@@ -67,11 +67,14 @@ final class ReaderAudioViewModel {
     }
 
     /// Loads audio for the visible text, requiring verse timings for ranges.
-    func update(for request: LoadRequest, session: URLSession = .shared) async {
+    func update(
+        for request: LoadRequest, selection: YouVersionAudioBibleSelection? = nil, session: URLSession = .shared
+    ) async {
         guard !Task.isCancelled else {
             return
         }
         let reference = request.reference
+        let currentRecordingID = selection != nil && loadedReference?.versionId == reference?.versionId ? recording?.id : nil
         if chapterTransition?.reference != reference {
             chapterTransition = nil
         }
@@ -112,7 +115,9 @@ final class ReaderAudioViewModel {
                 self.catalog = catalog
                 preferredRecordingID = nil
             }
-            let sources = try await BibleAudioSource.recordings(for: reference, catalog: catalog, session: session)
+            let sources = try await BibleAudioSource.recordings(
+                for: reference, catalog: catalog, selection: selection, session: session
+            )
             try Task.checkCancellation()
 
             var seenIDs = Set<String>()
@@ -123,7 +128,8 @@ final class ReaderAudioViewModel {
                 }
                 return passage
             }
-            recording = recordings.first { $0.id == preferredRecordingID } ?? recordings.first
+            let selectedRecordingID = currentRecordingID ?? preferredRecordingID
+            recording = recordings.first { $0.id == selectedRecordingID } ?? recordings.first
             loadedReference = reference
             let shouldPlay = chapterTransition?.shouldPlay == true
             chapterTransition = nil

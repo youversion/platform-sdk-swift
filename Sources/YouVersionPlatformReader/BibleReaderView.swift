@@ -17,6 +17,7 @@ public struct BibleReaderView: View {
     private var preferredNavigationPlacement = BibleReaderNavigationPlacement.bottomBar
     private var navigationStackUsage = BibleReaderNavigationStackUsage.none
     private var usesAudioDrawer = false
+    private var selectAudioBibles: YouVersionAudioBibleSelection?
     private var verseActions: [BibleReaderVerseAction] = [.highlight, .save, .copy, .share]
     private var chapterHeaderBuilder: ((BibleChapterDescriptor) -> AnyView)?
 
@@ -113,6 +114,22 @@ public struct BibleReaderView: View {
     public func audioDrawerUXEnabled(_ enabled: Bool) -> BibleReaderView {
         var copy = self
         copy.usesAudioDrawer = enabled
+        return copy
+    }
+
+    /// Sets the recordings and their order in the Reader and Lyrics narrator picker.
+    ///
+    /// The selection receives the current audio reference and all catalog recordings for
+    /// its Bible version in server order. Return the subset to offer, in your preferred
+    /// order. The reader skips recordings that cannot play the reference and keeps the
+    /// current narrator when eligible. An empty selection makes audio unavailable.
+    ///
+    /// Pass `nil` to use the server's ranking. Apply this directly to the reader before
+    /// modifiers that return another view type. The reader applies the selection when
+    /// it looks up audio for a reference.
+    public func audioBibleSelection(_ selection: YouVersionAudioBibleSelection? = nil) -> BibleReaderView {
+        var copy = self
+        copy.selectAudioBibles = selection
         return copy
     }
 
@@ -229,7 +246,8 @@ public struct BibleReaderView: View {
                     chapterHeader: chapterHeaderBuilder,
                     verseActions: verseActions,
                     preferredNavigationPlacement: preferredNavigationPlacement,
-                    navigationStackUsage: navigationStackUsage
+                    navigationStackUsage: navigationStackUsage,
+                    selectAudioBibles: selectAudioBibles
                 )
                     .environment(\.readerAudioDrawerUXEnabled, usesAudioDrawer)
                     .modifier(ReaderNavigationEnvironmentModifier())
@@ -264,6 +282,7 @@ private struct ReaderContent: View {
     let verseActions: [BibleReaderVerseAction]
     let preferredNavigationPlacement: BibleReaderNavigationPlacement
     let navigationStackUsage: BibleReaderNavigationStackUsage
+    let selectAudioBibles: YouVersionAudioBibleSelection?
     @Environment(\.readerTabLocation) private var tabLocation
     @Environment(\.readerHasVerticalToolbar) private var hasVerticalToolbar
     @Environment(\.readerAudioDrawerUXEnabled) private var usesAudioDrawer
@@ -290,7 +309,8 @@ private struct ReaderContent: View {
         chapterHeader: ((BibleChapterDescriptor) -> AnyView)?,
         verseActions: [BibleReaderVerseAction],
         preferredNavigationPlacement: BibleReaderNavigationPlacement,
-        navigationStackUsage: BibleReaderNavigationStackUsage
+        navigationStackUsage: BibleReaderNavigationStackUsage,
+        selectAudioBibles: YouVersionAudioBibleSelection?
     ) {
         self.viewModel = viewModel
         self.readerNavigation = readerNavigation
@@ -298,6 +318,7 @@ private struct ReaderContent: View {
         self.verseActions = verseActions
         self.preferredNavigationPlacement = preferredNavigationPlacement
         self.navigationStackUsage = navigationStackUsage
+        self.selectAudioBibles = selectAudioBibles
         self._verseScrollCoordinator = State(initialValue: VerseScrollCoordinator(viewModel: viewModel))
     }
 
@@ -373,7 +394,7 @@ private struct ReaderContent: View {
         .foregroundStyle(viewModel.readerTextPrimaryColor)
         .background(viewModel.readerCanvasPrimaryColor)
         .task(id: audioRequest) {
-            await audio.update(for: audioRequest)
+            await audio.update(for: audioRequest, selection: selectAudioBibles)
         }
         .onChange(of: audio.completedChapter) { _, completedChapter in
             if let completedChapter, completedChapter == audio.completedChapter && completedChapter == viewModel.audioReference,

@@ -152,6 +152,73 @@ struct ReaderAudioViewModelTests {
         #expect(audio.isPlaying == wasPlaying)
     }
 
+    @Test func selectionReceivesServerOrderAndKeepsOnlyPlayableRecordingsInHostOrder() async throws {
+        let session = session()
+        defer { session.finishTasksAndInvalidate() }
+        let audio = ReaderAudioViewModel(playback: BibleAudioPlayback())
+        let reference = BibleReference(versionId: 111, bookId: "GEN", chapter: 1, verse: 1)
+        let request = ReaderAudioViewModel.LoadRequest(reference: reference, verseNumbers: [1])
+
+        await audio.update(for: request, selection: { selectedReference, catalog in
+            #expect(selectedReference == reference)
+            #expect(catalog.map(\.id) == ["recording", "alternate", "untimed"])
+            return catalog.reversed() + catalog.filter { $0.id == "alternate" }
+        }, session: session)
+
+        #expect(audio.recordings.map(\.id) == ["alternate", "recording"])
+        #expect(audio.recording?.id == "alternate")
+        audio.selectRecording(id: "recording")
+        #expect(audio.recording?.id == "recording")
+        audio.selectRecording(id: "untimed")
+        #expect(audio.recording?.id == "recording")
+    }
+
+    @Test func selectionKeepsTheCurrentNarratorUntilItIsExcluded() async {
+        let session = session()
+        defer { session.finishTasksAndInvalidate() }
+        let audio = ReaderAudioViewModel(playback: BibleAudioPlayback())
+
+        await audio.update(for: chapter(1), selection: { _, catalog in
+            catalog.reversed().filter { $0.id != "untimed" }
+        }, session: session)
+        #expect(audio.recordings.map(\.id) == ["alternate", "recording"])
+        #expect(audio.recording?.id == "alternate")
+
+        await audio.update(for: chapter(2), selection: { _, catalog in
+            catalog.filter { $0.id != "untimed" }
+        }, session: session)
+        #expect(audio.recordings.map(\.id) == ["recording", "alternate"])
+        #expect(audio.recording?.id == "alternate")
+
+        await audio.update(for: chapter(1), selection: { _, catalog in
+            catalog.filter { $0.id == "recording" }
+        }, session: session)
+        #expect(audio.recordings.map(\.id) == ["recording"])
+        #expect(audio.recording?.id == "recording")
+        audio.selectRecording(id: "alternate")
+        #expect(audio.recording?.id == "recording")
+    }
+
+    @Test func emptySelectionMakesChapterAudioUnavailableAndClosesLyrics() async throws {
+        let session = session()
+        defer { session.finishTasksAndInvalidate() }
+        let audio = ReaderAudioViewModel(playback: BibleAudioPlayback())
+        defer { audio.close() }
+
+        await audio.update(for: chapter(1), session: session)
+        try #require(audio.recording != nil)
+        audio.openLyrics()
+        let next = chapter(2)
+        audio.prepareChapterChange(to: try #require(next.reference))
+
+        await audio.update(for: next, selection: { _, _ in [] }, session: session)
+
+        #expect(!audio.isAvailable(for: next.reference))
+        #expect(audio.recordings.isEmpty)
+        #expect(audio.recording == nil)
+        #expect(!audio.showsLyrics && !audio.showsDrawer && !audio.isPlaying)
+    }
+
     @Test func preferredRecordingIDDoesNotCarryOverToAnotherCatalog() async throws {
         let session = session()
         defer { session.finishTasksAndInvalidate() }
