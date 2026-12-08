@@ -12,6 +12,7 @@ struct ReaderNavigationPickers: View {
     }
 
     @Environment(BibleReaderViewModel.self) private var viewModel
+    @Environment(ReaderAudioViewModel.self) private var audio
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState(for: .voiceOver) private var focusedControl: FocusedControl?
@@ -73,10 +74,11 @@ struct ReaderNavigationPickers: View {
         .buttonStyle(.plain)
         .opacity(viewModel.showChrome ? 1 : 0)
         .allowsHitTesting(viewModel.showChrome)
-        .accessibilityHidden(!viewModel.showChrome)
+        .accessibilityHidden(audio.showsLyrics || !viewModel.showChrome)
         .overlay {
             if !viewModel.showChrome {
                 compactNavigation
+                    .accessibilityHidden(audio.showsLyrics)
             }
         }
         .disabled(viewModel.version == nil)
@@ -126,6 +128,7 @@ struct ReaderNavigationPickers: View {
         }
         .accessibilityLabel(isNext ? String.localized("nextChapterAriaLabel") : String.localized("previousChapterAriaLabel"))
         .accessibilityIdentifier(isNext ? "nextChapterBtn" : "previousChapterBtn")
+        .disabled(!viewModel.canNavigateChapter(isNext: isNext))
     }
 
     private var chapterTitle: String {

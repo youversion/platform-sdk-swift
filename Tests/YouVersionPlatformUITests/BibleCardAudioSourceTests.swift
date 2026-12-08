@@ -17,6 +17,27 @@ struct BibleCardAudioSourceTests {
         #expect(clip?.startSeconds == 0)
         #expect(clip?.endSeconds == 3.25)
     }
+
+    @Test func readerPreservesCatalogOrderAndRecordingCopyright() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [ChapterAudioProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+
+        let reference = BibleReference(versionId: 111, bookId: "GEN", chapter: 1)
+        let catalog = try await BibleAudioSource.catalog(for: reference.versionId, session: session)
+        let recordings = try await BibleAudioSource.recordings(for: reference, catalog: catalog, session: session)
+
+        #expect(recordings.map(\.id) == ["combined", "untimed", "exact"])
+        #expect(recordings.last?.copyright == "Audio copyright")
+        let untimed = try #require(recordings.first { $0.id == "untimed" })
+        let passage = try #require(untimed.passage(for: reference, verseNumbers: [1, 2]))
+        #expect(passage.clip.startSeconds == 0)
+        #expect(passage.clip.endSeconds == 6)
+        #expect(passage.verses.isEmpty)
+        let verse = BibleReference(versionId: 111, bookId: "GEN", chapter: 1, verse: 1)
+        #expect(untimed.passage(for: verse, verseNumbers: [1]) == nil)
+    }
 }
 
 private final class ChapterAudioProtocol: URLProtocol {

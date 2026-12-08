@@ -37,9 +37,10 @@ package struct BibleAudioClip: Equatable, Sendable {
         guard lastVerse < Int.max else {
             return nil
         }
-        return BibleAudioRecording.timedClip(
-            for: reference, url: url, cues: cues, verseNumbers: IndexSet(integersIn: firstVerse...lastVerse)
-        )
+        return BibleAudioRecording.timedPassage(
+            for: reference, url: url, cues: cues, verseNumbers: IndexSet(integersIn: firstVerse...lastVerse),
+            prefersSingleCue: true
+        )?.clip
     }
 }
 
