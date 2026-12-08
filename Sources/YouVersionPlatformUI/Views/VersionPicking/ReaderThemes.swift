@@ -21,6 +21,12 @@ public struct ReaderTheme: Identifiable, Equatable, Sendable {
         ReaderTheme(id: 7, foreground: Color(hex: "#ffffff"), background: Color(hex: "#121212"), colorScheme: .dark)
     ]
 
+    var wordsOfChristColor: Color {
+        var environment = EnvironmentValues()
+        environment.colorScheme = colorScheme
+        return Color(BibleTextOptions.defaultWordsOfChristColor.resolve(in: environment))
+    }
+
     public static func theme(withId: Int? = nil) -> ReaderTheme {
         allThemes.first(where: { $0.id == withId }) ?? allThemes.first!
     }
@@ -122,10 +128,7 @@ extension ReaderThemeProviding {
     }
 
     public var readerWordsOfChristColor: Color {
-        colorForScheme(
-            light: Color(hex: "#ff3d4d"),
-            dark: Color(hex: "#F04C59")
-        )
+        (colorTheme ?? ReaderTheme.theme()).wordsOfChristColor
     }
 }
 
