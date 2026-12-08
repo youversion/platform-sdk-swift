@@ -1,0 +1,92 @@
+import Foundation
+import Testing
+import YouVersionPlatformCore
+@testable import YouVersionPlatformUI
+
+struct BibleCardAudioSourceTests {
+    @Test func skipsMissingAndInexactChaptersAcrossCatalogPages() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [ChapterAudioProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+
+        let reference = BibleReference(versionId: 111, bookId: "GEN", chapter: 1, verse: 1)
+        let clip = try await BibleAudioSource.clip(for: reference, session: session)
+
+        #expect(clip?.url == URL(string: "https://example.test/exact.mp3"))
+        #expect(clip?.startSeconds == 0)
+        #expect(clip?.endSeconds == 3.25)
+    }
+}
+
+private final class ChapterAudioProtocol: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let url = request.url, let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badURL))
+            return
+        }
+        let (status, json) = payload(for: components)
+        guard let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil) else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
+            return
+        }
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(json.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
+
+    private func payload(for components: URLComponents) -> (Int, String) {
+        let catalog = "/v1-beta/audio-bibles"
+        if components.path == catalog && components.queryItems?.contains(URLQueryItem(name: "bible_id", value: "111")) == true {
+            if components.queryItems?.contains(URLQueryItem(name: "page_token", value: "page+2/=")) == true {
+                return (200, page(ids: ["exact"], nextPage: "null"))
+            }
+            if components.queryItems?.contains(where: { $0.name == "page_token" }) != true {
+                return (200, page(ids: ["missing", "combined", "invalid", "untimed"], nextPage: "\"page+2/=\""))
+            }
+        }
+        switch components.path {
+        case "\(catalog)/missing/books/GEN/chapters/1":
+            return (404, "{}")
+        case "\(catalog)/combined/books/GEN/chapters/1":
+            return (200, chapter(url: "https://example.test/combined.mp3", cue: "GEN.1.1-2", end: 5000))
+        case "\(catalog)/invalid/books/GEN/chapters/1":
+            return (200, chapter(url: "file:///invalid.mp3", cue: "GEN.1.1", end: 3250))
+        case "\(catalog)/untimed/books/GEN/chapters/1":
+            return (200, """
+                {"id":"1","passage_id":"GEN.1","duration_ms":6000,
+                 "playback_sources":[{"url":"https://example.test/untimed.mp3","format":"mp3"}],"timings":null}
+                """)
+        case "\(catalog)/exact/books/GEN/chapters/1":
+            return (200, chapter(url: "https://example.test/exact.mp3", cue: "GEN.1.1", end: 3250))
+        default:
+            return (400, "{}")
+        }
+    }
+
+    private func page(ids: [String], nextPage: String) -> String {
+        let recordings = ids.map { id in
+            """
+            {"id":"\(id)","title":"Narrator","dramatized":false,"has_timings":\(id != "untimed"),
+             "copyright":"Audio copyright","organization_id":null,"bible_ids":[111],"language_tag":"en"}
+            """
+        }
+        return """
+            {"data":[\(recordings.joined(separator: ","))],"next_page_token":\(nextPage),"total_size":5}
+            """
+    }
+
+    private func chapter(url: String, cue: String, end: Int) -> String {
+        """
+        {"id":"1","passage_id":"GEN.1","duration_ms":6000,
+         "playback_sources":[{"format":"mp3","url":"\(url)"}],
+         "timings":[{"passage_id":"\(cue)","start_ms":200,"end_ms":\(end)}]}
+        """
+    }
+}

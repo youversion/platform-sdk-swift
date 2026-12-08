@@ -1,0 +1,124 @@
+import SwiftUI
+import YouVersionPlatformCore
+
+struct BibleCardAudioButton: View {
+    static let defaultDiameter: CGFloat = 31
+    private static let ringWidth: CGFloat = 2
+
+    let reference: BibleReference
+    let cardID: UUID
+    let scopeID: UUID
+    let buttonBackground: Color?
+    let buttonForeground: Color?
+    let progressColor: Color?
+    let progressTrackColor: Color?
+    let diameter: CGFloat
+    let onStarted: (() -> Void)?
+    let onStopped: (() -> Void)?
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
+    // Keep the button hidden until an audio lookup succeeds.
+    @State private var availableClip: ResolvedClip?
+
+    var body: some View {
+        ZStack {
+            if let availableClip, availableClip.reference == reference {
+                playbackButton(clip: availableClip.clip)
+                    .accessibilityIdentifier("bibleCardAudioButton")
+            }
+        }
+        .task(id: reference) {
+            guard !Task.isCancelled else {
+                return
+            }
+            availableClip = nil
+            do {
+                let clip = try await BibleAudioSource.clip(for: reference)
+                try Task.checkCancellation()
+                availableClip = clip.map { ResolvedClip(reference: reference, clip: $0) }
+            } catch {}
+        }
+    }
+
+    private func playbackButton(clip: BibleAudioClip) -> some View {
+        let playback = BibleAudioPlayback.shared
+        let showsPause = playback.activeOwnerID == cardID && playback.isPlaybackRequested
+        let progress = showsPause ? playback.playbackProgress : nil
+        let background = buttonBackground ?? Color(hex: colorScheme == .dark ? "333335" : "E9E9EB")
+        let foreground = buttonForeground ?? (buttonBackground == nil ? .primary : .white)
+        return Button {
+            playback.toggle(clip: clip, ownerID: cardID, scopeID: scopeID, onStarted: onStarted, onStopped: onStopped)
+        } label: {
+            Image(showsPause ? "pause_96" : "play_96", bundle: .YouVersionUIBundle)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 24, height: 24)
+                .foregroundStyle(foreground)
+                .accessibilityRepresentation {
+                    Image(systemName: showsPause ? "pause.circle.fill" : "play.circle.fill")
+                }
+                .frame(width: diameter, height: diameter)
+                .background(background, in: .circle)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .overlay {
+            if let progress {
+                progressRing(progress: progress)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        .accessibilityValue(Text(verbatim: progress?.formatted(.percent.precision(.fractionLength(0))) ?? ""))
+    }
+
+    private func progressRing(progress: Double) -> some View {
+        let track = progressTrackColor ?? Color(hex: colorScheme == .dark ? "4F4D4D" : "E0DEDE")
+        return ZStack {
+            Circle()
+                .strokeBorder(track, lineWidth: Self.ringWidth)
+            Circle()
+                .inset(by: Self.ringWidth / 2)
+                .trim(from: 0, to: progress)
+                .stroke(progressColor ?? Color(hex: "F23B22"), lineWidth: Self.ringWidth)
+                .rotationEffect(.degrees(-90))
+                .animation(reduceMotion ? nil : .linear(duration: 0.1), value: progress)
+        }
+    }
+
+    private struct ResolvedClip {
+        let reference: BibleReference
+        let clip: BibleAudioClip
+    }
+}
+
+public extension View {
+    /// Keeps opt-in BibleCard audio active while cards scroll offscreen and stops it when this screen disappears.
+    /// Place this around the screen that owns the cards, outside any scrolling or lazy container.
+    func bibleCardAudioPlaybackScope() -> some View { // swiftlint:disable:this var_over_func
+        modifier(BibleCardAudioPlaybackScope())
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var bibleCardAudioScopeID: UUID?
+}
+
+private struct BibleCardAudioPlaybackScope: ViewModifier {
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var scopeID = UUID()
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.bibleCardAudioScopeID, scopeID)
+            .onDisappear {
+                BibleAudioPlayback.shared.stop(scopeID: scopeID)
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .background {
+                    BibleAudioPlayback.shared.stop(scopeID: scopeID)
+                }
+            }
+    }
+}
