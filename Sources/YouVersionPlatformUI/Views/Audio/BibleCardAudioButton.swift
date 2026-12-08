@@ -8,8 +8,8 @@ struct BibleCardAudioButton: View {
     let reference: BibleReference
     let cardID: UUID
     let scopeID: UUID
-    let buttonBackground: Color?
-    let buttonForeground: Color?
+    let buttonBackgroundColor: Color?
+    let buttonForegroundColor: Color?
     let progressColor: Color?
     let progressTrackColor: Color?
     let diameter: CGFloat
@@ -45,8 +45,8 @@ struct BibleCardAudioButton: View {
         let playback = BibleAudioPlayback.shared
         let showsPause = playback.activeOwnerID == cardID && playback.isPlaybackRequested
         let progress = showsPause ? playback.playbackProgress : nil
-        let background = buttonBackground ?? Color(hex: colorScheme == .dark ? "333335" : "E9E9EB")
-        let foreground = buttonForeground ?? (buttonBackground == nil ? .primary : .white)
+        let background = buttonBackgroundColor ?? Color(hex: colorScheme == .dark ? "333335" : "E9E9EB")
+        let foreground = buttonForegroundColor ?? (buttonBackgroundColor == nil ? .primary : .white)
         return Button {
             playback.toggle(clip: clip, ownerID: cardID, scopeID: scopeID, onStarted: onStarted, onStopped: onStopped)
         } label: {

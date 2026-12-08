@@ -46,8 +46,8 @@ public struct BibleCardView: View {
     /// The host can opt out with `YouVersionPlatformConfiguration.automaticallyConfigureAudio(false)`.
     /// Apply `bibleCardAudioPlaybackScope()` to the host screen to continue playing when this card scrolls offscreen.
     public func audioPlayback(
-        buttonBackground: Color? = nil,
-        buttonForeground: Color? = nil,
+        buttonBackgroundColor: Color? = nil,
+        buttonForegroundColor: Color? = nil,
         progressColor: Color? = nil,
         progressTrackColor: Color? = nil,
         onPlaybackStarted: (() -> Void)? = nil,
@@ -55,8 +55,8 @@ public struct BibleCardView: View {
     ) -> BibleCardView {
         var card = self
         card.audioOptions = AudioOptions(
-            buttonBackground: buttonBackground,
-            buttonForeground: buttonForeground,
+            buttonBackgroundColor: buttonBackgroundColor,
+            buttonForegroundColor: buttonForegroundColor,
             progressColor: progressColor,
             progressTrackColor: progressTrackColor,
             onStarted: onPlaybackStarted,
@@ -82,8 +82,8 @@ public struct BibleCardView: View {
                         reference: reference,
                         cardID: audioCardID,
                         scopeID: audioScopeID ?? audioCardID,
-                        buttonBackground: audioOptions.buttonBackground,
-                        buttonForeground: audioOptions.buttonForeground,
+                        buttonBackgroundColor: audioOptions.buttonBackgroundColor,
+                        buttonForegroundColor: audioOptions.buttonForegroundColor,
                         progressColor: audioOptions.progressColor,
                         progressTrackColor: audioOptions.progressTrackColor,
                         diameter: showVersionPicker ? headerControlHeight : BibleCardAudioButton.defaultDiameter,
@@ -245,8 +245,8 @@ public struct BibleCardView: View {
     }
 
     private struct AudioOptions {
-        let buttonBackground: Color?
-        let buttonForeground: Color?
+        let buttonBackgroundColor: Color?
+        let buttonForegroundColor: Color?
         let progressColor: Color?
         let progressTrackColor: Color?
         let onStarted: (() -> Void)?
