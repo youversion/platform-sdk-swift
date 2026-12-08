@@ -7,6 +7,7 @@ import YouVersionPlatformCore
 @Observable
 final class BibleAudioPlayback {
     static let shared = BibleAudioPlayback()
+    private static let endTimeTolerance: TimeInterval = 0.02
 
     private(set) var activeOwnerID: UUID?
     private(set) var isPlaybackRequested = false
@@ -43,10 +44,10 @@ final class BibleAudioPlayback {
             }
             activeOwnerID = ownerID
             activeScopeID = scopeID
-            self.onStarted = onStarted
-            self.onStopped = onStopped
         }
 
+        self.onStarted = onStarted
+        self.onStopped = onStopped
         isPlaybackRequested = true
         schedulePlayback(clip: clip)
     }
@@ -81,11 +82,12 @@ final class BibleAudioPlayback {
             try Task.checkCancellation()
             if !isReady {
                 let asset = AVURLAsset(url: clip.url)
-                let duration = try await asset.load(.duration).seconds
+                let duration = try await asset.load(.duration)
                 try Task.checkCancellation()
-                guard duration.isFinite && clip.endSeconds <= duration else {
+                let durationSeconds = duration.seconds
+                guard durationSeconds.isFinite && clip.endSeconds <= durationSeconds + Self.endTimeTolerance else {
                     YouVersionPlatformLogger.error(
-                        "Invalid clip bounds: duration=\(duration)s end=\(clip.endSeconds)s", category: "Audio"
+                        "Invalid clip bounds: duration=\(durationSeconds)s end=\(clip.endSeconds)s", category: "Audio"
                     )
                     endPlayback()
                     return
@@ -93,7 +95,7 @@ final class BibleAudioPlayback {
 
                 let item = AVPlayerItem(asset: asset)
                 let from = CMTime(seconds: clip.startSeconds, preferredTimescale: 1000)
-                let end = CMTime(seconds: clip.endSeconds, preferredTimescale: 1000)
+                let end = min(CMTime(seconds: clip.endSeconds, preferredTimescale: 1000), duration)
                 guard from < end else {
                     YouVersionPlatformLogger.error("Clip start must precede its end", category: "Audio")
                     endPlayback()
@@ -127,7 +129,7 @@ final class BibleAudioPlayback {
                         logTransport("Interrupted")
                         pause()
                     case .ended:
-                        if !isSeeking && player.currentTime().seconds >= end.seconds - 0.02 {
+                        if !isSeeking && player.currentTime().seconds >= end.seconds - Self.endTimeTolerance {
                             endPlayback()
                         }
                     case .failed(let failure):

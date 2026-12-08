@@ -9,23 +9,7 @@ enum BibleAudioSource {
         guard reference.verseStart != nil else {
             return nil
         }
-        let catalog = try await catalog(for: reference.versionId, session: session)
-        for entry in catalog where entry.hasTimings {
-            try Task.checkCancellation()
-            guard let recording = try? await recording(for: reference, entry: entry, session: session) else {
-                continue
-            }
-            if let clip = BibleAudioClip.clip(for: reference, url: recording.url, cues: recording.cues) {
-                return clip
-            }
-        }
-        try Task.checkCancellation()
-        return nil
-    }
-
-    /// Lists recordings in server rank order and preserves the IDs from this listing.
-    private static func catalog(for versionID: Int, session: URLSession) async throws -> [YouVersionAudioBible] {
-        var entries: [YouVersionAudioBible] = []
+        let versionID = reference.versionId
         var nextPageToken: String?
         var usedPageTokens: Set<String> = []
         repeat {
@@ -33,14 +17,23 @@ enum BibleAudioSource {
             let page = try await YouVersionAPI.AudioBibles.recordings(
                 bibleID: versionID, pageSize: 99, pageToken: nextPageToken, session: session
             )
-            entries += page.data.filter { $0.bibleIDs.contains(versionID) }
+            for entry in page.data where entry.hasTimings && entry.bibleIDs.contains(versionID) {
+                try Task.checkCancellation()
+                guard let recording = try? await recording(for: reference, entry: entry, session: session) else {
+                    continue
+                }
+                if let clip = BibleAudioClip.clip(for: reference, url: recording.url, cues: recording.cues) {
+                    return clip
+                }
+            }
             nextPageToken = page.nextPageToken
             if let nextPageToken, !usedPageTokens.insert(nextPageToken).inserted {
                 throw YouVersionAPIError.invalidResponse
             }
         } while nextPageToken != nil
 
-        return entries
+        try Task.checkCancellation()
+        return nil
     }
 
     private static func recording(

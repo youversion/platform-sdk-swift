@@ -5,9 +5,7 @@ import YouVersionPlatformCore
 
 struct BibleCardAudioSourceTests {
     @Test func skipsMissingAndInexactChaptersAcrossCatalogPages() async throws {
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.protocolClasses = [ChapterAudioProtocol.self]
-        let session = URLSession(configuration: configuration)
+        let session = session()
         defer { session.invalidateAndCancel() }
 
         let reference = BibleReference(versionId: 111, bookId: "GEN", chapter: 1, verse: 1)
@@ -16,6 +14,22 @@ struct BibleCardAudioSourceTests {
         #expect(clip?.url == URL(string: "https://example.test/exact.mp3"))
         #expect(clip?.startSeconds == 0)
         #expect(clip?.endSeconds == 3.25)
+    }
+
+    @Test func returnsPlayableClipBeforeRequestingLaterCatalogPages() async throws {
+        let session = session()
+        defer { session.invalidateAndCancel() }
+        let reference = BibleReference(versionId: 222, bookId: "GEN", chapter: 1, verse: 1)
+
+        let clip = try await BibleAudioSource.clip(for: reference, session: session)
+
+        #expect(clip?.url == URL(string: "https://example.test/exact.mp3"))
+    }
+
+    private func session() -> URLSession {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [ChapterAudioProtocol.self]
+        return URLSession(configuration: configuration)
     }
 }
 
@@ -43,6 +57,12 @@ private final class ChapterAudioProtocol: URLProtocol {
 
     private func payload(for components: URLComponents) -> (Int, String) {
         let catalog = "/v1-beta/audio-bibles"
+        if components.path == catalog && components.queryItems?.contains(URLQueryItem(name: "bible_id", value: "222")) == true {
+            if components.queryItems?.contains(where: { $0.name == "page_token" }) == true {
+                return (500, "{}")
+            }
+            return (200, page(ids: ["exact"], nextPage: "\"later\"", bibleID: 222))
+        }
         if components.path == catalog && components.queryItems?.contains(URLQueryItem(name: "bible_id", value: "111")) == true {
             if components.queryItems?.contains(URLQueryItem(name: "page_token", value: "page+2/=")) == true {
                 return (200, page(ids: ["exact"], nextPage: "null"))
@@ -70,11 +90,11 @@ private final class ChapterAudioProtocol: URLProtocol {
         }
     }
 
-    private func page(ids: [String], nextPage: String) -> String {
+    private func page(ids: [String], nextPage: String, bibleID: Int = 111) -> String {
         let recordings = ids.map { id in
             """
             {"id":"\(id)","title":"Narrator","dramatized":false,"has_timings":\(id != "untimed"),
-             "copyright":"Audio copyright","organization_id":null,"bible_ids":[111],"language_tag":"en"}
+             "copyright":"Audio copyright","organization_id":null,"bible_ids":[\(bibleID)],"language_tag":"en"}
             """
         }
         return """
