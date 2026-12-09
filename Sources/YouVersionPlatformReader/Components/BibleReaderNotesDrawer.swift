@@ -365,7 +365,7 @@ struct SavedNoteText: View {
                     .buttonStyle(.plain)
                     .font(.footnote.bold())
                     .contentShape(Rectangle().inset(by: -14))
-                    .accessibilityLabel(Text(verbatim: "\(label), \(cardTitle)"))
+                    .accessibilityHint(cardTitle)
             }
         }
         .padding(12)
