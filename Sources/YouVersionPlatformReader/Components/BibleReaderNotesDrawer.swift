@@ -284,12 +284,7 @@ private struct SavedNoteCard: View {
                 }
             }
             if !note.content.isEmpty {
-                Text(note.content)
-                    .font(.body)
-                    .lineLimit(4)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(12)
-                    .background(viewModel.readerSurfaceTertiaryColor, in: RoundedRectangle(cornerRadius: 8))
+                SavedNoteText(text: note.content, cardTitle: titleText)
             }
             HStack(spacing: 4) {
                 Spacer(minLength: 8)
@@ -313,8 +308,12 @@ private struct SavedNoteCard: View {
         }
     }
 
+    private var titleText: String {
+        String(format: NoteStrings.addedNote, referenceTitle)
+    }
+
     private var title: some View {
-        Text(String(format: NoteStrings.addedNote, referenceTitle))
+        Text(titleText)
             .font(.subheadline)
             .multilineTextAlignment(.leading)
     }
@@ -326,6 +325,90 @@ private struct SavedNoteCard: View {
         )
             .font(.caption)
             .fixedSize()
+    }
+}
+
+struct SavedNoteText: View {
+    private static let collapsedLineLimit = 6
+
+    @Environment(BibleReaderViewModel.self) private var viewModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let text: String
+    let cardTitle: String
+    @State private var isExpanded = false
+    @State private var showsFullText = false
+    @State private var collapsedHeight: CGFloat = 0
+    @State private var fullHeight: CGFloat = 0
+
+    private var isTruncated: Bool {
+        fullHeight > collapsedHeight + 1
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            noteText(lineLimit: showsFullText ? nil : Self.collapsedLineLimit)
+                .modifier(RevealedHeight(height: isExpanded ? fullHeight : collapsedHeight))
+                .background(alignment: .topLeading) {
+                    ZStack(alignment: .topLeading) {
+                        noteText(lineLimit: Self.collapsedLineLimit)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { collapsedHeight = $0 }
+                        noteText(lineLimit: nil)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }
+                    }
+                    .hidden()
+                }
+            if isExpanded || isTruncated {
+                let label = isExpanded ? String.localized("showLess") : String.localized("showMore")
+                Button(label, action: toggleExpansion)
+                    .buttonStyle(.plain)
+                    .font(.subheadline.weight(.semibold))
+                    .underline()
+                    .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .accessibilityLabel(Text(verbatim: "\(label), \(cardTitle)"))
+            }
+        }
+        .padding(12)
+        .background(viewModel.readerSurfaceTertiaryColor, in: RoundedRectangle(cornerRadius: 8))
+    }
+
+    private func noteText(lineLimit: Int?) -> some View {
+        Text(text)
+            .font(.body)
+            .lineLimit(lineLimit)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func toggleExpansion() {
+        let animation: Animation? = reduceMotion ? nil : .smooth(duration: 0.3)
+        if isExpanded {
+            withAnimation(animation) {
+                isExpanded = false
+            } completion: {
+                if !isExpanded {
+                    showsFullText = false
+                }
+            }
+        } else {
+            showsFullText = true
+            withAnimation(animation) { isExpanded = true }
+        }
+    }
+}
+
+private struct RevealedHeight: ViewModifier, Animatable {
+    var height: CGFloat
+
+    nonisolated var animatableData: CGFloat {
+        get { height }
+        set { height = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .frame(height: height > 0 ? height : nil, alignment: .top)
+            .clipped()
     }
 }
 
