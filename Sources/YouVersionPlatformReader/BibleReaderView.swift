@@ -301,6 +301,8 @@ private struct ReaderContent: View {
     @State private var verseScrollCoordinator: VerseScrollCoordinator
     @State private var isSignedIn = false
     @State private var audio = ReaderAudioViewModel()
+    @State private var lyricsPresentationID: UUID?
+    @State private var revealedLyricsPresentationID: UUID?
     @Environment(\.scenePhase) private var scenePhase
 
     init(
@@ -380,17 +382,29 @@ private struct ReaderContent: View {
         }
         ZStack {
             reader
-                .opacity(audio.showsLyrics ? 0 : 1)
+                .opacity(lyricsPresentationID == nil ? 1 : 0)
                 .accessibilityHidden(audio.showsLyrics)
                 .allowsHitTesting(!audio.showsLyrics)
 
-            if audio.showsLyrics {
-                ReaderLyricsView(navigation: audioNavigation)
-                    .transition(reduceMotion ? .opacity : .move(edge: .trailing))
-                    .zIndex(1)
+            if let lyricsPresentationID {
+                ReaderLyricsView(
+                    navigation: audioNavigation,
+                    showsText: reduceMotion || revealedLyricsPresentationID == lyricsPresentationID
+                )
+                .transition(reduceMotion ? .opacity : .move(edge: .trailing))
+                .zIndex(1)
             }
         }
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: audio.showsLyrics)
+        .onChange(of: audio.showsLyrics) { _, showsLyrics in
+            let presentationID = showsLyrics ? UUID() : nil
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
+                lyricsPresentationID = presentationID
+            } completion: {
+                if let presentationID, lyricsPresentationID == presentationID {
+                    revealedLyricsPresentationID = presentationID
+                }
+            }
+        }
         .foregroundStyle(viewModel.readerTextPrimaryColor)
         .background(viewModel.readerCanvasPrimaryColor)
         .task(id: audioRequest) {

@@ -9,10 +9,14 @@ struct ReaderLyricsView: View {
     @Environment(BibleReaderViewModel.self) private var reader
     @State private var resumesScrollingAt = ContinuousClock.now
     let navigation: ReaderAudioDrawer.Navigation
+    let showsText: Bool
 
     var body: some View {
         VStack(spacing: 0) {
             ReaderLyricsTextArea(resumesScrollingAt: $resumesScrollingAt)
+                .opacity(showsText ? 1 : 0)
+                .accessibilityHidden(!showsText)
+                .allowsHitTesting(showsText)
                 .overlay(alignment: .topLeading) {
                     Button(action: dismissLyrics) {
                         Image(systemName: "chevron.backward")
