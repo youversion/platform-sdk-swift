@@ -337,27 +337,29 @@ struct SavedNoteText: View {
     let cardTitle: String
     @State private var isExpanded = false
     @State private var showsFullText = false
-    @State private var collapsedHeight: CGFloat = 0
-    @State private var fullHeight: CGFloat = 0
-
-    private var isTruncated: Bool {
-        fullHeight > collapsedHeight + 1
-    }
+    @State private var measurements = Measurements()
+    @State private var presentation = Presentation()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             noteText(lineLimit: showsFullText ? nil : Self.collapsedLineLimit)
-                .modifier(RevealedHeight(height: isExpanded ? fullHeight : collapsedHeight))
+                .modifier(RevealedHeight(height: presentation.revealedHeight))
                 .background(alignment: .topLeading) {
                     ZStack(alignment: .topLeading) {
                         noteText(lineLimit: Self.collapsedLineLimit)
-                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { collapsedHeight = $0 }
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                                measurements.collapsedHeight = $0
+                                updatePresentation()
+                            }
                         noteText(lineLimit: nil)
-                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                                measurements.fullHeight = $0
+                                updatePresentation()
+                            }
                     }
                     .hidden()
                 }
-            if isTruncated {
+            if presentation.isTruncated {
                 let label = isExpanded ? String.localized("showLess") : String.localized("showMore")
                 Button(label, action: toggleExpansion)
                     .buttonStyle(.plain)
@@ -383,6 +385,7 @@ struct SavedNoteText: View {
         if isExpanded {
             withAnimation(animation) {
                 isExpanded = false
+                updatePresentation()
             } completion: {
                 if !isExpanded {
                     showsFullText = false
@@ -390,8 +393,36 @@ struct SavedNoteText: View {
             }
         } else {
             showsFullText = true
-            withAnimation(animation) { isExpanded = true }
+            withAnimation(animation) {
+                isExpanded = true
+                updatePresentation()
+            }
         }
+    }
+
+    private func updatePresentation() {
+        let updated = measurements.presentation(isExpanded: isExpanded)
+        guard updated != presentation else {
+            return
+        }
+        presentation = updated
+    }
+}
+
+private struct Presentation: Equatable {
+    var isTruncated = false
+    var revealedHeight: CGFloat = 0
+}
+
+private final class Measurements {
+    var collapsedHeight: CGFloat = 0
+    var fullHeight: CGFloat = 0
+
+    func presentation(isExpanded: Bool) -> Presentation {
+        Presentation(
+            isTruncated: fullHeight > collapsedHeight + 1,
+            revealedHeight: isExpanded ? fullHeight : collapsedHeight
+        )
     }
 }
 
