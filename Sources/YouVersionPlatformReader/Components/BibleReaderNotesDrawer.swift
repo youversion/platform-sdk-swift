@@ -347,13 +347,13 @@ struct SavedNoteText: View {
                 .background(alignment: .topLeading) {
                     ZStack(alignment: .topLeading) {
                         noteText(lineLimit: Self.collapsedLineLimit)
-                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
-                                measurements.collapsedHeight = $0
+                            .onGeometryChange(for: CGSize.self) { $0.size } action: {
+                                measurements.collapsedSize = $0
                                 updatePresentation()
                             }
                         noteText(lineLimit: nil)
-                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
-                                measurements.fullHeight = $0
+                            .onGeometryChange(for: CGSize.self) { $0.size } action: {
+                                measurements.fullSize = $0
                                 updatePresentation()
                             }
                     }
@@ -401,8 +401,7 @@ struct SavedNoteText: View {
     }
 
     private func updatePresentation() {
-        let updated = measurements.presentation(isExpanded: isExpanded)
-        guard updated != presentation else {
+        guard let updated = measurements.presentation(isExpanded: isExpanded), updated != presentation else {
             return
         }
         presentation = updated
@@ -415,13 +414,16 @@ private struct Presentation: Equatable {
 }
 
 private final class Measurements {
-    var collapsedHeight: CGFloat = 0
-    var fullHeight: CGFloat = 0
+    var collapsedSize: CGSize?
+    var fullSize: CGSize?
 
-    func presentation(isExpanded: Bool) -> Presentation {
-        Presentation(
-            isTruncated: fullHeight > collapsedHeight + 1,
-            revealedHeight: isExpanded ? fullHeight : collapsedHeight
+    func presentation(isExpanded: Bool) -> Presentation? {
+        guard let collapsedSize, let fullSize, abs(collapsedSize.width - fullSize.width) < 0.5 else {
+            return nil
+        }
+        return Presentation(
+            isTruncated: fullSize.height > collapsedSize.height + 1,
+            revealedHeight: isExpanded ? fullSize.height : collapsedSize.height
         )
     }
 }
