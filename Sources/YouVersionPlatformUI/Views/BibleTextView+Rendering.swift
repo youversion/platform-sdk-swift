@@ -280,7 +280,8 @@ extension BibleTextView {
             }
             let isHighlightCategory = category == .scripture || category == .verseLabel || category == .footnoteImage
             let indicatorStyle = category == .verseLabel ? reference.flatMap { verseIndicatorStyle?($0) } : nil
-            let segments = (isHighlightCategory && highlightColor != nil) || indicatorStyle != nil
+            let decorationStyle = rendererPaintsHighlight && isHighlightCategory ? reference.flatMap { verseDecorationStyle?($0) } : nil
+            let segments = (isHighlightCategory && highlightColor != nil) || indicatorStyle != nil || decorationStyle != nil
                 ? whitespaceSegments(of: t)
                 : [(text: t, isWhitespace: false)]
             for segment in segments {
@@ -318,6 +319,12 @@ extension BibleTextView {
                     if #unavailable(iOS 18.0), let label = indicator.accessibilityLabel {
                         renderedSegment = renderedSegment.accessibilityLabel(Text(label))
                     }
+                }
+                if let decorationStyle, let reference {
+                    renderedSegment = renderedSegment.customAttribute(DecorationAttribute(
+                        decoration: VerseDecoration(reference: reference, style: decorationStyle, isDimmed: isDimmed),
+                        isWhitespace: segment.isWhitespace
+                    ))
                 }
                 // swiftlint:disable:next shorthand_operator
                 textCombo = textCombo + renderedSegment
