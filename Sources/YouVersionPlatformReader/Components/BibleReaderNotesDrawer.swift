@@ -345,7 +345,7 @@ struct SavedNoteText: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 8) {
             noteText(lineLimit: showsFullText ? nil : Self.collapsedLineLimit)
                 .modifier(RevealedHeight(height: isExpanded ? fullHeight : collapsedHeight))
                 .background(alignment: .topLeading) {
@@ -361,10 +361,8 @@ struct SavedNoteText: View {
                 let label = isExpanded ? String.localized("showLess") : String.localized("showMore")
                 Button(label, action: toggleExpansion)
                     .buttonStyle(.plain)
-                    .font(.subheadline.weight(.semibold))
-                    .underline()
-                    .frame(minWidth: 44, minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
+                    .font(.footnote.bold())
+                    .contentShape(Rectangle().inset(by: -14))
                     .accessibilityLabel(Text(verbatim: "\(label), \(cardTitle)"))
             }
         }

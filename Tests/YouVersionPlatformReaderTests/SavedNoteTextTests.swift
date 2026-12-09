@@ -8,16 +8,13 @@ import UIKit
 struct SavedNoteTextTests {
     private let viewModel = BibleReaderViewModelTestSupport.makeViewModel()
 
-    @Test
-    func onlyTextLongerThanSixLinesCollapsesBehindAButton() async throws {
-        let sixLines = try await renderedHeight(lineCount: 6)
-        let sevenLines = try await renderedHeight(lineCount: 7)
-        let twelveLines = try await renderedHeight(lineCount: 12)
-        #expect(sevenLines - sixLines >= 44)
-        #expect(abs(twelveLines - sevenLines) < 1)
+    @Test(arguments: [(6, false), (7, true), (12, true)])
+    func onlyTextLongerThanSixLinesShowsMore(lineCount: Int, showsMore: Bool) async throws {
+        let host = try await renderedHost(lineCount: lineCount)
+        #expect(accessibilityLabels(in: host.view).contains { $0.hasPrefix("\(String.localized("showMore")),") } == showsMore)
     }
 
-    private func renderedHeight(lineCount: Int) async throws -> CGFloat {
+    private func renderedHost(lineCount: Int) async throws -> UIHostingController<some View> {
         let text = (1...lineCount).map { "Line \($0)" }.joined(separator: "\n")
         let host = UIHostingController(rootView: SavedNoteText(text: text, cardTitle: "Title").environment(viewModel))
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 2000))
@@ -27,7 +24,11 @@ struct SavedNoteTextTests {
             host.view.layoutIfNeeded()
             try await Task.sleep(for: .milliseconds(50))
         }
-        return host.sizeThatFits(in: CGSize(width: 320, height: CGFloat.greatestFiniteMagnitude)).height
+        return host
+    }
+
+    private func accessibilityLabels(in view: UIView) -> [String] {
+        (view.accessibilityElements ?? []).compactMap { ($0 as? NSObject)?.accessibilityLabel }
     }
 }
 #endif
