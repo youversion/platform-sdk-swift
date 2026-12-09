@@ -137,13 +137,14 @@ struct BibleAudioPlaybackTests {
         #expect(viewModel.isPlaybackRequested)
     }
 
-    @Test func clipEndJustPastAssetDurationStillPlays() async throws {
+    @Test(arguments: [8.01, 8.021])
+    func clipEndJustPastAssetDurationStillPlays(endSeconds: TimeInterval) async throws {
         let url = try silentAudioFile()
         defer { try? FileManager.default.removeItem(at: url) }
         let playback = BibleAudioPlayback()
         let cardID = UUID()
         defer { playback.stop(ownerID: cardID) }
-        let clip = BibleAudioClip(url: url, startSeconds: 7.5, endSeconds: 8.01)
+        let clip = BibleAudioClip(url: url, startSeconds: 7.5, endSeconds: endSeconds)
         var didStart = false
         var didStop = false
 

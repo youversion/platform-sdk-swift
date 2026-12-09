@@ -142,14 +142,15 @@ package enum BibleAudioSource {
             isDramatized: entry.isDramatized,
             url: source.url,
             cues: timings.compactMap { timing in
-                guard timing.startMilliseconds >= 0 && timing.endMilliseconds > timing.startMilliseconds &&
-                      timing.endMilliseconds <= chapter.durationMilliseconds else {
+                let endMilliseconds = min(timing.endMilliseconds, chapter.durationMilliseconds)
+                guard timing.startMilliseconds >= 0 && endMilliseconds > timing.startMilliseconds &&
+                      timing.endMilliseconds - endMilliseconds <= BibleAudioClip.durationToleranceMilliseconds else {
                     return nil
                 }
                 return BibleAudioClip.Cue(
                     passageID: timing.passageID,
                     startSeconds: Double(timing.startMilliseconds) / 1000,
-                    endSeconds: Double(timing.endMilliseconds) / 1000
+                    endSeconds: Double(endMilliseconds) / 1000
                 )
             },
             untimedChapterDuration: timings.isEmpty ? Double(chapter.durationMilliseconds) / 1000 : nil

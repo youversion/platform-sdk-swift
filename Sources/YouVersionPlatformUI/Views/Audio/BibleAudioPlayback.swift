@@ -141,7 +141,8 @@ package final class BibleAudioPlayback {
                 let duration = try await asset.load(.duration)
                 try Task.checkCancellation()
                 let durationSeconds = duration.seconds
-                guard durationSeconds.isFinite && clip.endSeconds <= durationSeconds + Self.endTimeTolerance else {
+                let durationTolerance = Double(BibleAudioClip.durationToleranceMilliseconds) / 1000
+                guard durationSeconds.isFinite && clip.endSeconds <= durationSeconds + durationTolerance else {
                     YouVersionPlatformLogger.error(
                         "Invalid clip bounds: duration=\(durationSeconds)s end=\(clip.endSeconds)s", category: "Audio"
                     )

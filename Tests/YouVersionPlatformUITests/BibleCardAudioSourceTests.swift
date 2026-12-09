@@ -35,6 +35,20 @@ struct BibleCardAudioSourceTests {
         #expect(untimed.passage(for: verse, verseNumbers: [1]) == nil)
     }
 
+    @Test(arguments: [(2, 410.277), (3, nil)] as [(Int, TimeInterval?)])
+    func chapterTimingAllowsOnlySmallEndOverruns(chapterNumber: Int, expectedEnd: TimeInterval?) async throws {
+        let session = session()
+        defer { session.invalidateAndCancel() }
+        let reference = BibleReference(versionId: 111, bookId: "GEN", chapter: chapterNumber)
+
+        let catalog = try await BibleAudioSource.catalog(for: reference.versionId, session: session)
+        let recordings = try await BibleAudioSource.recordings(for: reference, catalog: catalog, session: session)
+        let passage = try #require(recordings.first).passage(for: reference, verseNumbers: [1, 2])
+
+        #expect(passage?.clip.endSeconds == expectedEnd)
+        #expect(passage?.verses.last?.endSeconds == expectedEnd)
+    }
+
     @Test func returnsPlayableClipBeforeRequestingLaterCatalogPages() async throws {
         let session = session()
         defer { session.invalidateAndCancel() }
@@ -168,6 +182,15 @@ private final class ChapterAudioProtocol: URLProtocol {
                 """)
         case "\(catalog)/exact/books/GEN/chapters/1":
             return (200, chapter(url: "https://example.test/exact.mp3", cue: "GEN.1.1", end: 3250))
+        case "\(catalog)/exact/books/GEN/chapters/2", "\(catalog)/exact/books/GEN/chapters/3":
+            let number = components.path.hasSuffix("/2") ? 2 : 3
+            let end = number == 2 ? 410320 : 410777
+            return (200, """
+                {"id":"\(number)","passage_id":"GEN.\(number)","duration_ms":410277,
+                 "playback_sources":[{"url":"https://example.test/exact.mp3","format":"mp3"}],
+                 "timings":[{"passage_id":"GEN.\(number).1","start_ms":200,"end_ms":397900},
+                            {"passage_id":"GEN.\(number).2","start_ms":397900,"end_ms":\(end)}]}
+                """)
         case "\(catalog)/first/books/GEN/chapters/1":
             return (200, chapter(url: "https://example.test/first.mp3", cue: "GEN.1.1", end: 3000))
         case "\(catalog)/preferred/books/GEN/chapters/1":
