@@ -20,7 +20,7 @@ struct BibleReaderDrawer: View {
                         case .highlight:
                             highlightColorButtons
                         case .save:
-                            drawerButton(image: Image(decorative: "bookmark", bundle: .YouVersionUIBundle), text: NoteStrings.save) { viewModel.startNote() }
+                            saveButton
                         case .copy:
 #if !os(tvOS)
                             drawerButton(image: Image(systemName: "square.on.square"), text: .localized("copy")) {
@@ -70,6 +70,19 @@ struct BibleReaderDrawer: View {
         )
     }
 
+    private var saveButton: some View {
+        let count = viewModel.savedNotesOnSelectedVerses.count
+        return Button {
+            viewModel.startNote()
+        } label: {
+            VerseActionLabel(
+                image: Image(decorative: "bookmark", bundle: .YouVersionUIBundle).resizable().frame(width: 18, height: 18),
+                title: Text(NoteStrings.save), badgeCount: count
+            )
+        }
+        .accessibilityLabel(count > 0 ? "\(NoteStrings.save), \(NoteStrings.previouslySaved) \(count.formatted())" : NoteStrings.save)
+    }
+
     private func drawerButton(image: Image, text: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VerseActionLabel(image: image, title: Text(text))
@@ -77,14 +90,29 @@ struct BibleReaderDrawer: View {
     }
 }
 
-private struct VerseActionLabel: View {
+private struct VerseActionLabel<Icon: View>: View {
     @Environment(BibleReaderViewModel.self) private var viewModel
-    let image: Image
+    let image: Icon
     let title: Text
+    var badgeCount = 0
 
     var body: some View {
         VStack(spacing: 0) {
             image
+                .overlay(alignment: .topTrailing) {
+                    if badgeCount > 0 {
+                        Text(badgeCount.formatted())
+                            .font(.caption2.weight(.medium))
+                            .monospacedDigit()
+                            .padding(.horizontal, 4)
+                            .frame(minWidth: 16, minHeight: 16)
+                            .foregroundStyle(viewModel.readerCanvasPrimaryColor)
+                            .background(viewModel.readerTextPrimaryColor, in: Capsule())
+                            .fixedSize()
+                            .padding(.top, -6)
+                            .padding(.trailing, -9)
+                    }
+                }
                 .padding(.bottom, 6)
             title
         }

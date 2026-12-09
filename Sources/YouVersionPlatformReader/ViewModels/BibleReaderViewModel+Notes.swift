@@ -7,6 +7,14 @@ extension BibleReaderViewModel {
         return noteReferenceTitle(for: references)
     }
 
+    /// Saved notes in the displayed chapter that touch any selected verse, each listed once.
+    var savedNotesOnSelectedVerses: [YouVersionNote] {
+        var seenIDs: Set<String> = []
+        return selectedVerses.sorted()
+            .flatMap { noteIndicators.notes(for: $0) }
+            .filter { seenIDs.insert($0.id).inserted }
+    }
+
     /// Formats each attached range independently to preserve gaps in the saved passage.
     func noteReferenceTitle(for references: [BibleReference]) -> String {
         let titles = references.map { version?.displayTitle(for: $0, includesVersionAbbreviation: false) ?? $0.passageId }
@@ -35,7 +43,7 @@ extension BibleReaderViewModel {
         if let pendingNoteDraft, pendingNoteDraft.references == references {
             draft = pendingNoteDraft
         } else {
-            draft = makeNoteDraft(references: Array(selectedVerses), referenceTitle: selectedVerseTitle)
+            draft = makeNoteDraft(references: Array(selectedVerses), referenceTitle: selectedVerseTitle, savedNotes: savedNotesOnSelectedVerses)
         }
         showingVerseActionsDrawer = false
         if isSignedIn && hasNotesPermission {

@@ -66,6 +66,47 @@ struct BibleReaderNotesTests {
         #expect(model.notes(for: neighbor).isEmpty)
     }
 
+    private func viewModelWithSavedNotes(canReadNotes: Bool = true) async throws -> BibleReaderViewModel {
+        let page = try JSONDecoder().decode(YouVersionNoteCollection.self, from: Data("""
+        {"data":[
+         {"id":"spanning","content":"On 1, 2, and 4","status":"private","passage":{"bible_id":3034,"passage_id":"JHN.1.1-2+JHN.1.4"}},
+         {"id":"second","content":"On 2","status":"private","passage":{"bible_id":3034,"passage_id":"JHN.1.2"}},
+         {"id":"other-version","content":"On 3 elsewhere","status":"private","passage":{"bible_id":111,"passage_id":"JHN.1.3"}}
+        ]}
+        """.utf8))
+        let noteIndicators = BibleNoteIndicatorsModel(hasAccess: { canReadNotes }) { _, _ in page }
+        await noteIndicators.load(BibleReference(versionId: 3034, bookId: "JHN", chapter: 1))
+        return BibleReaderViewModelTestSupport.makeViewModel(
+            isSignedIn: true, hasPermission: { _ in true }, noteIndicators: noteIndicators
+        )
+    }
+
+    @Test(arguments: [
+        ([1], 1), ([4], 1), ([2], 2), ([1, 4], 1), ([2, 3], 2), ([3], 0)
+    ])
+    func savedNoteCountCountsEachNoteOnTheSelectionOnce(verses: [Int], count: Int) async throws {
+        let viewModel = try await viewModelWithSavedNotes()
+        viewModel.selectedVerses = Set(verses.map { BibleReference(versionId: 3034, bookId: "JHN", chapter: 1, verse: $0) })
+        #expect(viewModel.savedNotesOnSelectedVerses.count == count)
+    }
+
+    @Test
+    func savedNoteCountIsZeroWithoutReadNotesAccess() async throws {
+        let viewModel = try await viewModelWithSavedNotes(canReadNotes: false)
+        viewModel.selectedVerses = [BibleReference(versionId: 3034, bookId: "JHN", chapter: 1, verse: 2)]
+        #expect(viewModel.savedNotesOnSelectedVerses.isEmpty)
+    }
+
+    @Test
+    func saveOpensComposerWithTheSelectionsSavedNotes() async throws {
+        let viewModel = try await viewModelWithSavedNotes()
+        viewModel.selectedVerses = Set([2, 3].map { BibleReference(versionId: 3034, bookId: "JHN", chapter: 1, verse: $0) })
+        viewModel.startNote()
+        let draft = try #require(viewModel.noteDraft)
+        #expect(Set(draft.savedNotes.map(\.id)) == ["spanning", "second"])
+        #expect(draft.savedNotes.count == 2)
+    }
+
     @Test
     func emptySelectionDoesNotOpenComposer() {
         let viewModel = BibleReaderViewModelTestSupport.makeViewModel(

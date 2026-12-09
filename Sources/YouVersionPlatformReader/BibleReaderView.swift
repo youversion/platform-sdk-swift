@@ -600,7 +600,7 @@ private struct ReaderContent: View {
                                 },
                                 focusedReference: viewModel.focusedReference
                             )
-                            .withNoteIndicators(onSelected: { reference, notes in
+                            .withNoteIndicators(model: viewModel.noteIndicators, onSelected: { reference, notes in
                                 viewModel.showNotes(for: reference, notes: notes)
                             })
                         }
