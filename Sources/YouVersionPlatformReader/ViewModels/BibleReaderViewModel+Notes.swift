@@ -9,8 +9,15 @@ extension BibleReaderViewModel {
 
     /// Saved notes in the displayed chapter that touch any selected verse, each listed once.
     var savedNotesOnSelectedVerses: [YouVersionNote] {
+        savedNotes(on: selectedVerses)
+    }
+
+    private func savedNotes(on verses: Set<BibleReference>) -> [YouVersionNote] {
+        guard hasReadNotesPermission else {
+            return []
+        }
         var seenIDs: Set<String> = []
-        return selectedVerses.sorted()
+        return verses.sorted()
             .flatMap { noteIndicators.notes(for: $0) }
             .filter { seenIDs.insert($0.id).inserted }
     }
@@ -41,6 +48,7 @@ extension BibleReaderViewModel {
         }
         let draft: BibleReaderNoteDraft
         if let pendingNoteDraft, pendingNoteDraft.references == references {
+            pendingNoteDraft.replaceSavedNotes(with: savedNotesOnSelectedVerses)
             draft = pendingNoteDraft
         } else {
             draft = makeNoteDraft(references: Array(selectedVerses), referenceTitle: selectedVerseTitle, savedNotes: savedNotesOnSelectedVerses)
@@ -87,6 +95,7 @@ extension BibleReaderViewModel {
             invalidateNoteDrafts()
             return
         }
+        pendingNoteDraft.replaceSavedNotes(with: savedNotes(on: pendingNoteDraft.selection))
         self.pendingNoteDraft = nil
         isNoteAuthorizationPending = false
         showingVerseActionsDrawer = false
@@ -109,7 +118,7 @@ extension BibleReaderViewModel {
             invalidateNotesSignIn()
         }
         if !hasReadNotesPermission {
-            pendingNoteDraft?.removeSavedNotes()
+            pendingNoteDraft?.replaceSavedNotes(with: [])
         }
     }
 

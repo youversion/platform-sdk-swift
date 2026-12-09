@@ -85,9 +85,9 @@ final class BibleReaderNoteDraft: Identifiable {
         return true
     }
 
-    /// Forgets the previously saved notes while keeping the selection, for when `read_notes` is no longer granted.
-    func removeSavedNotes() {
-        savedNotes = []
+    /// Replaces the previously saved notes while keeping the selection, for when they changed before the composer opened.
+    func replaceSavedNotes(with notes: [YouVersionNote]) {
+        savedNotes = notes
     }
 
     /// Clears account-owned content and cancels any pending authorization or mutation.
