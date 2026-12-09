@@ -3,20 +3,33 @@ import Testing
 
 @MainActor
 struct ReaderAudioSleepTimerTests {
-    @Test func replacingTimerOnlyFiresTheLatestCallback() async throws {
+    @Test func replacingTimerOnlyFiresTheLatestCallback() async {
         let timer = ReaderAudioSleepTimer()
-        var cancelledTimerFired = false
-        timer.schedule(for: .milliseconds(10)) { cancelledTimerFired = true }
-
-        await confirmation { didExpire in
-            timer.schedule(for: .milliseconds(20)) { didExpire() }
-            #expect(timer.duration == .milliseconds(20))
-            let deadline = ContinuousClock.now.advanced(by: .seconds(2))
-            while timer.duration != nil && ContinuousClock.now < deadline {
-                await Task.yield()
-            }
+        let (callbacks, continuation) = AsyncStream<Duration>.makeStream()
+        defer {
+            timer.cancel()
+            continuation.finish()
         }
-        #expect(!cancelledTimerFired)
+
+        let originalDuration = Duration.milliseconds(10)
+        let replacementDuration = Duration.milliseconds(20)
+        timer.schedule(for: originalDuration) { continuation.yield(originalDuration) }
+        timer.schedule(for: replacementDuration) { continuation.yield(replacementDuration) }
+        #expect(timer.duration == replacementDuration)
+
+        let firedDuration = await withTaskGroup(of: Duration?.self) { group in
+            group.addTask {
+                var callback = callbacks.makeAsyncIterator()
+                return await callback.next()
+            }
+            group.addTask {
+                try? await Task.sleep(for: .seconds(1))
+                return nil
+            }
+            defer { group.cancelAll() }
+            return await group.next() ?? nil
+        }
+        #expect(firedDuration == replacementDuration, "Expected the replacement callback within one second")
         #expect(timer.duration == nil)
     }
 
