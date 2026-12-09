@@ -357,7 +357,7 @@ struct SavedNoteText: View {
                     }
                     .hidden()
                 }
-            if isExpanded || isTruncated {
+            if isTruncated {
                 let label = isExpanded ? String.localized("showLess") : String.localized("showMore")
                 Button(label, action: toggleExpansion)
                     .buttonStyle(.plain)
