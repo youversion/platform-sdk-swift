@@ -95,29 +95,32 @@ private struct VerseActionLabel<Icon: View>: View {
     let image: Icon
     let title: Text
     var badgeCount = 0
+    @State private var badgeWidth: CGFloat = 0
 
     var body: some View {
         VStack(spacing: 0) {
             image
-                .overlay(alignment: .topTrailing) {
+                .overlay(alignment: .topLeading) {
                     if badgeCount > 0 {
                         Text(badgeCount.formatted())
-                            .font(.caption2.weight(.medium))
-                            .monospacedDigit()
+                            .font(YouVersionFonts.labelSmall.monospacedDigit())
                             .padding(.horizontal, 4)
                             .frame(minWidth: 16, minHeight: 16)
                             .foregroundStyle(viewModel.readerCanvasPrimaryColor)
                             .background(viewModel.readerTextPrimaryColor, in: Capsule())
+                            .padding(1.5)
+                            .background(viewModel.readerSurfaceTertiaryColor, in: Capsule())
                             .fixedSize()
-                            .padding(.top, -6)
-                            .padding(.trailing, -9)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { badgeWidth = $0 }
+                            .padding(.top, -7.5)
+                            .padding(.leading, 9.5)
                     }
                 }
                 .padding(.bottom, 6)
             title
         }
         .padding(.horizontal, 12)
-        .frame(minWidth: 44, minHeight: 55)
+        .frame(minWidth: badgeCount > 0 ? max(44, 2 * badgeWidth + 8) : 44, minHeight: 55)
         .background(viewModel.readerSurfaceTertiaryColor, in: RoundedRectangle(cornerRadius: 12))
         .foregroundStyle(viewModel.readerTextPrimaryColor)
         .font(YouVersionFonts.labelMedium)
