@@ -108,6 +108,9 @@ extension BibleReaderViewModel {
             isNoteAuthorizationPending = false
             invalidateNotesSignIn()
         }
+        if !hasReadNotesPermission {
+            pendingNoteDraft?.removeSavedNotes()
+        }
     }
 
     /// Invalidates all note state, including operations still awaiting authorization or the server.

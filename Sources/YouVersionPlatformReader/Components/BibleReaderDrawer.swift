@@ -80,7 +80,8 @@ struct BibleReaderDrawer: View {
                 title: Text(NoteStrings.save), badgeCount: count
             )
         }
-        .accessibilityLabel(count > 0 ? "\(NoteStrings.save), \(NoteStrings.previouslySaved) \(count.formatted())" : NoteStrings.save)
+        .accessibilityLabel(NoteStrings.save)
+        .accessibilityValue(count > 0 ? "\(NoteStrings.previouslySaved) \(count.formatted())" : "")
     }
 
     private func drawerButton(image: Image, text: String, action: @escaping () -> Void) -> some View {

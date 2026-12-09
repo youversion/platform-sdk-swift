@@ -66,7 +66,10 @@ struct BibleReaderNotesTests {
         #expect(model.notes(for: neighbor).isEmpty)
     }
 
-    private func viewModelWithSavedNotes(canReadNotes: Bool = true) async throws -> BibleReaderViewModel {
+    private func viewModelWithSavedNotes(
+        canReadNotes: Bool = true,
+        hasPermission: @escaping @MainActor (String) -> Bool = { _ in true }
+    ) async throws -> BibleReaderViewModel {
         let page = try JSONDecoder().decode(YouVersionNoteCollection.self, from: Data("""
         {"data":[
          {"id":"spanning","content":"On 1, 2, and 4","status":"private","passage":{"bible_id":3034,"passage_id":"JHN.1.1-2+JHN.1.4"}},
@@ -77,7 +80,7 @@ struct BibleReaderNotesTests {
         let noteIndicators = BibleNoteIndicatorsModel(hasAccess: { canReadNotes }) { _, _ in page }
         await noteIndicators.load(BibleReference(versionId: 3034, bookId: "JHN", chapter: 1))
         return BibleReaderViewModelTestSupport.makeViewModel(
-            isSignedIn: true, hasPermission: { _ in true }, noteIndicators: noteIndicators
+            isSignedIn: true, hasPermission: hasPermission, noteIndicators: noteIndicators
         )
     }
 
@@ -105,6 +108,21 @@ struct BibleReaderNotesTests {
         let draft = try #require(viewModel.noteDraft)
         #expect(Set(draft.savedNotes.map(\.id)) == ["spanning", "second"])
         #expect(draft.savedNotes.count == 2)
+    }
+
+    @Test
+    func pendingDraftDropsSavedNotesWhenReadNotesIsRevoked() async throws {
+        let permissions = GrantedPermissions(values: [YouVersionAPI.Users.readNotesPermission])
+        let viewModel = try await viewModelWithSavedNotes { permissions.values.contains($0) }
+        let verse = BibleReference(versionId: 3034, bookId: "JHN", chapter: 1, verse: 2)
+        viewModel.selectedVerses = [verse]
+        viewModel.startNote()
+        #expect(viewModel.pendingNoteDraft?.savedNotes.count == 2)
+        permissions.values = [YouVersionAPI.Users.writeNotesPermission]
+        viewModel.completeSignInFlow(with: [YouVersionAPI.Users.writeNotesPermission])
+        let draft = try #require(viewModel.noteDraft)
+        #expect(draft.savedNotes.isEmpty)
+        #expect(draft.references == [verse])
     }
 
     @Test
@@ -517,4 +535,13 @@ struct BibleReaderNotesTests {
         #expect(selected == [first, second])
     }
 
+}
+
+@MainActor
+private final class GrantedPermissions {
+    var values: Set<String>
+
+    init(values: Set<String>) {
+        self.values = values
+    }
 }
