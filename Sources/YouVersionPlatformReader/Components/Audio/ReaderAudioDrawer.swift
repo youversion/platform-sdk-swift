@@ -30,6 +30,11 @@ struct ReaderAudioDrawer: View {
     private static let compactPlaybackOffset: CGFloat = 11.5
     private static let attributionMaximumHeight: CGFloat = 240
     private static let chapterTitleCenter = VerticalAlignment(ChapterTitleAlignment.self)
+#if os(iOS)
+    private static let sliderMetrics = UISlider()
+#elseif os(macOS)
+    private static let sliderMetrics = NSSlider().cell as? NSSliderCell ?? NSSliderCell()
+#endif
 
     private enum ChapterTitleAlignment: AlignmentID {
         static func defaultValue(in dimensions: ViewDimensions) -> CGFloat {
@@ -222,6 +227,78 @@ struct ReaderAudioDrawer: View {
         .fixedSize(horizontal: true, vertical: false)
     }
 
+    @ViewBuilder
+    private var speedMenu: some View {
+        if isInLyrics {
+#if os(tvOS)
+            nativeSpeedMenu
+#else
+            Button {
+                showsSpeedOptions = true
+            } label: {
+                speedLabel(audio.rate)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("readerAudioSpeed")
+            .popover(isPresented: $showsSpeedOptions, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
+                VStack(spacing: 0) {
+                    speedOptions
+                }
+                .frame(width: speedPopoverWidth)
+                .padding(6)
+                .buttonStyle(.plain)
+                .presentationCompactAdaptation(.popover)
+            }
+#endif
+        } else {
+            nativeSpeedMenu
+        }
+    }
+
+    private var nativeSpeedMenu: some View {
+        Menu {
+            speedOptions
+        } label: {
+            speedLabel(audio.rate)
+        }
+        .menuStyle(.borderlessButton)
+        .accessibilityIdentifier("readerAudioSpeed")
+    }
+
+    private var speedOptions: some View {
+        ForEach([Float(2), 1.5, 1.25, 1, 0.75], id: \.self) { rate in
+            Button {
+                audio.setRate(rate)
+                showsSpeedOptions = false
+            } label: {
+                Text(verbatim: rateLabel(rate))
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+        }
+    }
+
+    private var sleepTimerMenu: some View {
+        Menu {
+            Picker(selection: Binding(get: { audio.sleepTimerDuration }, set: { audio.setSleepTimer($0) })) {
+                Text(String.localized("audio.sleepTimerOff")).tag(nil as Duration?)
+                ForEach(ReaderAudioViewModel.sleepTimerOptions, id: \.self) { duration in
+                    Text(timerLabel(duration)).tag(Optional(duration))
+                }
+            } label: {
+                Text(String.localized("audio.sleepTimer"))
+            }
+        } label: {
+            Image(systemName: audio.sleepTimerDuration == nil ? "clock" : "clock.fill")
+                .font(.body.weight(.medium))
+                .readerIconButton()
+        }
+        .menuStyle(.borderlessButton)
+        .accessibilityLabel(String.localized("audio.sleepTimer"))
+        .accessibilityValue(audio.sleepTimerDuration.map(timerLabel) ?? String.localized("audio.sleepTimerOff"))
+        .accessibilityIdentifier("readerAudioSleepTimer")
+    }
+
     private func verseButton(isNext: Bool) -> some View {
         let verse = audio.adjacentVerse(isNext: isNext)
         return transportButton(
@@ -339,12 +416,6 @@ struct ReaderAudioDrawer: View {
 #endif
     }
 
-#if os(iOS)
-    private static let sliderMetrics = UISlider()
-#elseif os(macOS)
-    private static let sliderMetrics = NSSlider().cell as? NSSliderCell ?? NSSliderCell()
-#endif
-
     private func slider(clip: BibleAudioClip) -> some View {
         let position = Binding(
             get: { scrubPosition ?? audio.position },
@@ -379,83 +450,11 @@ struct ReaderAudioDrawer: View {
 #endif
     }
 
-    @ViewBuilder
-    private var speedMenu: some View {
-        if isInLyrics {
-#if os(tvOS)
-            nativeSpeedMenu
-#else
-            Button {
-                showsSpeedOptions = true
-            } label: {
-                speedLabel(audio.rate)
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("readerAudioSpeed")
-            .popover(isPresented: $showsSpeedOptions, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
-                VStack(spacing: 0) {
-                    speedOptions
-                }
-                .frame(width: speedPopoverWidth)
-                .padding(6)
-                .buttonStyle(.plain)
-                .presentationCompactAdaptation(.popover)
-            }
-#endif
-        } else {
-            nativeSpeedMenu
-        }
-    }
-
-    private var nativeSpeedMenu: some View {
-        Menu {
-            speedOptions
-        } label: {
-            speedLabel(audio.rate)
-        }
-        .menuStyle(.borderlessButton)
-        .accessibilityIdentifier("readerAudioSpeed")
-    }
-
-    private var speedOptions: some View {
-        ForEach([Float(2), 1.5, 1.25, 1, 0.75], id: \.self) { rate in
-            Button {
-                audio.setRate(rate)
-                showsSpeedOptions = false
-            } label: {
-                Text(verbatim: rateLabel(rate))
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-        }
-    }
-
     private func speedLabel(_ rate: Float) -> some View {
         Text(verbatim: rateLabel(rate))
             .font(.caption.weight(.semibold))
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
-    }
-
-    private var sleepTimerMenu: some View {
-        Menu {
-            Picker(selection: Binding(get: { audio.sleepTimerDuration }, set: { audio.setSleepTimer($0) })) {
-                Text(String.localized("audio.sleepTimerOff")).tag(nil as Duration?)
-                ForEach(ReaderAudioViewModel.sleepTimerOptions, id: \.self) { duration in
-                    Text(timerLabel(duration)).tag(Optional(duration))
-                }
-            } label: {
-                Text(String.localized("audio.sleepTimer"))
-            }
-        } label: {
-            Image(systemName: audio.sleepTimerDuration == nil ? "clock" : "clock.fill")
-                .font(.body.weight(.medium))
-                .readerIconButton()
-        }
-        .menuStyle(.borderlessButton)
-        .accessibilityLabel(String.localized("audio.sleepTimer"))
-        .accessibilityValue(audio.sleepTimerDuration.map(timerLabel) ?? String.localized("audio.sleepTimerOff"))
-        .accessibilityIdentifier("readerAudioSleepTimer")
     }
 
     private func timerLabel(_ duration: Duration) -> String {
