@@ -288,6 +288,40 @@ struct ReaderAudioViewModelTests {
         #expect(audio.showsLyrics && audio.showsDrawer)
     }
 
+    @Test(arguments: [false, true])
+    func chapterBecomesPlayableBeforeOtherNarratorsFinishLoading(usesAlternateNarrator: Bool) async throws {
+        let pendingChapter = PendingChapter()
+        let requestID = UUID().uuidString
+        let selectedID = usesAlternateNarrator ? "alternate" : "recording"
+        let delayedID = usesAlternateNarrator ? "recording" : "alternate"
+        await ReaderAudioURLProtocol.pendingChapters.register(pendingChapter, for: requestID)
+        let session = session(holdingChapterFor: requestID, holdingRecording: delayedID)
+        let audio = ReaderAudioViewModel(playback: BibleAudioPlayback())
+        defer {
+            audio.close()
+            session.finishTasksAndInvalidate()
+            Task { await ReaderAudioURLProtocol.pendingChapters.release(for: requestID) }
+        }
+
+        await audio.update(for: chapter(1), session: session)
+        audio.selectRecording(id: selectedID)
+        audio.openLyrics()
+        let next = chapter(2)
+        audio.prepareChapterChange(to: try #require(next.reference), shouldPlay: true)
+        let loading = Task { await audio.update(for: next, session: session) }
+
+        try await waitUntil { await pendingChapter.isLoading }
+        try await waitUntil { audio.isAvailable(for: next.reference) }
+        #expect(!audio.isChangingChapter)
+        #expect(audio.recording?.id == selectedID)
+        #expect(audio.recordings.map(\.id) == [selectedID])
+
+        await ReaderAudioURLProtocol.pendingChapters.release(for: requestID)
+        await loading.value
+        #expect(audio.recordings.map(\.id) == ["recording", "alternate", "untimed"])
+        #expect(audio.recording?.id == selectedID)
+    }
+
     private func chapter(_ number: Int, versionID: Int = 111) -> ReaderAudioViewModel.LoadRequest {
         ReaderAudioViewModel.LoadRequest(
             reference: BibleReference(versionId: versionID, bookId: "GEN", chapter: number),
@@ -295,12 +329,15 @@ struct ReaderAudioViewModelTests {
         )
     }
 
-    private func session(holdingChapterFor requestID: String? = nil, hasTimings: Bool = true) -> URLSession {
+    private func session(
+        holdingChapterFor requestID: String? = nil, holdingRecording: String = "recording", hasTimings: Bool = true
+    ) -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [ReaderAudioURLProtocol.self]
         var headers: [String: String] = [:]
         if let requestID {
             headers[ReaderAudioURLProtocol.holdHeader] = requestID
+            headers[ReaderAudioURLProtocol.heldRecordingHeader] = holdingRecording
         }
         if !hasTimings {
             headers[ReaderAudioURLProtocol.untimedHeader] = "true"
@@ -320,6 +357,7 @@ struct ReaderAudioViewModelTests {
 
 private final class ReaderAudioURLProtocol: URLProtocol, @unchecked Sendable {
     static let holdHeader = "X-Hold-Next-Chapter"
+    static let heldRecordingHeader = "X-Held-Recording"
     static let untimedHeader = "X-Untimed-Recording"
     static let pendingChapters = PendingChapters()
 
@@ -366,7 +404,8 @@ private final class ReaderAudioURLProtocol: URLProtocol, @unchecked Sendable {
             "playback_sources":[{"url":"https://example.test/\(recording).mp3","format":"mp3"}],
             "timings":\(timings)}
             """
-        if recording == "recording" && chapter == "2", let requestID = request.value(forHTTPHeaderField: Self.holdHeader) {
+        if chapter == "2" && recording == request.value(forHTTPHeaderField: Self.heldRecordingHeader),
+           let requestID = request.value(forHTTPHeaderField: Self.holdHeader) {
             Task { @Sendable [self] in
                 await Self.pendingChapters.hold(for: requestID)
                 respond(url: url, json: json)
@@ -413,7 +452,7 @@ private actor PendingChapters {
     }
 }
 
-/// Holds just the timer test's second chapter response until the countdown expires.
+/// Holds a second chapter response until the test releases it.
 private actor PendingChapter {
     private(set) var isLoading = false
     private var isReleased = false

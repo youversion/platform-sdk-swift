@@ -593,6 +593,7 @@ struct ReaderAudioDrawer: View {
         .padding()
     }
 
+    /// Spaces controls using the visible artwork width, excluding transparent SVG margins.
     private func transportButton(
         _ step: TransportStep,
         isNext: Bool,
@@ -602,7 +603,6 @@ struct ReaderAudioDrawer: View {
         let direction = isNext ? "next" : "previous"
         let imageWidth: CGFloat = step == .chapter ? 24.2 : 25.4
         let imageHeight: CGFloat? = step == .chapter ? 22 : nil
-        // Center the visible artwork within the transparent SVG canvas and space the row by that width.
         let artworkWidth: CGFloat = step == .chapter ? 19.6 : Self.transportIconWidth
         let centerOffset = (imageWidth - artworkWidth) / 2
         return Button(action: action) {

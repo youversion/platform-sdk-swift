@@ -17,6 +17,10 @@ struct ReaderLyricsView: View {
                 .opacity(showsText ? 1 : 0)
                 .accessibilityHidden(!showsText)
                 .allowsHitTesting(showsText)
+                .contentShape(.rect)
+                .simultaneousGesture(TapGesture().onEnded {
+                    resumesScrollingAt = .now + ReaderLyricsScrollTiming.interactionPause
+                })
                 .overlay(alignment: .topLeading) {
                     Button(action: dismissLyrics) {
                         Image(systemName: "chevron.backward")
@@ -31,10 +35,6 @@ struct ReaderLyricsView: View {
             ReaderAudioDrawer(navigation: navigation, isInLyrics: true)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .contentShape(.rect)
-        .simultaneousGesture(TapGesture().onEnded {
-            resumesScrollingAt = .now + ReaderLyricsScrollTiming.interactionPause
-        })
         .background(reader.readerCanvasPrimaryColor.ignoresSafeArea())
         .accessibilityAction(.escape, dismissLyrics)
     }
@@ -123,27 +123,24 @@ private struct ReaderLyricsPassage: View {
         Group {
             if let presentedVerse = presentedVerse ?? verse {
                 let transition = showsText && !reduceMotion ? verseTransition : nil
-                TimelineView(.animation(paused: transition == nil)) { _ in
-                    let verses = [presentedVerse, transition?.outgoingVerse].compactMap { $0 }
-                    let progress = transition.map {
-                        min(1, max(0, $0.start.duration(to: .now) / VerseTransition.duration))
-                    } ?? 1
-                    ZStack {
-                        ForEach(verses, id: \.textReferences) { verse in
-                            let isOutgoing = verse.textReferences != presentedVerse.textReferences
-                            fittedText(verse, minimumSize: minimumSize)
-                                .modifier(ReaderLyricsVerseMotion(
-                                    phase: isOutgoing ? progress : progress - 1,
-                                    movesBackward: transition?.movesBackward == true
-                                ))
-                                .zIndex(isOutgoing ? 1 : 0)
-                                .accessibilityHidden(isOutgoing)
-                                .allowsHitTesting(!isOutgoing)
-                        }
+                let verses = [presentedVerse, transition?.outgoingVerse].compactMap { $0 }
+                ZStack {
+                    ForEach(verses, id: \.textReferences) { verse in
+                        let isOutgoing = verse.textReferences != presentedVerse.textReferences
+                        fittedText(verse, minimumSize: minimumSize)
+                            .modifier(ReaderLyricsVerseMotion(
+                                start: transition?.start,
+                                duration: VerseTransition.duration,
+                                isOutgoing: isOutgoing,
+                                movesBackward: transition?.movesBackward == true
+                            ))
+                            .zIndex(isOutgoing ? 1 : 0)
+                            .accessibilityHidden(isOutgoing)
+                            .allowsHitTesting(!isOutgoing)
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .clipped()
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .clipped()
             } else if let clip {
                 scrollingText([reference], fontSize: minimumSize, times: clip.startSeconds...clip.endSeconds)
                     .id(reference)
@@ -220,7 +217,9 @@ private struct ReaderLyricsPassage: View {
 
 /// Reproduces the overlapping verse motion from LyricsAnimationLab in either direction.
 private struct ReaderLyricsVerseMotion: ViewModifier {
-    let phase: Double
+    let start: ContinuousClock.Instant?
+    let duration: Duration
+    let isOutgoing: Bool
     let movesBackward: Bool
 
     private static let overlap = 0.8
@@ -230,18 +229,20 @@ private struct ReaderLyricsVerseMotion: ViewModifier {
     private static let travel = 64.0
 
     func body(content: Content) -> some View {
-        let span = 1 / (2 - Self.overlap)
-        let isEntering = phase < 0
-        let progress = isEntering ? clamp((1 + phase - (1 - span)) / span) : clamp(phase / span)
-        let eased = progress * progress * (3 - 2 * progress)
-        let distance = isEntering ? 1 - eased : eased
-        let visibility = isEntering ? progress : 1 - progress
-        let direction = isEntering == movesBackward ? -1.0 : 1.0
-        return content
-            .scaleEffect(1 - (1 - Self.minimumScale) * distance)
-            .blur(radius: Self.maximumBlur * distance)
-            .offset(y: direction * Self.travel * distance)
-            .opacity(clamp(visibility / Self.fade))
+        TimelineView(.animation(paused: start == nil)) { _ in
+            let elapsed = start.map { clamp($0.duration(to: .now) / duration) } ?? 1
+            let span = 1 / (2 - Self.overlap)
+            let progress = isOutgoing ? clamp(elapsed / span) : clamp((elapsed - (1 - span)) / span)
+            let eased = progress * progress * (3 - 2 * progress)
+            let distance = isOutgoing ? eased : 1 - eased
+            let visibility = isOutgoing ? 1 - progress : progress
+            let direction = isOutgoing == movesBackward ? 1.0 : -1.0
+            content
+                .scaleEffect(1 - (1 - Self.minimumScale) * distance)
+                .blur(radius: Self.maximumBlur * distance)
+                .offset(y: direction * Self.travel * distance)
+                .opacity(clamp(visibility / Self.fade))
+        }
     }
 
     private func clamp(_ value: Double) -> Double {

@@ -92,27 +92,45 @@ package enum BibleAudioSource {
         return Catalog(versionID: versionID, recordings: entries)
     }
 
-    /// Resolves playable chapters concurrently in catalog or host preference order.
+    /// Resolves recordings concurrently and offers eligible playback candidates in priority order.
     package static func recordings(
         for reference: BibleReference,
         catalog: Catalog,
         selection: YouVersionAudioBibleSelection? = nil,
-        session: URLSession = .shared
+        session: URLSession = .shared,
+        preferredRecordingID: String? = nil,
+        onCandidate: ((BibleAudioRecording) -> Bool)? = nil
     ) async throws -> [BibleAudioRecording] {
         guard catalog.versionID == reference.versionId else {
             throw CancellationError()
         }
         try Task.checkCancellation()
-        let entries = selection.map { selectedEntries(for: reference, in: catalog.recordings, using: $0) } ?? catalog.recordings
+        let selected = selection.map { selectedEntries(for: reference, in: catalog.recordings, using: $0) }
+            ?? catalog.recordings
+        let entries = selected.filter { reference.verseStart == nil || $0.hasTimings }
+        let priority = entries.indices.sorted { first, second in
+            entries[first].id == preferredRecordingID && entries[second].id != preferredRecordingID
+        }
         let results = await withTaskGroup(of: (Int, BibleAudioRecording?).self) { group in
-            for (index, entry) in entries.enumerated() where reference.verseStart == nil || entry.hasTimings {
+            for (index, entry) in entries.enumerated() {
                 group.addTask {
                     (index, try? await recording(for: reference, entry: entry, session: session))
                 }
             }
             var recordings = [BibleAudioRecording?](repeating: nil, count: entries.count)
+            var completed: Set<Int> = []
+            var candidates = priority[...]
             for await (index, recording) in group {
                 recordings[index] = recording
+                if let onCandidate, !candidates.isEmpty && !Task.isCancelled {
+                    completed.insert(index)
+                    while let first = candidates.first, completed.contains(first) {
+                        candidates.removeFirst()
+                        if let recording = recordings[first], onCandidate(recording) {
+                            candidates = []
+                        }
+                    }
+                }
             }
             return recordings.compactMap { $0 }
         }

@@ -37,11 +37,6 @@ final class ReaderAudioViewModel {
         self.sleepTimer = sleepTimer
     }
 
-    /// Indicates whether the visible reference has a playable recording.
-    func isAvailable(for reference: BibleReference?) -> Bool {
-        reference != nil && loadedReference == reference && recording != nil
-    }
-
     var isPlaying: Bool {
         playback.activeOwnerID == ownerID && playback.isPlaybackRequested
     }
@@ -71,6 +66,11 @@ final class ReaderAudioViewModel {
 
     var displayedVerse: BibleAudioRecording.Verse? {
         recording?.displayedVerse(at: position)
+    }
+
+    /// Indicates whether the visible reference has a playable recording.
+    func isAvailable(for reference: BibleReference?) -> Bool {
+        reference != nil && loadedReference == reference && recording != nil
     }
 
     /// Loads audio for the visible text, requiring verse timings for ranges.
@@ -123,9 +123,25 @@ final class ReaderAudioViewModel {
                 preferredRecordingID = nil
             }
             let sources = try await BibleAudioSource.recordings(
-                for: reference, catalog: catalog, selection: selection, session: session
-            )
-            try Task.checkCancellation()
+                for: reference,
+                catalog: catalog,
+                selection: selection,
+                session: session,
+                preferredRecordingID: currentRecordingID ?? preferredRecordingID
+            ) { source in
+                guard let passage = source.passage(for: reference, verseNumbers: requestedVerses) else {
+                    return false
+                }
+                let shouldPlay = self.chapterTransition?.shouldPlay == true
+                self.chapterTransition = nil
+                self.loadedReference = reference
+                self.recordings = [passage]
+                self.recording = passage
+                if shouldPlay {
+                    self.play()
+                }
+                return true
+            }
 
             var seenIDs = Set<String>()
             recordings = sources.compactMap { source in
@@ -135,16 +151,9 @@ final class ReaderAudioViewModel {
                 }
                 return passage
             }
-            let selectedRecordingID = currentRecordingID ?? preferredRecordingID
-            recording = recordings.first { $0.id == selectedRecordingID } ?? recordings.first
-            loadedReference = reference
-            let shouldPlay = chapterTransition?.shouldPlay == true
-            chapterTransition = nil
-
             if recording == nil {
+                loadedReference = reference
                 close()
-            } else if shouldPlay {
-                play()
             }
         } catch {
             if !Task.isCancelled {
