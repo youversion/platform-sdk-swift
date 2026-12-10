@@ -196,6 +196,24 @@ extension BibleReaderViewModel {
         !isReaderVisible || !isAppActive || isChangingChapter
     }
 
+    /// Where counting the shown chapter as read stands.
+    var readingStatus: ChapterReadingStatus {
+        if chapterArming.countedThisVisit {
+            return ChapterReadingStatus(reference: reference, phase: .counted)
+        }
+        guard fitsOnScreen && chapterVerseWords > 0 && version != nil else {
+            return ChapterReadingStatus(reference: reference, phase: .scrollToEnd)
+        }
+        if isRestoredChapter {
+            return ChapterReadingStatus(reference: reference, phase: .restoredAtLaunch)
+        }
+        return ChapterReadingStatus(
+            reference: reference,
+            phase: readingIsPaused ? .paused : .timing,
+            remaining: max(.zero, readingTime - readingElapsed)
+        )
+    }
+
     /// Runs the reading timer while a chapter that fits on one screen is being
     /// read, pauses it otherwise, and starts it over once the chapter stops fitting.
     func updateReadingTimer() {

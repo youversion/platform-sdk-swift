@@ -370,6 +370,51 @@ import Testing
     }
 
     @Test
+    func readingStatusFollowsAOneScreenChapterThroughItsReadingTime() async {
+        let viewModel = makeReadingViewModel(verseWords: 40, sleep: Self.neverWakes) { _ in }
+        #expect(viewModel.readingStatus.phase == .scrollToEnd)
+
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        viewModel.readingElapsed = .milliseconds(3250)
+        #expect(viewModel.readingStatus.phase == .timing)
+        #expect(viewModel.readingStatus.remainingSeconds == 7)
+
+        viewModel.isAppActive = false
+        #expect(viewModel.readingStatus.phase == .paused)
+
+        viewModel.isAppActive = true
+        viewModel.resetChapterCompleteTracking()
+        #expect(viewModel.readingStatus.phase == .scrollToEnd)
+    }
+
+    @Test
+    func readingStatusReportsACountedChapter() async {
+        let viewModel = makeReadingViewModel { _ in }
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        await viewModel.readingTimer?.value
+        #expect(viewModel.readingStatus.phase == .counted)
+    }
+
+    @Test
+    func readingStatusReportsARestoredChapter() {
+        Support.clearReaderDefaults()
+        defer { Support.clearReaderDefaults() }
+        let viewModel = makeReadingViewModel(reference: nil) { _ in }
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        #expect(viewModel.readingStatus.phase == .restoredAtLaunch)
+    }
+
+    @Test
+    func readingStatusChangesOnlyOnWholeSeconds() {
+        let reference = BibleReference(versionId: Support.versionId, bookId: "JHN", chapter: 1)
+        let early = ChapterReadingStatus(reference: reference, phase: .timing, remaining: .milliseconds(6800))
+        let late = ChapterReadingStatus(reference: reference, phase: .timing, remaining: .milliseconds(6100))
+        let next = ChapterReadingStatus(reference: reference, phase: .timing, remaining: .milliseconds(5900))
+        #expect(early == late)
+        #expect(late != next)
+    }
+
+    @Test
     func aOneScreenChapterCountsAgainOnTheNextVisit() async {
         var callCount = 0
         let viewModel = makeReadingViewModel { _ in callCount += 1 }
