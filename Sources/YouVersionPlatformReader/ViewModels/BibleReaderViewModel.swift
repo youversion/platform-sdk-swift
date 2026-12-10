@@ -73,6 +73,26 @@ final class BibleReaderViewModel: ReaderThemeProviding {
     var chapterArming = ChapterCompletionArming(opensAtChapterTop: true)
     /// Shared across reader instances so only the chapter shown at launch counts as restored.
     static var restoredChapter = RestoredChapter()
+    /// How long a chapter that fits on one screen must stay shown before it counts.
+    var chapterDwell: Duration = .seconds(2)
+    var pendingDisplayCount: Task<Void, Never>?
+    /// Whether the chapter's verses have rendered, as opposed to the loading placeholder.
+    var hasChapterText = false {
+        didSet {
+            if hasChapterText != oldValue {
+                evaluateChapterCompleteFromCachedGeometry()
+            }
+        }
+    }
+    var isReaderVisible = true {
+        didSet {
+            if isReaderVisible {
+                evaluateChapterCompleteFromCachedGeometry()
+            } else {
+                cancelDisplayCount()
+            }
+        }
+    }
 
     // MARK: - UI state of the Reader itself
     var showChrome = true

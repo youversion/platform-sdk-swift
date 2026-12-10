@@ -528,9 +528,13 @@ private struct ReaderContent: View {
             }
         }
         .onAppear {
+            viewModel.isReaderVisible = true
             if let readerNavigation {
                 viewModel.handleNavigationRequest(from: readerNavigation)
             }
+        }
+        .onDisappear {
+            viewModel.isReaderVisible = false
         }
         .environment(viewModel)
         .environment(\.colorScheme, viewModel.colorTheme?.colorScheme ?? .dark)
@@ -732,7 +736,10 @@ private struct ReaderContent: View {
                         }
                 }
             )
-            .onPreferenceChange(VerseAnchorsPreferenceKey.self) { verseAnchors = $0 }
+            .onPreferenceChange(VerseAnchorsPreferenceKey.self) { anchors in
+                verseAnchors = anchors
+                viewModel.hasChapterText = !anchors.isEmpty
+            }
             .onChange(of: viewModel.reference) {
                 verseAnchors = []
                 lastScrolledVerse = nil

@@ -178,6 +178,127 @@ import Testing
         #expect(callCount == 1)
     }
 
+    private func makeShownChapterViewModel(
+        reference: BibleReference? = BibleReference(versionId: Support.versionId, bookId: "JHN", chapter: 1),
+        dwell: Duration = .zero,
+        onChapterComplete: @escaping (BibleReference) -> Void
+    ) -> BibleReaderViewModel {
+        let viewModel = Support.makeViewModel(reference: reference, onChapterComplete: onChapterComplete)
+        viewModel.chapterDwell = dwell
+        viewModel.scrollViewHeight = 800
+        viewModel.versionsViewModel.switchToVersion(Support.makeBibleVersion(id: Support.versionId))
+        viewModel.hasChapterText = true
+        return viewModel
+    }
+
+    @Test
+    func aOneScreenChapterCountsAfterTheDwellWithoutAnyTouch() async {
+        var callCount = 0
+        let viewModel = makeShownChapterViewModel { _ in callCount += 1 }
+
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        await viewModel.pendingDisplayCount?.value
+        #expect(callCount == 1)
+
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        viewModel.handleUserDrag()
+        await viewModel.pendingDisplayCount?.value
+        #expect(callCount == 1)
+    }
+
+    @Test
+    func aOneScreenChapterDoesNotCountBeforeTheDwellEnds() {
+        var callCount = 0
+        let viewModel = makeShownChapterViewModel(dwell: .seconds(60)) { _ in callCount += 1 }
+
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        #expect(viewModel.pendingDisplayCount != nil)
+        #expect(callCount == 0)
+        viewModel.cancelDisplayCount()
+    }
+
+    @Test
+    func aDragBeforeTheDwellEndsCountsOnce() async {
+        var callCount = 0
+        let viewModel = makeShownChapterViewModel(dwell: .milliseconds(50)) { _ in callCount += 1 }
+
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        viewModel.handleUserDrag()
+        #expect(callCount == 1)
+        #expect(viewModel.pendingDisplayCount == nil)
+    }
+
+    @Test
+    func theLoadingPlaceholderDoesNotStartTheDwell() {
+        var callCount = 0
+        let viewModel = makeShownChapterViewModel { _ in callCount += 1 }
+        viewModel.hasChapterText = false
+
+        viewModel.handleScroll(offset: 0, contentHeight: 120)
+        #expect(viewModel.pendingDisplayCount == nil)
+    }
+
+    @Test
+    func aLongChapterDoesNotCountOnDisplay() {
+        var callCount = 0
+        let viewModel = makeShownChapterViewModel { _ in callCount += 1 }
+
+        viewModel.handleScroll(offset: 0, contentHeight: 2000)
+        viewModel.handleScroll(offset: -1200, contentHeight: 2000)
+        #expect(viewModel.pendingDisplayCount == nil)
+    }
+
+    @Test
+    func leavingTheReaderCancelsTheDwell() {
+        var callCount = 0
+        let viewModel = makeShownChapterViewModel(dwell: .seconds(60)) { _ in callCount += 1 }
+
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        viewModel.isReaderVisible = false
+        #expect(viewModel.pendingDisplayCount == nil)
+
+        viewModel.isReaderVisible = true
+        #expect(viewModel.pendingDisplayCount != nil)
+        viewModel.cancelDisplayCount()
+    }
+
+    @Test
+    func showingAnotherChapterCancelsTheDwell() {
+        var callCount = 0
+        let viewModel = makeShownChapterViewModel(dwell: .seconds(60)) { _ in callCount += 1 }
+
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        viewModel.resetChapterCompleteTracking()
+        #expect(viewModel.pendingDisplayCount == nil)
+    }
+
+    @Test
+    func aChapterChangeStartsTheDwellOnceItEnds() async {
+        var callCount = 0
+        let viewModel = makeShownChapterViewModel { _ in callCount += 1 }
+        viewModel.isChangingChapter = true
+
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        #expect(viewModel.pendingDisplayCount == nil)
+
+        viewModel.isChangingChapter = false
+        await viewModel.pendingDisplayCount?.value
+        #expect(callCount == 1)
+    }
+
+    @Test
+    func aRestoredOneScreenChapterDoesNotCountOnDisplay() async {
+        Support.clearReaderDefaults()
+        defer { Support.clearReaderDefaults() }
+        var callCount = 0
+        let viewModel = makeShownChapterViewModel(reference: nil) { _ in callCount += 1 }
+
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        await viewModel.pendingDisplayCount?.value
+        #expect(callCount == 0)
+    }
+
     @Test
     func aOneScreenChapterCountsAgainOnTheNextVisit() {
         var callCount = 0

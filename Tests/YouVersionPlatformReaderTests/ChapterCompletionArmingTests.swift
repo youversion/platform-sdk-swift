@@ -177,6 +177,18 @@ struct ChapterCompletionArmingTests {
     }
 
     @Test
+    func aChapterCountsOnDisplayOncePerVisitUnlessRestored() {
+        var arming = ChapterCompletionArming(opensAtChapterTop: false)
+        #expect(arming.countsOnDisplay)
+
+        arming.consume()
+        #expect(arming.countsOnDisplay == false)
+
+        arming.reset(opensAtChapterTop: true, restoredOnLaunch: true)
+        #expect(arming.countsOnDisplay == false)
+    }
+
+    @Test
     func aRestoredChapterLeftForAnotherStartsAnOrdinaryVisit() {
         var arming = ChapterCompletionArming(opensAtChapterTop: true, restoredOnLaunch: true)
         arming.reset(opensAtChapterTop: true)

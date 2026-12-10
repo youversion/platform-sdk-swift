@@ -8,7 +8,9 @@ import YouVersionPlatformCore
 /// or a programmatic scroll never counts it on their own.
 ///
 /// A chapter that fits on one screen cannot scroll its top out of view, so a
-/// drag while the top is visible stands in for having seen it.
+/// drag while the top is visible stands in for having seen it. Such a chapter
+/// also counts once it has stayed on screen for a short dwell, so a reader who
+/// never touches it still has it counted.
 ///
 /// A chapter restored at launch was not opened by the user this session. It
 /// counts only once its top has actually scrolled out of view, which a chapter
@@ -31,6 +33,11 @@ struct ChapterCompletionArming: Equatable {
     /// Whether reaching the bottom should count the chapter now.
     var isArmed: Bool {
         hasSeenTop && hasUserMoved && !hasCountedThisVisit
+    }
+
+    /// Whether a chapter that fits on one screen may count from being shown.
+    var countsOnDisplay: Bool {
+        !restoredOnLaunch && !hasCountedThisVisit
     }
 
     /// A different chapter is being shown, which starts a new visit.

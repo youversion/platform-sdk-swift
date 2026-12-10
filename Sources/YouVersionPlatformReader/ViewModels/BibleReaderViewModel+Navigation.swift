@@ -172,12 +172,58 @@ extension BibleReaderViewModel {
             && version != nil
             && chapterArming.isArmed
             && !isChangingChapter {
+            cancelDisplayCount()
             chapterArming.consume()
             onChapterComplete?(reference)
+            return
+        }
+
+        if bottomReached && displayCountIsDue {
+            scheduleDisplayCount()
+        } else {
+            cancelDisplayCount()
         }
     }
 
+    /// Whether the whole chapter is on screen and may count once the dwell ends.
+    private var displayCountIsDue: Bool {
+        scrollViewHeight > 0
+            && contentHeight > 0
+            && !overflowsViewport
+            && hasChapterText
+            && version != nil
+            && !isChangingChapter
+            && isReaderVisible
+            && chapterArming.countsOnDisplay
+    }
+
+    /// Restarts the dwell on every layout change, so it runs from the last one.
+    private func scheduleDisplayCount() {
+        pendingDisplayCount?.cancel()
+        let reference = reference
+        let dwell = chapterDwell
+        pendingDisplayCount = Task { [weak self] in
+            // swiftlint:disable:next common_debug_statements
+            try? await Task.sleep(for: dwell)
+            guard !Task.isCancelled, let self, self.reference == reference else {
+                return
+            }
+            self.pendingDisplayCount = nil
+            guard self.displayCountIsDue else {
+                return
+            }
+            self.chapterArming.consume()
+            self.onChapterComplete?(reference)
+        }
+    }
+
+    func cancelDisplayCount() {
+        pendingDisplayCount?.cancel()
+        pendingDisplayCount = nil
+    }
+
     func resetChapterCompleteTracking() {
+        cancelDisplayCount()
         Self.restoredChapter.show(reference)
         chapterArming.reset(
             opensAtChapterTop: !hasPendingVerseTarget,
