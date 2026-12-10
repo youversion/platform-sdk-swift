@@ -71,15 +71,16 @@ final class BibleReaderViewModel: ReaderThemeProviding {
     /// reached check.
     var previousContentHeight: CGFloat = 0
     var chapterArming = ChapterCompletionArming(opensAtChapterTop: true)
+    /// Shared across reader instances so only the chapter shown at launch counts as restored.
+    static var restoredChapter = RestoredChapter()
 
     // MARK: - UI state of the Reader itself
     var showChrome = true
     var lastScrollOffset: CGFloat = 0
     var isChangingChapter = false {
         didSet {
-            // When a chapter-change finishes, re-evaluate using cached geometry
-            // so short chapters reached via prev/next still fire onChapterComplete
-            // without requiring the user to scroll.
+            // When a chapter-change finishes, re-evaluate using the geometry
+            // cached during the change.
             if oldValue && !isChangingChapter {
                 evaluateChapterCompleteFromCachedGeometry()
             }
@@ -300,7 +301,14 @@ final class BibleReaderViewModel: ReaderThemeProviding {
 
         if initialReference != nil {
             setScrollTarget()
+        } else {
+            Self.restoredChapter.launch(reference)
         }
+        Self.restoredChapter.show(reference)
+        chapterArming = ChapterCompletionArming(
+            opensAtChapterTop: true,
+            restoredOnLaunch: Self.restoredChapter.isRestored(reference)
+        )
     }
 
     // Reacts to BibleVersionsViewModel.currentVersion changes by updating

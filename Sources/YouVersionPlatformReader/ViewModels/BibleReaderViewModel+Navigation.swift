@@ -5,6 +5,9 @@ import YouVersionPlatformUI
 /// Used to distinguish between an intentional user scroll and an automatic reader scroll.
 private let userScrollThreshold: CGFloat = 2
 
+/// Absorbs subpixel rounding when comparing the content's bottom with the viewport's.
+private let chapterBottomEpsilon: CGFloat = 8
+
 extension BibleReaderViewModel {
     func goToPreviousChapter() {
         guard let version else {
@@ -105,7 +108,7 @@ extension BibleReaderViewModel {
             return
         }
 
-        chapterArming.onLeadingEdge(offset)
+        chapterArming.onLeadingEdge(offset, overflowsViewport: overflowsViewport)
 
         // An intentional user scroll clears the focus.
         if focusedReference != nil && abs(offset - previousOffset) > userScrollThreshold {
@@ -129,6 +132,21 @@ extension BibleReaderViewModel {
         evaluateChapterCompleteFromCachedGeometry()
     }
 
+    /// The user dragged the reader content.
+    func handleUserDrag() {
+        guard !isChangingChapter else {
+            return
+        }
+        chapterArming.onUserDrag(topIsVisible: lastScrollOffset >= 0)
+        evaluateChapterCompleteFromCachedGeometry()
+    }
+
+    /// Whether the content is tall enough to scroll its top out of the viewport.
+    /// An unmeasured viewport counts as overflowing.
+    private var overflowsViewport: Bool {
+        scrollViewHeight <= 0 || contentHeight > scrollViewHeight + chapterBottomEpsilon
+    }
+
     /// Fires `onChapterComplete` if the latest cached geometry indicates the
     /// bottom of the content is in view. Safe to call any time; gated by
     /// `chapterArming` so it fires once per pass from the top to the bottom.
@@ -137,10 +155,9 @@ extension BibleReaderViewModel {
         // bottom edge (offset + contentHeight) is at or above the viewport's
         // bottom edge (scrollViewHeight). The small epsilon absorbs subpixel
         // rounding so we don't miss a fire by a hair.
-        let bottomEpsilon: CGFloat = 8
         let bottomReached = scrollViewHeight > 0
             && contentHeight > 0
-            && (lastScrollOffset + contentHeight) <= (scrollViewHeight + bottomEpsilon)
+            && (lastScrollOffset + contentHeight) <= (scrollViewHeight + chapterBottomEpsilon)
 
         // Require contentHeight to be stable across two consecutive geometry
         // events. BibleTextView loads its blocks asynchronously, so the first
@@ -161,7 +178,11 @@ extension BibleReaderViewModel {
     }
 
     func resetChapterCompleteTracking() {
-        chapterArming.reset(opensAtChapterTop: !hasPendingVerseTarget)
+        Self.restoredChapter.show(reference)
+        chapterArming.reset(
+            opensAtChapterTop: !hasPendingVerseTarget,
+            restoredOnLaunch: Self.restoredChapter.isRestored(reference)
+        )
         contentHeight = 0
         previousContentHeight = 0
     }

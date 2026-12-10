@@ -709,6 +709,9 @@ private struct ReaderContent: View {
                     } action: { newFrame in
                         viewModel.handleScroll(offset: newFrame.minY, contentHeight: newFrame.height)
                     }
+                    .modifier(UserDragReporter(isEnabled: !verseScrollCoordinator.isScrollPending) {
+                        viewModel.handleUserDrag()
+                    })
                     // Tap anywhere in the reader to clear a focused reference.
                     .simultaneousGesture(
                         viewModel.focusedReference != nil
@@ -815,4 +818,33 @@ private struct ReaderContent: View {
         reference: BibleReference(versionId: 3034, bookId: "PSA", chapter: 117)
     )
     .environment(BibleReaderViewModel.preview)
+}
+
+/// Reports each drag the user starts on the content, once per gesture.
+private struct UserDragReporter: ViewModifier {
+    let isEnabled: Bool
+    let onDrag: () -> Void
+    @State private var isDragging = false
+
+    func body(content: Content) -> some View {
+#if os(tvOS)
+        content
+#else
+        content.simultaneousGesture(
+            DragGesture(minimumDistance: 10)
+                .onChanged { _ in
+                    guard !isDragging else {
+                        return
+                    }
+                    isDragging = true
+                    if isEnabled {
+                        onDrag()
+                    }
+                }
+                .onEnded { _ in
+                    isDragging = false
+                }
+        )
+#endif
+    }
 }

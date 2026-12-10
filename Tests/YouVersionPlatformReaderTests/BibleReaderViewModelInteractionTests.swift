@@ -51,7 +51,7 @@ import Testing
     }
 
     @Test
-    func handleScrollFiresChapterCompleteForShortContentOnceHeightIsStable() {
+    func aOneScreenChapterCountsOnTheFirstDragOnceHeightIsStable() {
         var completedReference: BibleReference?
         let reference = BibleReference(versionId: Support.versionId, bookUSFM: "JHN", chapter: 1)
         let viewModel = Support.makeViewModel(
@@ -61,12 +61,11 @@ import Testing
         viewModel.scrollViewHeight = 800
         viewModel.versionsViewModel.switchToVersion(Support.makeBibleVersion(id: Support.versionId))
 
-        // First geometry event for short content: height is not yet stable
-        // (no prior observation), so the fire is suppressed.
+        // The height is not stable until a second event reports the same value.
         viewModel.handleScroll(offset: 0, contentHeight: 400)
+        viewModel.handleUserDrag()
         #expect(completedReference == nil)
 
-        // Second event with the same height: layout has settled, fire allowed.
         viewModel.handleScroll(offset: 0, contentHeight: 400)
         #expect(completedReference == reference)
     }
@@ -167,6 +166,121 @@ import Testing
         for _ in 0..<5 {
             viewModel.handleScroll(offset: 0, contentHeight: 400)
         }
+        #expect(callCount == 0)
+
+        viewModel.handleUserDrag()
+        #expect(callCount == 1)
+
+        for _ in 0..<5 {
+            viewModel.handleScroll(offset: 0, contentHeight: 400)
+            viewModel.handleUserDrag()
+        }
+        #expect(callCount == 1)
+    }
+
+    @Test
+    func aOneScreenChapterCountsAgainOnTheNextVisit() {
+        var callCount = 0
+        let viewModel = Support.makeViewModel(onChapterComplete: { _ in callCount += 1 })
+        viewModel.scrollViewHeight = 800
+        viewModel.versionsViewModel.switchToVersion(Support.makeBibleVersion(id: Support.versionId))
+
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        viewModel.handleUserDrag()
+        #expect(callCount == 1)
+
+        viewModel.resetChapterCompleteTracking()
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        #expect(callCount == 1)
+
+        viewModel.handleUserDrag()
+        #expect(callCount == 2)
+    }
+
+    @Test
+    func aDragIsIgnoredWhileChangingChapter() {
+        var callCount = 0
+        let viewModel = Support.makeViewModel(onChapterComplete: { _ in callCount += 1 })
+        viewModel.scrollViewHeight = 800
+        viewModel.versionsViewModel.switchToVersion(Support.makeBibleVersion(id: Support.versionId))
+        viewModel.isChangingChapter = true
+
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        viewModel.handleUserDrag()
+        viewModel.isChangingChapter = false
+        #expect(callCount == 0)
+    }
+
+    @Test
+    func aOneScreenChapterOpenedOnALaterVerseCountsOnADrag() {
+        var callCount = 0
+        let reference = BibleReference(versionId: Support.versionId, bookId: "JHN", chapter: 1, verse: 3)
+        let viewModel = Support.makeViewModel(
+            reference: reference,
+            showsFullChapter: true,
+            onChapterComplete: { _ in callCount += 1 }
+        )
+        viewModel.scrollViewHeight = 800
+        viewModel.versionsViewModel.switchToVersion(Support.makeBibleVersion(id: Support.versionId))
+        viewModel.setScrollTarget()
+
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        #expect(callCount == 0)
+
+        viewModel.handleUserDrag()
+        #expect(callCount == 1)
+    }
+
+    @Test
+    func aRestoredOneScreenChapterNeverCounts() {
+        Support.clearReaderDefaults()
+        defer { Support.clearReaderDefaults() }
+        var callCount = 0
+        let viewModel = Support.makeViewModel(reference: nil, onChapterComplete: { _ in callCount += 1 })
+        viewModel.scrollViewHeight = 800
+        viewModel.versionsViewModel.switchToVersion(Support.makeBibleVersion(id: Support.versionId))
+
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        viewModel.handleUserDrag()
+        viewModel.handleScroll(offset: -3, contentHeight: 400)
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        #expect(callCount == 0)
+    }
+
+    @Test
+    func aRestoredLongChapterCountsOnceReadToTheBottom() {
+        Support.clearReaderDefaults()
+        defer { Support.clearReaderDefaults() }
+        var callCount = 0
+        let viewModel = Support.makeViewModel(reference: nil, onChapterComplete: { _ in callCount += 1 })
+        viewModel.scrollViewHeight = 800
+        viewModel.versionsViewModel.switchToVersion(Support.makeBibleVersion(id: Support.versionId))
+
+        viewModel.handleScroll(offset: 0, contentHeight: 2000)
+        viewModel.handleScroll(offset: -600, contentHeight: 2000)
+        viewModel.handleScroll(offset: -1200, contentHeight: 2000)
+        #expect(callCount == 1)
+    }
+
+    @Test
+    func aRestoredChapterIsOrdinaryOnceAnotherChapterIsShown() {
+        Support.clearReaderDefaults()
+        defer { Support.clearReaderDefaults() }
+        var callCount = 0
+        let viewModel = Support.makeViewModel(reference: nil, onChapterComplete: { _ in callCount += 1 })
+        viewModel.scrollViewHeight = 800
+        viewModel.versionsViewModel.switchToVersion(Support.makeBibleVersion(id: Support.versionId))
+
+        viewModel.reference = BibleReference(versionId: Support.versionId, bookId: "JHN", chapter: 2)
+        viewModel.resetChapterCompleteTracking()
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        viewModel.handleUserDrag()
         #expect(callCount == 1)
     }
 
@@ -226,6 +340,7 @@ import Testing
 
         viewModel.handleScroll(offset: 0, contentHeight: 400)
         viewModel.handleScroll(offset: 0, contentHeight: 400)
+        viewModel.handleUserDrag()
         #expect(callCount == 1)
     }
 
@@ -265,11 +380,12 @@ import Testing
         #expect(viewModel.showChrome)
         #expect(callCount == 0)
 
-        // The geometry was recorded, so the moment the guard clears, the
-        // didSet on isChangingChapter re-evaluates and fires onChapterComplete.
-        // This is what allows short chapters reached via prev/next to fire
-        // without requiring any user scroll.
+        // The geometry was recorded, so the first drag after the guard clears
+        // counts the chapter without waiting for another geometry event.
         viewModel.isChangingChapter = false
+        #expect(callCount == 0)
+
+        viewModel.handleUserDrag()
         #expect(callCount == 1)
     }
 
