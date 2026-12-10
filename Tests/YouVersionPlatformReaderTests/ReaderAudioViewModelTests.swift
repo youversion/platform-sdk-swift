@@ -235,31 +235,41 @@ struct ReaderAudioViewModelTests {
     }
 
     @Test func sleepTimerPreventsPlaybackFromRestartingAfterAChapterLoad() async throws {
-        let session = session(holdsNextChapter: true)
-        let audio = ReaderAudioViewModel(playback: BibleAudioPlayback())
+        let pendingChapter = PendingChapter()
+        let requestID = UUID().uuidString
+        await ReaderAudioURLProtocol.pendingChapters.register(pendingChapter, for: requestID)
+        let session = session(holdingChapterFor: requestID)
+        let (deadline, expiry) = AsyncStream<Void>.makeStream()
+        let timer = ReaderAudioSleepTimer { _ in
+            var sleeper = deadline.makeAsyncIterator()
+            _ = await sleeper.next()
+        }
+        let audio = ReaderAudioViewModel(playback: BibleAudioPlayback(), sleepTimer: timer)
         defer {
             audio.close()
+            expiry.finish()
             session.finishTasksAndInvalidate()
+            Task { await ReaderAudioURLProtocol.pendingChapters.release(for: requestID) }
         }
 
         await audio.update(for: chapter(1), session: session)
         try #require(audio.recording != nil)
         audio.openLyrics()
         try #require(audio.isPlaying)
-        audio.setSleepTimer(.seconds(1))
+        audio.setSleepTimer(.seconds(10))
+        let expiryTask = try #require(timer.expiryTask)
         let next = chapter(2)
         audio.prepareChapterChange(to: try #require(next.reference))
         #expect(audio.isChangingChapter)
         let loading = Task { await audio.update(for: next, session: session) }
-        let pendingChapter = ReaderAudioURLProtocol.pendingChapter
-        defer { Task { await pendingChapter.release() } }
-
         try await waitUntil { await pendingChapter.isLoading }
         #expect(audio.isChangingChapter)
         #expect(audio.loadedReference == nil)
         #expect(audio.sleepTimerDuration != nil)
-        try await waitUntil { audio.sleepTimerDuration == nil }
-        await pendingChapter.release()
+        expiry.finish()
+        await expiryTask.value
+        #expect(audio.sleepTimerDuration == nil)
+        await ReaderAudioURLProtocol.pendingChapters.release(for: requestID)
         await loading.value
 
         #expect(!audio.isChangingChapter)
@@ -276,12 +286,12 @@ struct ReaderAudioViewModelTests {
         )
     }
 
-    private func session(holdsNextChapter: Bool = false, hasTimings: Bool = true) -> URLSession {
+    private func session(holdingChapterFor requestID: String? = nil, hasTimings: Bool = true) -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [ReaderAudioURLProtocol.self]
         var headers: [String: String] = [:]
-        if holdsNextChapter {
-            headers[ReaderAudioURLProtocol.holdHeader] = "true"
+        if let requestID {
+            headers[ReaderAudioURLProtocol.holdHeader] = requestID
         }
         if !hasTimings {
             headers[ReaderAudioURLProtocol.untimedHeader] = "true"
@@ -302,7 +312,7 @@ struct ReaderAudioViewModelTests {
 private final class ReaderAudioURLProtocol: URLProtocol, @unchecked Sendable {
     static let holdHeader = "X-Hold-Next-Chapter"
     static let untimedHeader = "X-Untimed-Recording"
-    static let pendingChapter = PendingChapter()
+    static let pendingChapters = PendingChapters()
 
     override class func canInit(with request: URLRequest) -> Bool { true }
 
@@ -347,9 +357,9 @@ private final class ReaderAudioURLProtocol: URLProtocol, @unchecked Sendable {
             "playback_sources":[{"url":"https://example.test/\(recording).mp3","format":"mp3"}],
             "timings":\(timings)}
             """
-        if recording == "recording" && chapter == "2" && request.value(forHTTPHeaderField: Self.holdHeader) == "true" {
+        if recording == "recording" && chapter == "2", let requestID = request.value(forHTTPHeaderField: Self.holdHeader) {
             Task { @Sendable [self] in
-                await Self.pendingChapter.hold()
+                await Self.pendingChapters.hold(for: requestID)
                 respond(url: url, json: json)
             }
         } else {
@@ -374,6 +384,23 @@ private final class ReaderAudioURLProtocol: URLProtocol, @unchecked Sendable {
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Data(json.utf8))
         client?.urlProtocolDidFinishLoading(self)
+    }
+}
+
+/// Routes each blocked chapter response to its own test.
+private actor PendingChapters {
+    private var chapters: [String: PendingChapter] = [:]
+
+    func register(_ chapter: PendingChapter, for requestID: String) {
+        chapters[requestID] = chapter
+    }
+
+    func hold(for requestID: String) async {
+        await chapters[requestID]?.hold()
+    }
+
+    func release(for requestID: String) async {
+        await chapters.removeValue(forKey: requestID)?.release()
     }
 }
 

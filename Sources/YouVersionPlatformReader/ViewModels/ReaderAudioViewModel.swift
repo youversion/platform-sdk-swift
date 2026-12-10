@@ -27,12 +27,13 @@ final class ReaderAudioViewModel {
     private var chapterTransition: ChapterTransition?
     @ObservationIgnored private var preferredRecordingID: String?
     @ObservationIgnored private var catalog: BibleAudioSource.Catalog?
-    @ObservationIgnored private let sleepTimer = ReaderAudioSleepTimer()
+    @ObservationIgnored private let sleepTimer: ReaderAudioSleepTimer
     private var idlePosition: TimeInterval?
 
-    /// Allows independent Reader playback in tests while sharing the transport in the SDK UI.
-    init(playback: BibleAudioPlayback = .shared) {
+    /// Allows tests to control transport and timer expiry independently of the SDK UI.
+    init(playback: BibleAudioPlayback = .shared, sleepTimer: ReaderAudioSleepTimer = ReaderAudioSleepTimer()) {
         self.playback = playback
+        self.sleepTimer = sleepTimer
     }
 
     /// Indicates whether the visible reference has a playable recording.

@@ -15,9 +15,17 @@ struct ReaderAudioDrawer: View {
     @State private var compactHeight: CGFloat?
     let navigation: Navigation
 
+    private static let transportIconWidth: CGFloat = 24
+    private static let transportTouchWidth: CGFloat = 44
+
     enum Navigation {
         case verses
         case chapters(destination: (Bool) -> BibleReference?, navigate: (BibleReference) -> Void)
+    }
+
+    private enum TransportStep: String {
+        case chapter
+        case verse
     }
 
     var body: some View {
@@ -110,7 +118,10 @@ struct ReaderAudioDrawer: View {
                     action: audio.toggleDrawer
                 )
                 .foregroundStyle(reader.readerTextMutedColor)
-                .accessibilityLabel(audio.showsDrawer ? ReaderAudioStrings.collapseControls : ReaderAudioStrings.expandControls)
+                .accessibilityLabel(
+                    audio.showsDrawer ? String.localizedPendingSync("audio.collapseControls") :
+                        String.localizedPendingSync("audio.expandControls")
+                )
                 Spacer()
                 if !audio.showsDrawer && audio.recording != nil {
                     audioButton(
@@ -128,7 +139,7 @@ struct ReaderAudioDrawer: View {
     }
 
     private var transportControls: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 24) {
             chapterButton(isNext: false)
             verseButton(isNext: false)
             Button(action: audio.togglePlayback) {
@@ -143,12 +154,16 @@ struct ReaderAudioDrawer: View {
             verseButton(isNext: true)
             chapterButton(isNext: true)
         }
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     private func verseButton(isNext: Bool) -> some View {
-        let icon = isNext ? "forward.fill" : "backward.fill"
         let verse = audio.adjacentVerse(isNext: isNext)
-        return audioButton(icon, identifier: isNext ? "readerAudioNextVerse" : "readerAudioPreviousVerse") {
+        return transportButton(
+            .verse,
+            isNext: isNext,
+            identifier: isNext ? "readerAudioNextVerse" : "readerAudioPreviousVerse"
+        ) {
             audio.moveVerse(isNext: isNext)
         }
         .accessibilityLabel(Text(verbatim: verse?.textReferences.map { reference in
@@ -161,8 +176,11 @@ struct ReaderAudioDrawer: View {
     private func chapterButton(isNext: Bool) -> some View {
         if case .chapters(let destination, let navigate) = navigation {
             let reference = destination(isNext)
-            let icon = isNext ? "forward.end.fill" : "backward.end.fill"
-            audioButton(icon, identifier: isNext ? "readerAudioNextChapter" : "readerAudioPreviousChapter") {
+            transportButton(
+                .chapter,
+                isNext: isNext,
+                identifier: isNext ? "readerAudioNextChapter" : "readerAudioPreviousChapter"
+            ) {
                 if let reference, !audio.isChangingChapter {
                     navigate(reference)
                 }
@@ -206,7 +224,8 @@ struct ReaderAudioDrawer: View {
                 "\(start.formatted(.number.grouping(.never)))–\(end.formatted(.number.grouping(.never)))"
         }
         let isSingleVerse = references.count == 1 && references.first?.verseStart == references.first?.verseEnd
-        let format = isSingleVerse ? ReaderAudioStrings.verseIndicator : ReaderAudioStrings.versesIndicator
+        let format = isSingleVerse ? String.localizedPendingSync("audio.verseIndicator") :
+            String.localizedPendingSync("audio.versesIndicator")
         let placeholder = isSingleVerse ? "{{verse}}" : "{{verses}}"
         return format.replacingOccurrences(of: placeholder, with: ranges.formatted(.list(type: .and)))
     }
@@ -316,12 +335,12 @@ struct ReaderAudioDrawer: View {
     private var sleepTimerMenu: some View {
         Menu {
             Picker(selection: Binding(get: { audio.sleepTimerDuration }, set: { audio.setSleepTimer($0) })) {
-                Text(ReaderAudioStrings.sleepTimerOff).tag(nil as Duration?)
+                Text(String.localized("audio.sleepTimerOff")).tag(nil as Duration?)
                 ForEach(ReaderAudioViewModel.sleepTimerOptions, id: \.self) { duration in
                     Text(timerLabel(duration)).tag(Optional(duration))
                 }
             } label: {
-                Text(ReaderAudioStrings.sleepTimer)
+                Text(String.localized("audio.sleepTimer"))
             }
         } label: {
             Image(systemName: audio.sleepTimerDuration == nil ? "clock" : "clock.fill")
@@ -329,8 +348,8 @@ struct ReaderAudioDrawer: View {
                 .readerIconButton()
         }
         .menuStyle(.borderlessButton)
-        .accessibilityLabel(ReaderAudioStrings.sleepTimer)
-        .accessibilityValue(audio.sleepTimerDuration.map(timerLabel) ?? ReaderAudioStrings.sleepTimerOff)
+        .accessibilityLabel(String.localized("audio.sleepTimer"))
+        .accessibilityValue(audio.sleepTimerDuration.map(timerLabel) ?? String.localized("audio.sleepTimerOff"))
         .accessibilityIdentifier("readerAudioSleepTimer")
     }
 
@@ -378,7 +397,7 @@ struct ReaderAudioDrawer: View {
         } label: {
             HStack(spacing: 6) {
                 if audio.showsLyrics {
-                    Text(ReaderAudioStrings.switchNarrator)
+                    Text(String.localized("audio.switchNarrator"))
                 } else {
                     Text(verbatim: selectedTitle)
                 }
@@ -407,7 +426,8 @@ struct ReaderAudioDrawer: View {
         guard recording.isDramatized else {
             return recording.title
         }
-        return ReaderAudioStrings.dramatizedNarrator.replacingOccurrences(of: "{{narrator}}", with: recording.title)
+        return String.localizedPendingSync("audio.dramatizedNarrator")
+            .replacingOccurrences(of: "{{narrator}}", with: recording.title)
     }
 
     private func attribution(title: String, copyright: String?) -> some View {
@@ -452,6 +472,33 @@ struct ReaderAudioDrawer: View {
         }
         .multilineTextAlignment(.center)
         .padding()
+    }
+
+    private func transportButton(
+        _ step: TransportStep,
+        isNext: Bool,
+        identifier: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        let direction = isNext ? "next" : "previous"
+        let imageWidth: CGFloat = step == .chapter ? 24.2 : 25.4
+        let imageHeight: CGFloat? = step == .chapter ? 22 : nil
+        // Center the visible artwork within the transparent SVG canvas and space the row by that width.
+        let artworkWidth: CGFloat = step == .chapter ? 19.6 : Self.transportIconWidth
+        let centerOffset = (imageWidth - artworkWidth) / 2
+        return Button(action: action) {
+            Image("audio-\(direction)-\(step.rawValue)", bundle: .YouVersionReaderBundle)
+                .resizable()
+                .scaledToFit()
+                .frame(width: imageWidth, height: imageHeight)
+                .offset(x: isNext ? -centerOffset : centerOffset)
+                .flipsForRightToLeftLayoutDirection(true)
+                .frame(width: Self.transportTouchWidth, height: Self.transportTouchWidth)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(identifier)
+        .padding(.horizontal, (artworkWidth - Self.transportTouchWidth) / 2)
     }
 
     private func audioButton(_ icon: String, identifier: String, action: @escaping () -> Void) -> some View {
