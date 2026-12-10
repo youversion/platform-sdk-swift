@@ -14,6 +14,7 @@ struct ReaderAudioDrawer: View {
     @State private var expandedHeight: CGFloat?
     @State private var compactHeight: CGFloat?
     let navigation: Navigation
+    let isInLyrics: Bool
 
     private static let transportIconWidth: CGFloat = 24
     private static let transportTouchWidth: CGFloat = 44
@@ -32,7 +33,7 @@ struct ReaderAudioDrawer: View {
         VStack(spacing: 8) {
             header
             if let recording = audio.recording, !audio.isChangingChapter {
-                if audio.showsDrawer {
+                if showsDrawer {
                     ReaderAudioTransport { transportControls }
                     timeline(recording: recording)
                     recordingDetails(recording)
@@ -40,7 +41,7 @@ struct ReaderAudioDrawer: View {
                     attribution(title: recording.title, copyright: recording.copyright)
                 }
             } else {
-                if audio.showsDrawer {
+                if showsDrawer {
                     transportControls
                         .disabled(true)
                         .opacity(0.45)
@@ -54,7 +55,7 @@ struct ReaderAudioDrawer: View {
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
             if audio.recording != nil && !audio.isChangingChapter {
-                if audio.showsDrawer {
+                if showsDrawer {
                     expandedHeight = height
                 } else {
                     compactHeight = height
@@ -62,12 +63,12 @@ struct ReaderAudioDrawer: View {
             }
         }
         .frame(height: loadingHeight, alignment: .top)
-        .padding(.horizontal, audio.showsLyrics ? 18 : 12)
-        .padding(.top, audio.showsLyrics && audio.showsDrawer ? 12 : 0)
-        .padding(.bottom, audio.showsLyrics ? 14 : 12)
+        .padding(.horizontal, isInLyrics ? 18 : 12)
+        .padding(.top, isInLyrics && showsDrawer ? 12 : 0)
+        .padding(.bottom, isInLyrics ? 14 : 12)
         .background {
             let shape = RoundedRectangle(cornerRadius: 20)
-            if audio.showsLyrics {
+            if isInLyrics {
                 shape.fill(colorScheme == .light ? Color.white : reader.readerButtonPrimaryColor)
                     .overlay {
                         shape.strokeBorder(Color.primary.opacity(0.10), lineWidth: 1)
@@ -79,18 +80,22 @@ struct ReaderAudioDrawer: View {
         }
         .frame(maxWidth: 600)
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, audio.showsLyrics ? 16 : 12)
-        .padding(.bottom, audio.showsLyrics ? 10 : 6)
+        .padding(.horizontal, isInLyrics ? 16 : 12)
+        .padding(.bottom, isInLyrics ? 10 : 6)
         .onChange(of: audio.recording?.clip) { _, _ in
             scrubPosition = nil
         }
+    }
+
+    private var showsDrawer: Bool {
+        isInLyrics ? audio.showsDrawer : audio.readerChrome.showsDrawer
     }
 
     private var loadingHeight: CGFloat? {
         guard audio.isChangingChapter else {
             return nil
         }
-        return audio.showsDrawer ? expandedHeight : compactHeight
+        return showsDrawer ? expandedHeight : compactHeight
     }
 
     private var header: some View {
@@ -113,23 +118,23 @@ struct ReaderAudioDrawer: View {
             }
             HStack {
                 audioButton(
-                    audio.showsDrawer ? "chevron.down" : "chevron.up",
-                    identifier: audio.showsDrawer ? "readerAudioCollapse" : "readerAudioExpand",
+                    showsDrawer ? "chevron.down" : "chevron.up",
+                    identifier: showsDrawer ? "readerAudioCollapse" : "readerAudioExpand",
                     action: audio.toggleDrawer
                 )
                 .foregroundStyle(reader.readerTextMutedColor)
                 .accessibilityLabel(
-                    audio.showsDrawer ? String.localizedPendingSync("audio.collapseControls") :
+                    showsDrawer ? String.localizedPendingSync("audio.collapseControls") :
                         String.localizedPendingSync("audio.expandControls")
                 )
                 Spacer()
-                if !audio.showsDrawer && audio.recording != nil {
+                if !showsDrawer && audio.recording != nil {
                     audioButton(
                         audio.isPlaying ? "pause.fill" : "play.fill",
                         identifier: "readerAudioCollapsedPlayPause",
                         action: audio.togglePlayback
                     )
-                } else if !audio.showsLyrics && audio.recording != nil {
+                } else if !isInLyrics && audio.recording != nil {
                     audioButton("text.alignleft", identifier: "readerAudioShowLyrics", action: audio.openLyrics)
                     .accessibilityLabel(String.localized("versionInfo.readButton"))
                     .disabled(audio.isChangingChapter)
@@ -276,7 +281,7 @@ struct ReaderAudioDrawer: View {
 
     @ViewBuilder
     private var speedMenu: some View {
-        if audio.showsLyrics {
+        if isInLyrics {
 #if os(tvOS)
             nativeSpeedMenu
 #else
@@ -361,11 +366,11 @@ struct ReaderAudioDrawer: View {
     private func recordingDetails(_ recording: BibleAudioRecording.Passage) -> some View {
         if audio.recordings.count > 1 {
             narratorMenu(recording: recording)
-        } else if !audio.showsLyrics {
+        } else if !isInLyrics {
             Text(verbatim: narratorTitle(for: recording)).font(.caption)
         }
 
-        if audio.showsLyrics {
+        if isInLyrics {
             attribution(title: recording.title, copyright: recording.copyright)
         } else if let copyright = recording.copyright {
             Text(verbatim: copyright.split(whereSeparator: \.isWhitespace).joined(separator: " "))
@@ -396,7 +401,7 @@ struct ReaderAudioDrawer: View {
             }
         } label: {
             HStack(spacing: 6) {
-                if audio.showsLyrics {
+                if isInLyrics {
                     Text(String.localized("audio.switchNarrator"))
                 } else {
                     Text(verbatim: selectedTitle)
@@ -409,7 +414,7 @@ struct ReaderAudioDrawer: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 5)
             .overlay {
-                if audio.showsLyrics {
+                if isInLyrics {
                     Capsule().strokeBorder(Color.primary.opacity(0.18), lineWidth: 1)
                 }
             }

@@ -12,7 +12,6 @@ struct ReaderNavigationPickers: View {
     }
 
     @Environment(BibleReaderViewModel.self) private var viewModel
-    @Environment(ReaderAudioViewModel.self) private var audio
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState(for: .voiceOver) private var focusedControl: FocusedControl?
@@ -74,11 +73,10 @@ struct ReaderNavigationPickers: View {
         .buttonStyle(.plain)
         .opacity(viewModel.showChrome ? 1 : 0)
         .allowsHitTesting(viewModel.showChrome)
-        .accessibilityHidden(audio.showsLyrics || !viewModel.showChrome)
+        .accessibilityHidden(!viewModel.showChrome)
         .overlay {
             if !viewModel.showChrome {
                 compactNavigation
-                    .accessibilityHidden(audio.showsLyrics)
             }
         }
         .disabled(viewModel.version == nil)

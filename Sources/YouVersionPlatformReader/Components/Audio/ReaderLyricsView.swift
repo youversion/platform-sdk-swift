@@ -13,7 +13,7 @@ struct ReaderLyricsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ReaderLyricsTextArea(resumesScrollingAt: $resumesScrollingAt)
+            ReaderLyricsTextArea(resumesScrollingAt: $resumesScrollingAt, showsText: showsText)
                 .opacity(showsText ? 1 : 0)
                 .accessibilityHidden(!showsText)
                 .allowsHitTesting(showsText)
@@ -28,7 +28,7 @@ struct ReaderLyricsView: View {
                     .accessibilityIdentifier("readerLyricsBack")
                     .padding(.horizontal, 12)
                 }
-            ReaderAudioDrawer(navigation: navigation)
+            ReaderAudioDrawer(navigation: navigation, isInLyrics: true)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(.rect)
@@ -48,6 +48,7 @@ private struct ReaderLyricsTextArea: View {
     @Environment(ReaderAudioViewModel.self) private var audio
     @Binding var resumesScrollingAt: ContinuousClock.Instant
     @State private var chapter: (reference: BibleReference, outcome: Result<BibleTextNode?, Error>)?
+    let showsText: Bool
 
     var body: some View {
         let reference = audio.loadedReference
@@ -59,7 +60,7 @@ private struct ReaderLyricsTextArea: View {
                         ReaderLyricsPassage(
                             resumesScrollingAt: $resumesScrollingAt,
                             reference: reference, chapter: text, height: geometry.size.height,
-                            verse: audio.displayedVerse, clip: audio.recording?.clip
+                            verse: audio.displayedVerse, clip: audio.recording?.clip, showsText: showsText
                         )
                     case .failure(YouVersionAPIError.notPermitted):
                         Text(String.localized("versionUnavailableAutoSelectedMessage"))
@@ -95,6 +96,7 @@ private struct ReaderLyricsTextArea: View {
 
 private struct ReaderLyricsPassage: View {
     @Environment(BibleReaderViewModel.self) private var reader
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .title2) private var verseFontSize = 26.0
     @Binding var resumesScrollingAt: ContinuousClock.Instant
     let reference: BibleReference
@@ -102,6 +104,7 @@ private struct ReaderLyricsPassage: View {
     let height: CGFloat
     let verse: BibleAudioRecording.Verse?
     let clip: BibleAudioClip?
+    let showsText: Bool
 
     private static let backButtonClearance: CGFloat = 48
     private static let bottomClearance: CGFloat = 12
@@ -113,15 +116,21 @@ private struct ReaderLyricsPassage: View {
             let maximumSize = max(minimumSize, verseFontSize)
             let sizeStep = (maximumSize - minimumSize) / 4
             let references = verse.textReferences
-            ViewThatFits(in: .vertical) {
-                centeredText(references, fontSize: maximumSize)
-                centeredText(references, fontSize: maximumSize - sizeStep)
-                centeredText(references, fontSize: (maximumSize + minimumSize) / 2)
-                centeredText(references, fontSize: minimumSize + sizeStep)
-                centeredText(references, fontSize: minimumSize)
-                scrollingText(references, fontSize: minimumSize, times: verse.startSeconds...verse.endSeconds)
+            ZStack {
+                ViewThatFits(in: .vertical) {
+                    centeredText(references, fontSize: maximumSize)
+                    centeredText(references, fontSize: maximumSize - sizeStep)
+                    centeredText(references, fontSize: (maximumSize + minimumSize) / 2)
+                    centeredText(references, fontSize: minimumSize + sizeStep)
+                    centeredText(references, fontSize: minimumSize)
+                    scrollingText(references, fontSize: minimumSize, times: verse.startSeconds...verse.endSeconds)
+                }
+                .id(references)
+                .transition(ReaderLyricsVerseTransition())
             }
-            .id(references)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
+            .animation(showsText && !reduceMotion ? ReaderLyricsVerseTransition.animation : nil, value: references)
         } else if let clip {
             scrollingText([reference], fontSize: minimumSize, times: clip.startSeconds...clip.endSeconds)
                 .id(reference)
@@ -158,6 +167,52 @@ private struct ReaderLyricsPassage: View {
                 renderHeadlines: false
             )
         )
+    }
+}
+
+/// Reproduces the overlapping verse motion from LyricsAnimationLab.
+private struct ReaderLyricsVerseTransition: Transition {
+    static let animation = Animation.linear(duration: 0.65)
+
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        content
+            .modifier(ReaderLyricsVerseMotion(phase: phase.value))
+            .zIndex(phase == .didDisappear ? 1 : 0)
+            .accessibilityHidden(phase == .didDisappear)
+            .allowsHitTesting(phase != .didDisappear)
+    }
+}
+
+private struct ReaderLyricsVerseMotion: ViewModifier, Animatable {
+    var phase: Double
+
+    private static let overlap = 0.8
+    private static let fade = 0.75
+    private static let minimumScale = 0.85
+    private static let maximumBlur = 8.0
+    private static let travel = 64.0
+
+    nonisolated var animatableData: Double {
+        get { phase }
+        set { phase = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        let span = 1 / (2 - Self.overlap)
+        let isEntering = phase < 0
+        let progress = isEntering ? clamp((1 + phase - (1 - span)) / span) : clamp(phase / span)
+        let eased = progress * progress * (3 - 2 * progress)
+        let distance = isEntering ? 1 - eased : eased
+        let visibility = isEntering ? progress : 1 - progress
+        return content
+            .scaleEffect(1 - (1 - Self.minimumScale) * distance)
+            .blur(radius: Self.maximumBlur * distance)
+            .offset(y: (isEntering ? 1 : -1) * Self.travel * distance)
+            .opacity(clamp(visibility / Self.fade))
+    }
+
+    private func clamp(_ value: Double) -> Double {
+        min(1, max(0, value))
     }
 }
 

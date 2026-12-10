@@ -4,11 +4,11 @@ import YouVersionPlatformCore
 /// Actions participate in the host toolbar; chapter arrows join them on a vertical edge.
 struct ReaderSystemToolbar: ToolbarContent {
     @Environment(BibleReaderViewModel.self) private var viewModel
-    @Environment(ReaderAudioViewModel.self) private var audio
     let layout: ReaderNavigationLayout
+    let showsReaderActions: Bool
 
     var body: some ToolbarContent {
-        if !audio.showsLyrics {
+        if showsReaderActions {
             ToolbarItemGroup(placement: .primaryAction) {
                 if layout.usesSystemChapterNavigation {
                     chapterNavigation
@@ -70,12 +70,13 @@ struct ReaderSystemToolbar: ToolbarContent {
 /// Visibility and minimization remain host-owned unless its stack is dedicated to the reader.
 struct ReaderToolbarModifier: ViewModifier {
     let layout: ReaderNavigationLayout
+    let showsReaderActions: Bool
 
     func body(content: Content) -> some View {
         Group {
             if layout.usesSystemToolbar {
                 content.toolbar {
-                    ReaderSystemToolbar(layout: layout)
+                    ReaderSystemToolbar(layout: layout, showsReaderActions: showsReaderActions)
                 }
             } else {
                 content

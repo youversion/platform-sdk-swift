@@ -44,6 +44,7 @@ struct ReaderAudioViewModelTests {
         try #require(audio.recording != nil)
         audio.openLyrics()
         try #require(audio.isPlaying && audio.showsLyrics && audio.showsDrawer)
+        #expect(!audio.readerChrome.showsDrawer && !audio.readerChrome.hasOpenedAudio)
 
         audio.dismissLyrics(keepsPlaying: keepsPlaying)
 
@@ -51,6 +52,14 @@ struct ReaderAudioViewModelTests {
         #expect(audio.hasOpenedAudio == keepsPlaying)
         #expect(audio.isPlaying == keepsPlaying)
         #expect((playback.activeOwnerID != nil) == keepsPlaying)
+
+        if keepsPlaying {
+            audio.toggleDrawer()
+            audio.openLyrics()
+            audio.toggleDrawer()
+            #expect(audio.showsLyrics && !audio.showsDrawer)
+            #expect(audio.readerChrome.showsDrawer && audio.readerChrome.hasOpenedAudio)
+        }
     }
 
     @Test(arguments: [false, true])

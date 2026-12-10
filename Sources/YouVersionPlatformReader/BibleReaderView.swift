@@ -333,6 +333,7 @@ private struct ReaderContent: View {
         )
         let sharesTopTabRow = tabLocation == .top && !layout.usesSystemToolbar
         let audioRequest = viewModel.audioRequest
+        let isReaderCovered = lyricsPresentationID != nil && lyricsPresentationID == revealedLyricsPresentationID
         let reader = GeometryReader { geometry in
             mainScroller
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -346,13 +347,13 @@ private struct ReaderContent: View {
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     if viewModel.showingVerseActionsDrawer && !verseActions.isEmpty {
                         verseActionDrawer.frame(maxWidth: BibleReaderView.contentMaximumWidth)
-                    } else if usesAudioDrawer && audio.showsDrawer && !audio.showsLyrics {
-                        ReaderAudioDrawer(navigation: audioNavigation)
+                    } else if usesAudioDrawer && audio.readerChrome.showsDrawer {
+                        ReaderAudioDrawer(navigation: audioNavigation, isInLyrics: false)
                     } else if layout.placement == .bottomBar {
                         ReaderNavigationBar(layout: layout, isUpperBar: false, width: geometry.size.width)
                     }
                 }
-                .modifier(ReaderToolbarModifier(layout: layout))
+                .modifier(ReaderToolbarModifier(layout: layout, showsReaderActions: !isReaderCovered))
                 .modifier(ReaderPickerPresentationModifier())
                 .overlay(alignment: .top) {
                     viewModel.readerCanvasPrimaryColor
@@ -382,7 +383,7 @@ private struct ReaderContent: View {
         }
         ZStack {
             reader
-                .opacity(lyricsPresentationID == nil ? 1 : 0)
+                .opacity(isReaderCovered ? 0 : 1)
                 .accessibilityHidden(audio.showsLyrics)
                 .allowsHitTesting(!audio.showsLyrics)
 

@@ -98,7 +98,7 @@ struct ReaderNavigationBar: View {
             if laysOutExpandedChrome, let action = layout.primaryAction, !laysOutAudioButton {
                 ReaderNavigationActionButton(action: action)
                     .modifier(ReaderNavigationCapsule())
-                    .modifier(ChromeVisibility(isVisible: viewModel.showChrome && !audio.showsLyrics))
+                    .modifier(ChromeVisibility(isVisible: viewModel.showChrome))
             }
             ReaderNavigationPickers(
                 width: min(width, Self.bottomBarMaximumWidth) - 24
@@ -125,7 +125,7 @@ struct ReaderNavigationBar: View {
     }
 
     private var showsAudioDrawerControls: Bool {
-        usesAudioDrawer && audio.hasOpenedAudio
+        usesAudioDrawer && audio.readerChrome.hasOpenedAudio
     }
 
     private var audioWidth: CGFloat {
@@ -136,7 +136,7 @@ struct ReaderNavigationBar: View {
     private var audioButton: some View {
         if laysOutAudioButton {
             ReaderAudioToolbarButton(showsDrawerControls: showsAudioDrawerControls)
-                .modifier(ChromeVisibility(isVisible: viewModel.showChrome && !audio.showsLyrics))
+                .modifier(ChromeVisibility(isVisible: viewModel.showChrome))
         }
     }
 
@@ -144,12 +144,12 @@ struct ReaderNavigationBar: View {
         HStack(spacing: 8) {
             if let action = layout.upperAction {
                 ReaderNavigationActionButton(action: action)
-            } else if layout.primaryAction == .search && (laysOutAudioButton || (usesAudioDrawer && audio.showsDrawer)) {
+            } else if layout.primaryAction == .search && (laysOutAudioButton || (usesAudioDrawer && audio.readerChrome.showsDrawer)) {
                 ReaderNavigationActionButton(action: .search)
             }
             BibleReaderHeaderMenuView(actions: layout.menuActions)
         }
-        .modifier(ChromeVisibility(isVisible: viewModel.showChrome && !audio.showsLyrics))
+        .modifier(ChromeVisibility(isVisible: viewModel.showChrome))
     }
 
 }

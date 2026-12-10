@@ -18,6 +18,7 @@ final class ReaderAudioViewModel {
     private(set) var showsLyrics = false
     private(set) var showsDrawer = false
     private(set) var hasOpenedAudio = false
+    private var readerChromeBeforeLyrics = (showsDrawer: false, hasOpenedAudio: false)
     private(set) var rate: Float = 1
 
     static let sleepTimerOptions = [5, 10, 15, 30, 60, 120].map { Duration.seconds($0 * 60) }
@@ -52,6 +53,11 @@ final class ReaderAudioViewModel {
             return nil
         }
         return loadedReference
+    }
+
+    /// The Reader stays in its current layout while Lyrics slides over it.
+    var readerChrome: (showsDrawer: Bool, hasOpenedAudio: Bool) {
+        showsLyrics ? readerChromeBeforeLyrics : (showsDrawer, hasOpenedAudio)
     }
 
     var sleepTimerDuration: Duration? { sleepTimer.duration }
@@ -149,9 +155,10 @@ final class ReaderAudioViewModel {
 
     /// Opens Lyrics and starts playback from its current position.
     func openLyrics() {
-        guard recording != nil else {
+        guard recording != nil && !showsLyrics else {
             return
         }
+        readerChromeBeforeLyrics = (showsDrawer, hasOpenedAudio)
         let shouldStartPlayback = !hasOpenedAudio
         hasOpenedAudio = true
         showsLyrics = true
