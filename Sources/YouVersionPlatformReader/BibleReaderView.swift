@@ -111,7 +111,7 @@ public struct BibleReaderView: View {
 
     /// Temporary API that enables the audio drawer in the Reader. Defaults to `false`.
     /// By default, Play opens Lyrics and returning to the Reader ends playback.
-    public func audioDrawerUXEnabled(_ enabled: Bool) -> BibleReaderView {
+    package func audioDrawerUXEnabled(_ enabled: Bool) -> BibleReaderView {
         var copy = self
         copy.usesAudioDrawer = enabled
         return copy
