@@ -17,7 +17,7 @@ struct ReaderAudioToolbarButton: View {
                                 .font(.body.weight(.semibold))
                                 .readerIconButton()
                         }
-                        .accessibilityLabel(String.localizedPendingSync("audio.expandControls"))
+                        .accessibilityLabel(String.localized("audio.expandControls"))
                         .accessibilityIdentifier("readerAudioExpand")
                     }
                     Button(action: audio.togglePlayback) {

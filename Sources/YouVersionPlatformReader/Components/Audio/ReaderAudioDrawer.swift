@@ -1,16 +1,25 @@
 import SwiftUI
 import YouVersionPlatformCore
 import YouVersionPlatformUI
+#if os(iOS)
+import UIKit
+#elseif os(macOS)
+import AppKit
+#endif
 
 /// The same transport controls serve Lyrics and the reader, with navigation supplied by the host.
 struct ReaderAudioDrawer: View {
     @Environment(ReaderAudioViewModel.self) private var audio
     @Environment(BibleReaderViewModel.self) private var reader
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.displayScale) private var displayScale
+    @Environment(\.layoutDirection) private var layoutDirection
     @ScaledMetric(relativeTo: .caption) private var speedPopoverWidth = 84
     @State private var showsSpeedOptions = false
     @State private var showsAttribution = false
+    @State private var attributionContentHeight = Self.attributionMaximumHeight
     @State private var scrubPosition: TimeInterval?
+    @State private var verseLabelExpiry: ContinuousClock.Instant?
     @State private var expandedHeight: CGFloat?
     @State private var compactHeight: CGFloat?
     let navigation: Navigation
@@ -18,6 +27,15 @@ struct ReaderAudioDrawer: View {
 
     private static let transportIconWidth: CGFloat = 24
     private static let transportTouchWidth: CGFloat = 44
+    private static let compactPlaybackOffset: CGFloat = 11.5
+    private static let attributionMaximumHeight: CGFloat = 240
+    private static let chapterTitleCenter = VerticalAlignment(ChapterTitleAlignment.self)
+
+    private enum ChapterTitleAlignment: AlignmentID {
+        static func defaultValue(in dimensions: ViewDimensions) -> CGFloat {
+            dimensions[VerticalAlignment.center]
+        }
+    }
 
     enum Navigation {
         case verses
@@ -30,12 +48,15 @@ struct ReaderAudioDrawer: View {
     }
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: isCompactLyrics ? 4 : 8) {
             header
             if let recording = audio.recording, !audio.isChangingChapter {
                 if showsDrawer {
                     ReaderAudioTransport { transportControls }
                     timeline(recording: recording)
+                        .padding(.top, -16)
+                        .padding(.bottom, isInLyrics ? -8 : 0)
+                        .zIndex(1)
                     recordingDetails(recording)
                 } else {
                     attribution(title: recording.title, copyright: recording.copyright)
@@ -65,7 +86,7 @@ struct ReaderAudioDrawer: View {
         .frame(height: loadingHeight, alignment: .top)
         .padding(.horizontal, isInLyrics ? 18 : 12)
         .padding(.top, isInLyrics && showsDrawer ? 12 : 0)
-        .padding(.bottom, isInLyrics ? 14 : 12)
+        .padding(.bottom, isCompactLyrics ? 2 : (isInLyrics ? 14 : 12))
         .background {
             let shape = RoundedRectangle(cornerRadius: 20)
             if isInLyrics {
@@ -84,11 +105,30 @@ struct ReaderAudioDrawer: View {
         .padding(.bottom, isInLyrics ? 10 : 6)
         .onChange(of: audio.recording?.clip) { _, _ in
             scrubPosition = nil
+            verseLabelExpiry = nil
+        }
+        .onChange(of: showsDrawer) { _, isExpanded in
+            if !isExpanded {
+                verseLabelExpiry = nil
+            }
+        }
+        .task(id: verseLabelExpiry) {
+            guard let expiry = verseLabelExpiry else {
+                return
+            }
+            try? await ContinuousClock().sleep(until: expiry)
+            if !Task.isCancelled && verseLabelExpiry == expiry {
+                verseLabelExpiry = nil
+            }
         }
     }
 
     private var showsDrawer: Bool {
         isInLyrics ? audio.showsDrawer : audio.readerChrome.showsDrawer
+    }
+
+    private var isCompactLyrics: Bool {
+        isInLyrics && !showsDrawer
     }
 
     private var loadingHeight: CGFloat? {
@@ -99,16 +139,24 @@ struct ReaderAudioDrawer: View {
     }
 
     private var header: some View {
-        ZStack {
+        let alignment = Alignment(horizontal: .center, vertical: isInLyrics ? Self.chapterTitleCenter : .center)
+        let titleTopPadding: CGFloat = isInLyrics ? (showsDrawer ? 16 : 10) : 0
+        let caretOffset = isCompactLyrics ? 2.5 / displayScale : 0
+        return ZStack(alignment: alignment) {
             if let reference = reader.audioReference ?? audio.loadedReference {
                 VStack(spacing: 3) {
                     Text(verbatim: reader.version?.displayTitle(for: reference, includesVersionAbbreviation: false)
                          ?? reference.chapterPassageId)
                         .font(.subheadline.weight(.semibold))
+                        .alignmentGuide(Self.chapterTitleCenter) { $0[VerticalAlignment.center] }
+                        .padding(.top, titleTopPadding)
+                        .offset(y: isCompactLyrics ? 1.67 : 0)
                     if let version = reader.version?.localizedAbbreviation ?? reader.version?.abbreviation {
                         Text(verbatim: version)
                             .font(.caption)
                             .foregroundStyle(reader.readerTextMutedColor)
+                            .padding(.top, showsDrawer ? 4 : 0)
+                            .padding(.bottom, showsDrawer ? 12 : 0)
                     }
                 }
                 .lineLimit(2)
@@ -120,15 +168,26 @@ struct ReaderAudioDrawer: View {
                 audioButton(
                     showsDrawer ? "chevron.down" : "chevron.up",
                     identifier: showsDrawer ? "readerAudioCollapse" : "readerAudioExpand",
+                    verticalIconOffset: caretOffset,
                     action: audio.toggleDrawer
                 )
                 .foregroundStyle(reader.readerTextMutedColor)
                 .accessibilityLabel(
-                    showsDrawer ? String.localizedPendingSync("audio.collapseControls") :
-                        String.localizedPendingSync("audio.expandControls")
+                    showsDrawer ? String.localized("audio.collapseControls") :
+                        String.localized("audio.expandControls")
                 )
+                .padding(.leading, isCompactLyrics ? 3 : 0)
                 Spacer()
-                if !showsDrawer && audio.recording != nil {
+                if isCompactLyrics && audio.recording != nil {
+                    Button(action: audio.togglePlayback) {
+                        AudioPlayPauseGraphic(showsPause: audio.isPlaying)
+                            .readerIconButton()
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("readerAudioCollapsedPlayPause")
+                    .padding(.trailing, Self.compactPlaybackOffset)
+                    .offset(y: Self.compactPlaybackOffset)
+                } else if !showsDrawer && audio.recording != nil {
                     audioButton(
                         audio.isPlaying ? "pause.fill" : "play.fill",
                         identifier: "readerAudioCollapsedPlayPause",
@@ -140,11 +199,12 @@ struct ReaderAudioDrawer: View {
                     .disabled(audio.isChangingChapter)
                 }
             }
+            .padding(.horizontal, isCompactLyrics ? -18 : 0)
         }
     }
 
     private var transportControls: some View {
-        HStack(spacing: 24) {
+        HStack(spacing: 32) {
             chapterButton(isNext: false)
             verseButton(isNext: false)
             Button(action: audio.togglePlayback) {
@@ -169,7 +229,9 @@ struct ReaderAudioDrawer: View {
             isNext: isNext,
             identifier: isNext ? "readerAudioNextVerse" : "readerAudioPreviousVerse"
         ) {
-            audio.moveVerse(isNext: isNext)
+            if audio.moveVerse(isNext: isNext) {
+                verseLabelExpiry = .now + .seconds(1)
+            }
         }
         .accessibilityLabel(Text(verbatim: verse?.textReferences.map { reference in
             reader.version?.displayTitle(for: reference, includesVersionAbbreviation: false) ?? reference.passageId
@@ -197,21 +259,15 @@ struct ReaderAudioDrawer: View {
 
     private func timeline(recording: BibleAudioRecording.Passage) -> some View {
         VStack(spacing: 0) {
-            ReaderAudioTransport {
-                if let verse = recording.displayedVerse(at: scrubPosition ?? audio.position) {
-                    Text(verseIndicator(for: verse.textReferences))
-                        .font(.caption2.weight(.medium))
-                        .monospacedDigit()
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 4)
-                        .background(reader.readerSurfacePrimaryColor, in: .capsule)
-                        .accessibilityIdentifier("readerAudioVerseIndicator")
-                }
+            if !recording.verses.isEmpty {
+                Text(verbatim: "")
+                    .font(.caption2.weight(.medium))
+                    .lineLimit(1, reservesSpace: true)
+                    .padding(.vertical, 4)
             }
             HStack(spacing: 8) {
                 speedMenu
-                ReaderAudioTransport { scrubbingControls(clip: recording.clip) }
+                ReaderAudioTransport { scrubbingControls(recording: recording) }
                 if audio.loadedReference?.verseStart == nil {
                     sleepTimerMenu
                 }
@@ -229,22 +285,65 @@ struct ReaderAudioDrawer: View {
                 "\(start.formatted(.number.grouping(.never)))–\(end.formatted(.number.grouping(.never)))"
         }
         let isSingleVerse = references.count == 1 && references.first?.verseStart == references.first?.verseEnd
-        let format = isSingleVerse ? String.localizedPendingSync("audio.verseIndicator") :
-            String.localizedPendingSync("audio.versesIndicator")
+        let format = isSingleVerse ? String.localized("audio.verseIndicator") :
+            String.localized("audio.versesIndicator")
         let placeholder = isSingleVerse ? "{{verse}}" : "{{verses}}"
         return format.replacingOccurrences(of: placeholder, with: ranges.formatted(.list(type: .and)))
     }
 
-    private func scrubbingControls(clip: BibleAudioClip) -> some View {
-        let elapsed = (scrubPosition ?? audio.position) - clip.startSeconds
+    private func scrubbingControls(recording: BibleAudioRecording.Passage) -> some View {
+        let clip = recording.clip
+        let position = scrubPosition ?? audio.position
+        let elapsed = position - clip.startSeconds
         return HStack(spacing: 8) {
             Text(verbatim: timestamp(elapsed))
                 .accessibilityHidden(true)
             slider(clip: clip)
+                .overlay {
+                    if scrubPosition != nil || verseLabelExpiry != nil,
+                       let verse = recording.displayedVerse(at: position) {
+                        let progress = clip.duration > 0 ? elapsed / clip.duration : 0
+                        GeometryReader { geometry in
+                            Text(verseIndicator(for: verse.textReferences))
+                                .font(.caption2.weight(.medium))
+                                .monospacedDigit()
+                                .lineLimit(1)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 4)
+                                .background(reader.readerSurfacePrimaryColor, in: .capsule)
+                                .position(x: scrubberThumbCenter(in: geometry.size, progress: progress), y: -20)
+                                .accessibilityIdentifier("readerAudioVerseIndicator")
+                        }
+                        .allowsHitTesting(false)
+                    }
+                }
             Text(verbatim: "−\(timestamp(clip.duration - elapsed))")
                 .accessibilityHidden(true)
         }
     }
+
+    private func scrubberThumbCenter(in size: CGSize, progress: Double) -> CGFloat {
+        let fraction = min(1, max(0, progress))
+        let position = layoutDirection == .rightToLeft ? 1 - fraction : fraction
+#if os(iOS)
+        let bounds = CGRect(origin: .zero, size: size)
+        let track = Self.sliderMetrics.trackRect(forBounds: bounds)
+        let minimum = Self.sliderMetrics.thumbRect(forBounds: bounds, trackRect: track, value: 0).midX
+        let maximum = Self.sliderMetrics.thumbRect(forBounds: bounds, trackRect: track, value: 1).midX
+        return min(minimum, maximum) + abs(maximum - minimum) * position
+#elseif os(macOS)
+        let inset = Self.sliderMetrics.knobRect(flipped: false).width / 2
+        return inset + max(0, size.width - 2 * inset) * position
+#else
+        return size.width * position
+#endif
+    }
+
+#if os(iOS)
+    private static let sliderMetrics = UISlider()
+#elseif os(macOS)
+    private static let sliderMetrics = NSSlider().cell as? NSSliderCell ?? NSSliderCell()
+#endif
 
     private func slider(clip: BibleAudioClip) -> some View {
         let position = Binding(
@@ -267,6 +366,7 @@ struct ReaderAudioDrawer: View {
 #else
         return Slider(value: position, in: clip.startSeconds...clip.endSeconds) { isEditing in
             if isEditing {
+                verseLabelExpiry = nil
                 scrubPosition = audio.position
             } else if let target = scrubPosition {
                 scrubPosition = nil
@@ -431,17 +531,18 @@ struct ReaderAudioDrawer: View {
         guard recording.isDramatized else {
             return recording.title
         }
-        return String.localizedPendingSync("audio.dramatizedNarrator")
+        return String.localized("audio.dramatizedNarrator")
             .replacingOccurrences(of: "{{narrator}}", with: recording.title)
     }
 
     private func attribution(title: String, copyright: String?) -> some View {
         Button {
+            attributionContentHeight = Self.attributionMaximumHeight
             showsAttribution = true
         } label: {
             HStack(spacing: 6) {
                 Text(verbatim: (copyright ?? title).split(whereSeparator: \.isWhitespace).joined(separator: " "))
-                    .lineLimit(2)
+                    .lineLimit(1)
                     .multilineTextAlignment(.center)
                 Image(systemName: "chevron.forward")
                     .accessibilityHidden(true)
@@ -458,7 +559,7 @@ struct ReaderAudioDrawer: View {
             attributionDetails(title: title, copyright: copyright)
         }
 #else
-        .popover(isPresented: $showsAttribution) {
+        .popover(isPresented: $showsAttribution, arrowEdge: .bottom) {
             attributionDetails(title: title, copyright: copyright)
                 .presentationCompactAdaptation(.popover)
         }
@@ -467,12 +568,25 @@ struct ReaderAudioDrawer: View {
 
     private func attributionDetails(title: String, copyright: String?) -> some View {
         VStack(spacing: 8) {
-            Text(verbatim: title)
-                .font(.subheadline.weight(.semibold))
-            if let copyright, copyright != title {
-                Text(verbatim: copyright)
-                    .font(.caption)
+            ScrollView {
+                VStack(spacing: 8) {
+                    Text(verbatim: title)
+                        .font(.subheadline.weight(.semibold))
+                    if let copyright, copyright != title {
+                        Text(verbatim: copyright)
+                            .font(.caption)
+                    }
+                }
+                .lineLimit(nil)
+                .frame(maxWidth: .infinity)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                    if height > 0 {
+                        attributionContentHeight = height
+                    }
+                }
             }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(height: min(Self.attributionMaximumHeight, attributionContentHeight))
             Button(String.localized("close")) { showsAttribution = false }
         }
         .multilineTextAlignment(.center)
@@ -506,10 +620,13 @@ struct ReaderAudioDrawer: View {
         .padding(.horizontal, (artworkWidth - Self.transportTouchWidth) / 2)
     }
 
-    private func audioButton(_ icon: String, identifier: String, action: @escaping () -> Void) -> some View {
+    private func audioButton(
+        _ icon: String, identifier: String, verticalIconOffset: CGFloat = 0, action: @escaping () -> Void
+    ) -> some View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.body.weight(.semibold))
+                .offset(y: verticalIconOffset)
                 .readerIconButton()
         }
         .buttonStyle(.plain)

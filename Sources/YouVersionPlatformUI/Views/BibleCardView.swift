@@ -18,7 +18,7 @@ public struct BibleCardView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
     @State private var audioCardID = UUID()
-    @State private var headerControlHeight = BibleCardAudioButton.defaultDiameter
+    @State private var headerControlHeight = AudioPlayPauseGraphic.defaultDiameter
     @State private var versionPickerID = UUID()
     private var audioOptions: AudioOptions?
     private var selectAudioBibles: YouVersionAudioBibleSelection?
@@ -112,7 +112,7 @@ public struct BibleCardView: View {
                         buttonForegroundColor: audioOptions.buttonForegroundColor,
                         progressColor: audioOptions.progressColor,
                         progressTrackColor: audioOptions.progressTrackColor,
-                        diameter: showVersionPicker ? headerControlHeight : BibleCardAudioButton.defaultDiameter,
+                        diameter: showVersionPicker ? headerControlHeight : AudioPlayPauseGraphic.defaultDiameter,
                         selectAudioBibles: selectAudioBibles,
                         onStarted: audioOptions.onStarted,
                         onStopped: audioOptions.onStopped

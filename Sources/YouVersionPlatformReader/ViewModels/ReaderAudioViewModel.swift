@@ -234,11 +234,13 @@ final class ReaderAudioViewModel {
         }
     }
 
-    /// Seeks to the previous or next timed verse, using actual cues even for verse one.
-    func moveVerse(isNext: Bool) {
-        if let verse = adjacentVerse(isNext: isNext) {
-            seek(to: verse.startSeconds)
+    /// Seeks to the previous or next timed cue and reports whether a destination was available.
+    func moveVerse(isNext: Bool) -> Bool {
+        guard let verse = adjacentVerse(isNext: isNext) else {
+            return false
         }
+        seek(to: verse.startSeconds)
+        return true
     }
 
     /// Returns the adjacent verse in transport order. In a gap this uses the neighboring cue.

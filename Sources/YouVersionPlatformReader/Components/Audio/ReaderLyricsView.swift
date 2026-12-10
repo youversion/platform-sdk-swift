@@ -99,6 +99,8 @@ private struct ReaderLyricsPassage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .title2) private var verseFontSize = 26.0
     @Binding var resumesScrollingAt: ContinuousClock.Instant
+    @State private var presentedVerse: BibleAudioRecording.Verse?
+    @State private var verseTransition: VerseTransition?
     let reference: BibleReference
     let chapter: BibleTextNode
     let height: CGFloat
@@ -109,31 +111,77 @@ private struct ReaderLyricsPassage: View {
     private static let backButtonClearance: CGFloat = 48
     private static let bottomClearance: CGFloat = 12
 
-    @ViewBuilder
+    private struct VerseTransition {
+        static let duration: Duration = .milliseconds(650)
+        let outgoingVerse: BibleAudioRecording.Verse
+        let movesBackward: Bool
+        let start: ContinuousClock.Instant
+    }
+
     var body: some View {
         let minimumSize = max(18, reader.textOptions.fontSize)
-        if let verse {
-            let maximumSize = max(minimumSize, verseFontSize)
-            let sizeStep = (maximumSize - minimumSize) / 4
-            let references = verse.textReferences
-            ZStack {
-                ViewThatFits(in: .vertical) {
-                    centeredText(references, fontSize: maximumSize)
-                    centeredText(references, fontSize: maximumSize - sizeStep)
-                    centeredText(references, fontSize: (maximumSize + minimumSize) / 2)
-                    centeredText(references, fontSize: minimumSize + sizeStep)
-                    centeredText(references, fontSize: minimumSize)
-                    scrollingText(references, fontSize: minimumSize, times: verse.startSeconds...verse.endSeconds)
+        Group {
+            if let presentedVerse = presentedVerse ?? verse {
+                let transition = showsText && !reduceMotion ? verseTransition : nil
+                TimelineView(.animation(paused: transition == nil)) { _ in
+                    let verses = [presentedVerse, transition?.outgoingVerse].compactMap { $0 }
+                    let progress = transition.map {
+                        min(1, max(0, $0.start.duration(to: .now) / VerseTransition.duration))
+                    } ?? 1
+                    ZStack {
+                        ForEach(verses, id: \.textReferences) { verse in
+                            let isOutgoing = verse.textReferences != presentedVerse.textReferences
+                            fittedText(verse, minimumSize: minimumSize)
+                                .modifier(ReaderLyricsVerseMotion(
+                                    phase: isOutgoing ? progress : progress - 1,
+                                    movesBackward: transition?.movesBackward == true
+                                ))
+                                .zIndex(isOutgoing ? 1 : 0)
+                                .accessibilityHidden(isOutgoing)
+                                .allowsHitTesting(!isOutgoing)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
                 }
-                .id(references)
-                .transition(ReaderLyricsVerseTransition())
+            } else if let clip {
+                scrollingText([reference], fontSize: minimumSize, times: clip.startSeconds...clip.endSeconds)
+                    .id(reference)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .clipped()
-            .animation(showsText && !reduceMotion ? ReaderLyricsVerseTransition.animation : nil, value: references)
-        } else if let clip {
-            scrollingText([reference], fontSize: minimumSize, times: clip.startSeconds...clip.endSeconds)
-                .id(reference)
+        }
+        .onChange(of: verse, initial: true) { _, next in
+            if let previous = presentedVerse, let next,
+               previous.textReferences != next.textReferences && showsText && !reduceMotion {
+                verseTransition = VerseTransition(
+                    outgoingVerse: previous, movesBackward: next.startSeconds < previous.startSeconds, start: .now
+                )
+            } else {
+                verseTransition = nil
+            }
+            presentedVerse = next
+        }
+        .task(id: verseTransition?.start) {
+            guard let start = verseTransition?.start else {
+                return
+            }
+            try? await ContinuousClock().sleep(until: start + VerseTransition.duration)
+            if !Task.isCancelled && verseTransition?.start == start {
+                verseTransition = nil
+            }
+        }
+    }
+
+    private func fittedText(_ verse: BibleAudioRecording.Verse, minimumSize: CGFloat) -> some View {
+        let maximumSize = max(minimumSize, verseFontSize)
+        let sizeStep = (maximumSize - minimumSize) / 4
+        let references = verse.textReferences
+        return ViewThatFits(in: .vertical) {
+            centeredText(references, fontSize: maximumSize)
+            centeredText(references, fontSize: maximumSize - sizeStep)
+            centeredText(references, fontSize: (maximumSize + minimumSize) / 2)
+            centeredText(references, fontSize: minimumSize + sizeStep)
+            centeredText(references, fontSize: minimumSize)
+            scrollingText(references, fontSize: minimumSize, times: verse.startSeconds...verse.endSeconds)
         }
     }
 
@@ -170,32 +218,16 @@ private struct ReaderLyricsPassage: View {
     }
 }
 
-/// Reproduces the overlapping verse motion from LyricsAnimationLab.
-private struct ReaderLyricsVerseTransition: Transition {
-    static let animation = Animation.linear(duration: 0.65)
-
-    func body(content: Content, phase: TransitionPhase) -> some View {
-        content
-            .modifier(ReaderLyricsVerseMotion(phase: phase.value))
-            .zIndex(phase == .didDisappear ? 1 : 0)
-            .accessibilityHidden(phase == .didDisappear)
-            .allowsHitTesting(phase != .didDisappear)
-    }
-}
-
-private struct ReaderLyricsVerseMotion: ViewModifier, Animatable {
-    var phase: Double
+/// Reproduces the overlapping verse motion from LyricsAnimationLab in either direction.
+private struct ReaderLyricsVerseMotion: ViewModifier {
+    let phase: Double
+    let movesBackward: Bool
 
     private static let overlap = 0.8
     private static let fade = 0.75
     private static let minimumScale = 0.85
     private static let maximumBlur = 8.0
     private static let travel = 64.0
-
-    nonisolated var animatableData: Double {
-        get { phase }
-        set { phase = newValue }
-    }
 
     func body(content: Content) -> some View {
         let span = 1 / (2 - Self.overlap)
@@ -204,10 +236,11 @@ private struct ReaderLyricsVerseMotion: ViewModifier, Animatable {
         let eased = progress * progress * (3 - 2 * progress)
         let distance = isEntering ? 1 - eased : eased
         let visibility = isEntering ? progress : 1 - progress
+        let direction = isEntering == movesBackward ? -1.0 : 1.0
         return content
             .scaleEffect(1 - (1 - Self.minimumScale) * distance)
             .blur(radius: Self.maximumBlur * distance)
-            .offset(y: (isEntering ? 1 : -1) * Self.travel * distance)
+            .offset(y: direction * Self.travel * distance)
             .opacity(clamp(visibility / Self.fade))
     }
 
