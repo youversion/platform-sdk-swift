@@ -416,6 +416,27 @@ import Testing
         #expect(layout.blockFirstVerse(forTargetVerse: 2) == 1)
     }
 
+    @Test func testVerseWordCountLeavesOutHeadingsVerseLabelsAndPunctuation() async throws {
+        let html = """
+        <div>
+            <div class="yv-h s1"><span>A Psalm of Praise</span></div>
+            <div class="p">
+                <span class="yv-v" v="1"></span>
+                <span class="yv-vlbl">1</span>
+                First verse text —
+                <span class="yv-v" v="2"></span>
+                <span class="yv-vlbl">2</span>
+                Second verse text.
+            </div>
+        </div>
+        """
+
+        let reference = BibleReference(versionId: defaultVersionId, bookId: "PSA", chapter: 117, verseStart: 1, verseEnd: 2)
+
+        let blocks = try await renderBlocks(html: html, reference: reference)
+        #expect(blocks.reduce(0) { $0 + $1.verseWordCount } == 6)
+    }
+
     @Test func testLongBlockSplitsAtMaximumVerseCount() async throws {
         let block = try await singleBlock(verseCount: 45)
         let footnote = BibleFootnote(

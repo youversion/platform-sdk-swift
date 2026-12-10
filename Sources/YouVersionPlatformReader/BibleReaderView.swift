@@ -383,6 +383,7 @@ private struct ReaderContent: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.scenePhase) private var scenePhase
 
     private let fontSettingsDetent = PresentationDetent.height(360)
     private let fontListDetent = PresentationDetent.height(480)
@@ -535,6 +536,9 @@ private struct ReaderContent: View {
         }
         .onDisappear {
             viewModel.isReaderVisible = false
+        }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            viewModel.isAppActive = phase == .active
         }
         .environment(viewModel)
         .environment(\.colorScheme, viewModel.colorTheme?.colorScheme ?? .dark)
@@ -713,9 +717,6 @@ private struct ReaderContent: View {
                     } action: { newFrame in
                         viewModel.handleScroll(offset: newFrame.minY, contentHeight: newFrame.height)
                     }
-                    .modifier(UserDragReporter(isEnabled: !verseScrollCoordinator.isScrollPending) {
-                        viewModel.handleUserDrag()
-                    })
                     // Tap anywhere in the reader to clear a focused reference.
                     .simultaneousGesture(
                         viewModel.focusedReference != nil
@@ -736,10 +737,8 @@ private struct ReaderContent: View {
                         }
                 }
             )
-            .onPreferenceChange(VerseAnchorsPreferenceKey.self) { anchors in
-                verseAnchors = anchors
-                viewModel.hasChapterText = !anchors.isEmpty
-            }
+            .onPreferenceChange(VerseAnchorsPreferenceKey.self) { verseAnchors = $0 }
+            .onPreferenceChange(ChapterVerseWordCountKey.self) { viewModel.chapterVerseWords = $0 }
             .onChange(of: viewModel.reference) {
                 verseAnchors = []
                 lastScrolledVerse = nil
@@ -791,7 +790,7 @@ private struct ReaderContent: View {
             return
         }
         lastScrolledVerse = anchorVerse
-        viewModel.chapterArming.onProgrammaticScroll()
+        viewModel.onProgrammaticScroll()
         let anchorId = "ch\(viewModel.reference.chapter)v\(anchorVerse)"
         Task { @MainActor in
             let animation: Animation? = reduceMotion ? nil : .easeInOut(duration: 0.3)
@@ -825,33 +824,4 @@ private struct ReaderContent: View {
         reference: BibleReference(versionId: 3034, bookId: "PSA", chapter: 117)
     )
     .environment(BibleReaderViewModel.preview)
-}
-
-/// Reports each drag the user starts on the content, once per gesture.
-private struct UserDragReporter: ViewModifier {
-    let isEnabled: Bool
-    let onDrag: () -> Void
-    @State private var isDragging = false
-
-    func body(content: Content) -> some View {
-#if os(tvOS)
-        content
-#else
-        content.simultaneousGesture(
-            DragGesture(minimumDistance: 10)
-                .onChanged { _ in
-                    guard !isDragging else {
-                        return
-                    }
-                    isDragging = true
-                    if isEnabled {
-                        onDrag()
-                    }
-                }
-                .onEnded { _ in
-                    isDragging = false
-                }
-        )
-#endif
-    }
 }

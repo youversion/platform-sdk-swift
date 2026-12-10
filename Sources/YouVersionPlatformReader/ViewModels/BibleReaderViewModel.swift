@@ -73,25 +73,36 @@ final class BibleReaderViewModel: ReaderThemeProviding {
     var chapterArming = ChapterCompletionArming(opensAtChapterTop: true)
     /// Shared across reader instances so only the chapter shown at launch counts as restored.
     static var restoredChapter = RestoredChapter()
-    /// How long a chapter that fits on one screen must stay shown before it counts.
-    var chapterDwell: Duration = .seconds(2)
-    var pendingDisplayCount: Task<Void, Never>?
-    /// Whether the chapter's verses have rendered, as opposed to the loading placeholder.
-    var hasChapterText = false {
+    /// Whether the shown chapter is the one restored at launch, which never counts by reading time.
+    var isRestoredChapter = false
+    /// The verse-text words of the rendered chapter, or zero while it loads.
+    var chapterVerseWords = 0 {
         didSet {
-            if hasChapterText != oldValue {
-                evaluateChapterCompleteFromCachedGeometry()
+            if chapterVerseWords != oldValue {
+                updateReadingTimer()
             }
         }
     }
     var isReaderVisible = true {
         didSet {
-            if isReaderVisible {
-                evaluateChapterCompleteFromCachedGeometry()
-            } else {
-                cancelDisplayCount()
-            }
+            updateReadingTimer()
         }
+    }
+    var isAppActive = true {
+        didSet {
+            updateReadingTimer()
+        }
+    }
+    /// Reading time spent on a chapter that fits on one screen during this visit.
+    var readingElapsed: Duration = .zero
+    var readingTimer: Task<Void, Never>?
+    var readingTick: Duration = .milliseconds(250)
+    var readingSleep: @Sendable (Duration) async -> Void = BibleReaderViewModel.sleep
+
+    @Sendable
+    private static func sleep(for duration: Duration) async {
+        // swiftlint:disable:next common_debug_statements
+        try? await Task.sleep(for: duration)
     }
 
     // MARK: - UI state of the Reader itself
@@ -325,10 +336,7 @@ final class BibleReaderViewModel: ReaderThemeProviding {
             Self.restoredChapter.launch(reference)
         }
         Self.restoredChapter.show(reference)
-        chapterArming = ChapterCompletionArming(
-            opensAtChapterTop: true,
-            restoredOnLaunch: Self.restoredChapter.isRestored(reference)
-        )
+        isRestoredChapter = Self.restoredChapter.isRestored(reference)
     }
 
     // Reacts to BibleVersionsViewModel.currentVersion changes by updating
@@ -410,7 +418,7 @@ final class BibleReaderViewModel: ReaderThemeProviding {
         }
         scrollAction = .reference(ScrollTarget(reference: reference, shouldFocus: shouldFocus))
         if hasPendingVerseTarget {
-            chapterArming.onProgrammaticScroll()
+            onProgrammaticScroll()
         }
     }
 

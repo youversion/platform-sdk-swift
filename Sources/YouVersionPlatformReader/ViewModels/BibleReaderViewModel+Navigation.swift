@@ -132,13 +132,10 @@ extension BibleReaderViewModel {
         evaluateChapterCompleteFromCachedGeometry()
     }
 
-    /// The user dragged the reader content.
-    func handleUserDrag() {
-        guard !isChangingChapter else {
-            return
-        }
-        chapterArming.onUserDrag(topIsVisible: lastScrollOffset >= 0)
-        evaluateChapterCompleteFromCachedGeometry()
+    /// A programmatic scroll is running. Jumping is not reading.
+    func onProgrammaticScroll() {
+        chapterArming.onProgrammaticScroll()
+        readingElapsed = .zero
     }
 
     /// Whether the content is tall enough to scroll its top out of the viewport.
@@ -172,63 +169,85 @@ extension BibleReaderViewModel {
             && version != nil
             && chapterArming.isArmed
             && !isChangingChapter {
-            cancelDisplayCount()
             chapterArming.consume()
             onChapterComplete?(reference)
+        }
+        updateReadingTimer()
+    }
+
+    /// Whether the whole chapter is on screen, so it can only count by reading time.
+    private var fitsOnScreen: Bool {
+        scrollViewHeight > 0 && contentHeight > 0 && !overflowsViewport
+    }
+
+    private var readingTime: Duration {
+        ChapterReadingTime.forVerseWords(chapterVerseWords)
+    }
+
+    private var readingTimeIsDue: Bool {
+        fitsOnScreen
+            && chapterVerseWords > 0
+            && version != nil
+            && !isRestoredChapter
+            && !chapterArming.countedThisVisit
+    }
+
+    private var readingIsPaused: Bool {
+        !isReaderVisible || !isAppActive || isChangingChapter
+    }
+
+    /// Runs the reading timer while a chapter that fits on one screen is being
+    /// read, pauses it otherwise, and starts it over once the chapter stops fitting.
+    func updateReadingTimer() {
+        if !fitsOnScreen {
+            readingElapsed = .zero
+        }
+        if readingTimeIsDue && !readingIsPaused {
+            startReadingTimer()
+        } else {
+            stopReadingTimer()
+        }
+    }
+
+    private func startReadingTimer() {
+        guard readingTimer == nil else {
             return
         }
-
-        if bottomReached && displayCountIsDue {
-            scheduleDisplayCount()
-        } else {
-            cancelDisplayCount()
+        readingTimer = Task { [weak self] in
+            while !Task.isCancelled, let tick = self?.readingTick, let sleep = self?.readingSleep {
+                await sleep(tick)
+                guard !Task.isCancelled, let self else {
+                    return
+                }
+                self.readingElapsed += tick
+                if self.readingElapsed >= self.readingTime {
+                    self.readingTimer = nil
+                    self.countChapterByReadingTime()
+                    return
+                }
+            }
         }
     }
 
-    /// Whether the whole chapter is on screen and may count once the dwell ends.
-    private var displayCountIsDue: Bool {
-        scrollViewHeight > 0
-            && contentHeight > 0
-            && !overflowsViewport
-            && hasChapterText
-            && version != nil
-            && !isChangingChapter
-            && isReaderVisible
-            && chapterArming.countsOnDisplay
+    private func stopReadingTimer() {
+        readingTimer?.cancel()
+        readingTimer = nil
     }
 
-    /// Restarts the dwell on every layout change, so it runs from the last one.
-    private func scheduleDisplayCount() {
-        pendingDisplayCount?.cancel()
-        let reference = reference
-        let dwell = chapterDwell
-        pendingDisplayCount = Task { [weak self] in
-            // swiftlint:disable:next common_debug_statements
-            try? await Task.sleep(for: dwell)
-            guard !Task.isCancelled, let self, self.reference == reference else {
-                return
-            }
-            self.pendingDisplayCount = nil
-            guard self.displayCountIsDue else {
-                return
-            }
-            self.chapterArming.consume()
-            self.onChapterComplete?(reference)
+    private func countChapterByReadingTime() {
+        guard readingTimeIsDue && !readingIsPaused else {
+            return
         }
-    }
-
-    func cancelDisplayCount() {
-        pendingDisplayCount?.cancel()
-        pendingDisplayCount = nil
+        chapterArming.consume()
+        onChapterComplete?(reference)
     }
 
     func resetChapterCompleteTracking() {
-        cancelDisplayCount()
+        stopReadingTimer()
+        readingElapsed = .zero
         Self.restoredChapter.show(reference)
-        chapterArming.reset(
-            opensAtChapterTop: !hasPendingVerseTarget,
-            restoredOnLaunch: Self.restoredChapter.isRestored(reference)
-        )
+        isRestoredChapter = Self.restoredChapter.isRestored(reference)
+        chapterArming.reset(opensAtChapterTop: !hasPendingVerseTarget)
         contentHeight = 0
         previousContentHeight = 0
     }

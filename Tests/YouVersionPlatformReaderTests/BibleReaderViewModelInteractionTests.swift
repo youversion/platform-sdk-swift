@@ -51,26 +51,6 @@ import Testing
     }
 
     @Test
-    func aOneScreenChapterCountsOnTheFirstDragOnceHeightIsStable() {
-        var completedReference: BibleReference?
-        let reference = BibleReference(versionId: Support.versionId, bookUSFM: "JHN", chapter: 1)
-        let viewModel = Support.makeViewModel(
-            reference: reference,
-            onChapterComplete: { completedReference = $0 }
-        )
-        viewModel.scrollViewHeight = 800
-        viewModel.versionsViewModel.switchToVersion(Support.makeBibleVersion(id: Support.versionId))
-
-        // The height is not stable until a second event reports the same value.
-        viewModel.handleScroll(offset: 0, contentHeight: 400)
-        viewModel.handleUserDrag()
-        #expect(completedReference == nil)
-
-        viewModel.handleScroll(offset: 0, contentHeight: 400)
-        #expect(completedReference == reference)
-    }
-
-    @Test
     func handleScrollSuppressesChapterCompleteDuringAsyncContentLoad() {
         // Reproduces the bug where onChapterComplete fired on initial open of
         // a long chapter: BibleTextView starts with empty blocks and lays out
@@ -157,255 +137,6 @@ import Testing
     }
 
     @Test
-    func handleScrollDoesNotRecountAOneScreenChapterAsTheLayoutSettles() {
-        var callCount = 0
-        let viewModel = Support.makeViewModel(onChapterComplete: { _ in callCount += 1 })
-        viewModel.scrollViewHeight = 800
-        viewModel.versionsViewModel.switchToVersion(Support.makeBibleVersion(id: Support.versionId))
-
-        for _ in 0..<5 {
-            viewModel.handleScroll(offset: 0, contentHeight: 400)
-        }
-        #expect(callCount == 0)
-
-        viewModel.handleUserDrag()
-        #expect(callCount == 1)
-
-        for _ in 0..<5 {
-            viewModel.handleScroll(offset: 0, contentHeight: 400)
-            viewModel.handleUserDrag()
-        }
-        #expect(callCount == 1)
-    }
-
-    private func makeShownChapterViewModel(
-        reference: BibleReference? = BibleReference(versionId: Support.versionId, bookId: "JHN", chapter: 1),
-        dwell: Duration = .zero,
-        onChapterComplete: @escaping (BibleReference) -> Void
-    ) -> BibleReaderViewModel {
-        let viewModel = Support.makeViewModel(reference: reference, onChapterComplete: onChapterComplete)
-        viewModel.chapterDwell = dwell
-        viewModel.scrollViewHeight = 800
-        viewModel.versionsViewModel.switchToVersion(Support.makeBibleVersion(id: Support.versionId))
-        viewModel.hasChapterText = true
-        return viewModel
-    }
-
-    @Test
-    func aOneScreenChapterCountsAfterTheDwellWithoutAnyTouch() async {
-        var callCount = 0
-        let viewModel = makeShownChapterViewModel { _ in callCount += 1 }
-
-        viewModel.handleScroll(offset: 0, contentHeight: 400)
-        await viewModel.pendingDisplayCount?.value
-        #expect(callCount == 1)
-
-        viewModel.handleScroll(offset: 0, contentHeight: 400)
-        viewModel.handleUserDrag()
-        await viewModel.pendingDisplayCount?.value
-        #expect(callCount == 1)
-    }
-
-    @Test
-    func aOneScreenChapterDoesNotCountBeforeTheDwellEnds() {
-        var callCount = 0
-        let viewModel = makeShownChapterViewModel(dwell: .seconds(60)) { _ in callCount += 1 }
-
-        viewModel.handleScroll(offset: 0, contentHeight: 400)
-        #expect(viewModel.pendingDisplayCount != nil)
-        #expect(callCount == 0)
-        viewModel.cancelDisplayCount()
-    }
-
-    @Test
-    func aDragBeforeTheDwellEndsCountsOnce() async {
-        var callCount = 0
-        let viewModel = makeShownChapterViewModel(dwell: .milliseconds(50)) { _ in callCount += 1 }
-
-        viewModel.handleScroll(offset: 0, contentHeight: 400)
-        viewModel.handleScroll(offset: 0, contentHeight: 400)
-        viewModel.handleUserDrag()
-        #expect(callCount == 1)
-        #expect(viewModel.pendingDisplayCount == nil)
-    }
-
-    @Test
-    func theLoadingPlaceholderDoesNotStartTheDwell() {
-        var callCount = 0
-        let viewModel = makeShownChapterViewModel { _ in callCount += 1 }
-        viewModel.hasChapterText = false
-
-        viewModel.handleScroll(offset: 0, contentHeight: 120)
-        #expect(viewModel.pendingDisplayCount == nil)
-    }
-
-    @Test
-    func aLongChapterDoesNotCountOnDisplay() {
-        var callCount = 0
-        let viewModel = makeShownChapterViewModel { _ in callCount += 1 }
-
-        viewModel.handleScroll(offset: 0, contentHeight: 2000)
-        viewModel.handleScroll(offset: -1200, contentHeight: 2000)
-        #expect(viewModel.pendingDisplayCount == nil)
-    }
-
-    @Test
-    func leavingTheReaderCancelsTheDwell() {
-        var callCount = 0
-        let viewModel = makeShownChapterViewModel(dwell: .seconds(60)) { _ in callCount += 1 }
-
-        viewModel.handleScroll(offset: 0, contentHeight: 400)
-        viewModel.isReaderVisible = false
-        #expect(viewModel.pendingDisplayCount == nil)
-
-        viewModel.isReaderVisible = true
-        #expect(viewModel.pendingDisplayCount != nil)
-        viewModel.cancelDisplayCount()
-    }
-
-    @Test
-    func showingAnotherChapterCancelsTheDwell() {
-        var callCount = 0
-        let viewModel = makeShownChapterViewModel(dwell: .seconds(60)) { _ in callCount += 1 }
-
-        viewModel.handleScroll(offset: 0, contentHeight: 400)
-        viewModel.resetChapterCompleteTracking()
-        #expect(viewModel.pendingDisplayCount == nil)
-    }
-
-    @Test
-    func aChapterChangeStartsTheDwellOnceItEnds() async {
-        var callCount = 0
-        let viewModel = makeShownChapterViewModel { _ in callCount += 1 }
-        viewModel.isChangingChapter = true
-
-        viewModel.handleScroll(offset: 0, contentHeight: 400)
-        #expect(viewModel.pendingDisplayCount == nil)
-
-        viewModel.isChangingChapter = false
-        await viewModel.pendingDisplayCount?.value
-        #expect(callCount == 1)
-    }
-
-    @Test
-    func aRestoredOneScreenChapterDoesNotCountOnDisplay() async {
-        Support.clearReaderDefaults()
-        defer { Support.clearReaderDefaults() }
-        var callCount = 0
-        let viewModel = makeShownChapterViewModel(reference: nil) { _ in callCount += 1 }
-
-        viewModel.handleScroll(offset: 0, contentHeight: 400)
-        await viewModel.pendingDisplayCount?.value
-        #expect(callCount == 0)
-    }
-
-    @Test
-    func aOneScreenChapterCountsAgainOnTheNextVisit() {
-        var callCount = 0
-        let viewModel = Support.makeViewModel(onChapterComplete: { _ in callCount += 1 })
-        viewModel.scrollViewHeight = 800
-        viewModel.versionsViewModel.switchToVersion(Support.makeBibleVersion(id: Support.versionId))
-
-        viewModel.handleScroll(offset: 0, contentHeight: 400)
-        viewModel.handleScroll(offset: 0, contentHeight: 400)
-        viewModel.handleUserDrag()
-        #expect(callCount == 1)
-
-        viewModel.resetChapterCompleteTracking()
-        viewModel.handleScroll(offset: 0, contentHeight: 400)
-        viewModel.handleScroll(offset: 0, contentHeight: 400)
-        #expect(callCount == 1)
-
-        viewModel.handleUserDrag()
-        #expect(callCount == 2)
-    }
-
-    @Test
-    func aDragIsIgnoredWhileChangingChapter() {
-        var callCount = 0
-        let viewModel = Support.makeViewModel(onChapterComplete: { _ in callCount += 1 })
-        viewModel.scrollViewHeight = 800
-        viewModel.versionsViewModel.switchToVersion(Support.makeBibleVersion(id: Support.versionId))
-        viewModel.isChangingChapter = true
-
-        viewModel.handleScroll(offset: 0, contentHeight: 400)
-        viewModel.handleScroll(offset: 0, contentHeight: 400)
-        viewModel.handleUserDrag()
-        viewModel.isChangingChapter = false
-        #expect(callCount == 0)
-    }
-
-    @Test
-    func aOneScreenChapterOpenedOnALaterVerseCountsOnADrag() {
-        var callCount = 0
-        let reference = BibleReference(versionId: Support.versionId, bookId: "JHN", chapter: 1, verse: 3)
-        let viewModel = Support.makeViewModel(
-            reference: reference,
-            showsFullChapter: true,
-            onChapterComplete: { _ in callCount += 1 }
-        )
-        viewModel.scrollViewHeight = 800
-        viewModel.versionsViewModel.switchToVersion(Support.makeBibleVersion(id: Support.versionId))
-        viewModel.setScrollTarget()
-
-        viewModel.handleScroll(offset: 0, contentHeight: 400)
-        viewModel.handleScroll(offset: 0, contentHeight: 400)
-        #expect(callCount == 0)
-
-        viewModel.handleUserDrag()
-        #expect(callCount == 1)
-    }
-
-    @Test
-    func aRestoredOneScreenChapterNeverCounts() {
-        Support.clearReaderDefaults()
-        defer { Support.clearReaderDefaults() }
-        var callCount = 0
-        let viewModel = Support.makeViewModel(reference: nil, onChapterComplete: { _ in callCount += 1 })
-        viewModel.scrollViewHeight = 800
-        viewModel.versionsViewModel.switchToVersion(Support.makeBibleVersion(id: Support.versionId))
-
-        viewModel.handleScroll(offset: 0, contentHeight: 400)
-        viewModel.handleScroll(offset: 0, contentHeight: 400)
-        viewModel.handleUserDrag()
-        viewModel.handleScroll(offset: -3, contentHeight: 400)
-        viewModel.handleScroll(offset: 0, contentHeight: 400)
-        #expect(callCount == 0)
-    }
-
-    @Test
-    func aRestoredLongChapterCountsOnceReadToTheBottom() {
-        Support.clearReaderDefaults()
-        defer { Support.clearReaderDefaults() }
-        var callCount = 0
-        let viewModel = Support.makeViewModel(reference: nil, onChapterComplete: { _ in callCount += 1 })
-        viewModel.scrollViewHeight = 800
-        viewModel.versionsViewModel.switchToVersion(Support.makeBibleVersion(id: Support.versionId))
-
-        viewModel.handleScroll(offset: 0, contentHeight: 2000)
-        viewModel.handleScroll(offset: -600, contentHeight: 2000)
-        viewModel.handleScroll(offset: -1200, contentHeight: 2000)
-        #expect(callCount == 1)
-    }
-
-    @Test
-    func aRestoredChapterIsOrdinaryOnceAnotherChapterIsShown() {
-        Support.clearReaderDefaults()
-        defer { Support.clearReaderDefaults() }
-        var callCount = 0
-        let viewModel = Support.makeViewModel(reference: nil, onChapterComplete: { _ in callCount += 1 })
-        viewModel.scrollViewHeight = 800
-        viewModel.versionsViewModel.switchToVersion(Support.makeBibleVersion(id: Support.versionId))
-
-        viewModel.reference = BibleReference(versionId: Support.versionId, bookId: "JHN", chapter: 2)
-        viewModel.resetChapterCompleteTracking()
-        viewModel.handleScroll(offset: 0, contentHeight: 400)
-        viewModel.handleScroll(offset: 0, contentHeight: 400)
-        viewModel.handleUserDrag()
-        #expect(callCount == 1)
-    }
-
-    @Test
     func handleScrollDoesNotCountAVerseTargetThatLandsAtTheBottom() {
         var callCount = 0
         let reference = BibleReference(versionId: Support.versionId, bookId: "JHN", chapter: 1, verse: 51)
@@ -447,25 +178,6 @@ import Testing
     }
 
     @Test
-    func handleScrollCountsAOneScreenChapterOpenedOnItsFirstVerse() {
-        var callCount = 0
-        let reference = BibleReference(versionId: Support.versionId, bookId: "JHN", chapter: 1, verse: 1)
-        let viewModel = Support.makeViewModel(
-            reference: reference,
-            showsFullChapter: true,
-            onChapterComplete: { _ in callCount += 1 }
-        )
-        viewModel.scrollViewHeight = 800
-        viewModel.versionsViewModel.switchToVersion(Support.makeBibleVersion(id: Support.versionId))
-        viewModel.setScrollTarget()
-
-        viewModel.handleScroll(offset: 0, contentHeight: 400)
-        viewModel.handleScroll(offset: 0, contentHeight: 400)
-        viewModel.handleUserDrag()
-        #expect(callCount == 1)
-    }
-
-    @Test
     func resetChapterCompleteTrackingKeepsAPendingVerseTargetDisarmed() {
         var callCount = 0
         let reference = BibleReference(versionId: Support.versionId, bookId: "JHN", chapter: 1, verse: 51)
@@ -485,6 +197,19 @@ import Testing
     }
 
     @Test
+    func aOneScreenChapterDoesNotCountFromScrollEvents() {
+        var callCount = 0
+        let viewModel = Support.makeViewModel(onChapterComplete: { _ in callCount += 1 })
+        viewModel.scrollViewHeight = 800
+        viewModel.versionsViewModel.switchToVersion(Support.makeBibleVersion(id: Support.versionId))
+
+        for offset: CGFloat in [0, 0, -3, 0, 4, 0] {
+            viewModel.handleScroll(offset: offset, contentHeight: 400)
+        }
+        #expect(callCount == 0)
+    }
+
+    @Test
     func handleScrollSkipsSideEffectsButRecordsGeometryWhileChangingChapter() {
         var callCount = 0
         let viewModel = Support.makeViewModel(onChapterComplete: { _ in callCount += 1 })
@@ -493,20 +218,220 @@ import Testing
         viewModel.isChangingChapter = true
         viewModel.showChrome = true
 
-        // Two consecutive stable-height events while the guard is active:
-        // geometry is recorded but no side effects fire.
-        viewModel.handleScroll(offset: 0, contentHeight: 400)
-        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        viewModel.handleScroll(offset: 0, contentHeight: 2000)
+        viewModel.handleScroll(offset: -1200, contentHeight: 2000)
 
         #expect(viewModel.showChrome)
+        #expect(viewModel.lastScrollOffset == -1200)
         #expect(callCount == 0)
+    }
 
-        // The geometry was recorded, so the first drag after the guard clears
-        // counts the chapter without waiting for another geometry event.
+    private func makeReadingViewModel(
+        reference: BibleReference? = BibleReference(versionId: Support.versionId, bookId: "JHN", chapter: 1),
+        showsFullChapter: Bool = false,
+        verseWords: Int = 8,
+        sleep: @escaping @Sendable (Duration) async -> Void = { _ in await Task.yield() },
+        onChapterComplete: @escaping (BibleReference) -> Void
+    ) -> BibleReaderViewModel {
+        let viewModel = Support.makeViewModel(
+            reference: reference,
+            showsFullChapter: showsFullChapter,
+            onChapterComplete: onChapterComplete
+        )
+        viewModel.readingTick = .seconds(1)
+        viewModel.readingSleep = sleep
+        viewModel.scrollViewHeight = 800
+        viewModel.versionsViewModel.switchToVersion(Support.makeBibleVersion(id: Support.versionId))
+        viewModel.chapterVerseWords = verseWords
+        return viewModel
+    }
+
+    private static let neverWakes: @Sendable (Duration) async -> Void = { _ in
+        // swiftlint:disable:next common_debug_statements
+        try? await Task.sleep(for: .seconds(3600))
+    }
+
+    @Test
+    func readingTimeIsAQuarterSecondPerWordAndAtLeastFiveSeconds() {
+        #expect(ChapterReadingTime.forVerseWords(0) == .seconds(5))
+        #expect(ChapterReadingTime.forVerseWords(20) == .seconds(5))
+        #expect(ChapterReadingTime.forVerseWords(21) == .seconds(6))
+        #expect(ChapterReadingTime.forVerseWords(130) == .seconds(33))
+    }
+
+    @Test
+    func aOneScreenChapterCountsAfterItsReadingTimeWithoutAnyTouch() async {
+        var callCount = 0
+        let viewModel = makeReadingViewModel(verseWords: 40) { _ in callCount += 1 }
+
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        await viewModel.readingTimer?.value
+        #expect(callCount == 1)
+        #expect(viewModel.readingElapsed == .seconds(10))
+
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        #expect(viewModel.readingTimer == nil)
+        #expect(callCount == 1)
+    }
+
+    @Test
+    func theLoadingPlaceholderDoesNotStartTheReadingTime() {
+        var callCount = 0
+        let viewModel = makeReadingViewModel(verseWords: 0) { _ in callCount += 1 }
+
+        viewModel.handleScroll(offset: 0, contentHeight: 120)
+        #expect(viewModel.readingTimer == nil)
+    }
+
+    @Test
+    func aLongChapterNeverCountsByReadingTime() {
+        var callCount = 0
+        let viewModel = makeReadingViewModel { _ in callCount += 1 }
+
+        viewModel.handleScroll(offset: 0, contentHeight: 2000)
+        #expect(viewModel.readingTimer == nil)
+    }
+
+    @Test
+    func aChapterThatStopsFittingStartsItsReadingTimeOver() {
+        let viewModel = makeReadingViewModel(sleep: Self.neverWakes) { _ in }
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        viewModel.readingElapsed = .seconds(3)
+
+        viewModel.handleScroll(offset: 0, contentHeight: 2000)
+        #expect(viewModel.readingTimer == nil)
+        #expect(viewModel.readingElapsed == .zero)
+    }
+
+    @Test
+    func leavingTheReaderPausesTheReadingTime() {
+        let viewModel = makeReadingViewModel(sleep: Self.neverWakes) { _ in }
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        viewModel.readingElapsed = .seconds(3)
+
+        viewModel.isReaderVisible = false
+        #expect(viewModel.readingTimer == nil)
+        #expect(viewModel.readingElapsed == .seconds(3))
+
+        viewModel.isReaderVisible = true
+        #expect(viewModel.readingTimer != nil)
+        viewModel.resetChapterCompleteTracking()
+    }
+
+    @Test
+    func backgroundingTheAppPausesTheReadingTime() {
+        let viewModel = makeReadingViewModel(sleep: Self.neverWakes) { _ in }
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        viewModel.readingElapsed = .seconds(3)
+
+        viewModel.isAppActive = false
+        #expect(viewModel.readingTimer == nil)
+        #expect(viewModel.readingElapsed == .seconds(3))
+
+        viewModel.isAppActive = true
+        #expect(viewModel.readingTimer != nil)
+        viewModel.resetChapterCompleteTracking()
+    }
+
+    @Test
+    func aProgrammaticScrollStartsTheReadingTimeOver() {
+        let viewModel = makeReadingViewModel(sleep: Self.neverWakes) { _ in }
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        viewModel.readingElapsed = .seconds(3)
+
+        viewModel.onProgrammaticScroll()
+        #expect(viewModel.readingElapsed == .zero)
+        viewModel.resetChapterCompleteTracking()
+    }
+
+    @Test
+    func showingAnotherChapterStartsANewReadingTime() {
+        let viewModel = makeReadingViewModel(sleep: Self.neverWakes) { _ in }
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        viewModel.readingElapsed = .seconds(3)
+
+        viewModel.resetChapterCompleteTracking()
+        #expect(viewModel.readingTimer == nil)
+        #expect(viewModel.readingElapsed == .zero)
+    }
+
+    @Test
+    func aChapterChangeStartsTheReadingTimeOnceItEnds() async {
+        var callCount = 0
+        let viewModel = makeReadingViewModel { _ in callCount += 1 }
+        viewModel.isChangingChapter = true
+
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        #expect(viewModel.readingTimer == nil)
+
         viewModel.isChangingChapter = false
-        #expect(callCount == 0)
+        await viewModel.readingTimer?.value
+        #expect(callCount == 1)
+    }
 
-        viewModel.handleUserDrag()
+    @Test
+    func aOneScreenChapterCountsAgainOnTheNextVisit() async {
+        var callCount = 0
+        let viewModel = makeReadingViewModel { _ in callCount += 1 }
+
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        await viewModel.readingTimer?.value
+        #expect(callCount == 1)
+
+        viewModel.resetChapterCompleteTracking()
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        await viewModel.readingTimer?.value
+        #expect(callCount == 2)
+    }
+
+    @Test
+    func aOneScreenChapterOpenedOnALaterVerseCountsByReadingTime() async {
+        var callCount = 0
+        let reference = BibleReference(versionId: Support.versionId, bookId: "JHN", chapter: 1, verse: 3)
+        let viewModel = makeReadingViewModel(reference: reference, showsFullChapter: true) { _ in callCount += 1 }
+        viewModel.setScrollTarget()
+
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        await viewModel.readingTimer?.value
+        #expect(callCount == 1)
+    }
+
+    @Test
+    func aRestoredOneScreenChapterNeverCountsByReadingTime() {
+        Support.clearReaderDefaults()
+        defer { Support.clearReaderDefaults() }
+        var callCount = 0
+        let viewModel = makeReadingViewModel(reference: nil) { _ in callCount += 1 }
+
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        #expect(viewModel.readingTimer == nil)
+        #expect(callCount == 0)
+    }
+
+    @Test
+    func aRestoredLongChapterCountsOnceReadToTheBottom() {
+        Support.clearReaderDefaults()
+        defer { Support.clearReaderDefaults() }
+        var callCount = 0
+        let viewModel = makeReadingViewModel(reference: nil) { _ in callCount += 1 }
+
+        viewModel.handleScroll(offset: 0, contentHeight: 2000)
+        viewModel.handleScroll(offset: -600, contentHeight: 2000)
+        viewModel.handleScroll(offset: -1200, contentHeight: 2000)
+        #expect(callCount == 1)
+    }
+
+    @Test
+    func aRestoredChapterIsOrdinaryOnceAnotherChapterIsShown() async {
+        Support.clearReaderDefaults()
+        defer { Support.clearReaderDefaults() }
+        var callCount = 0
+        let viewModel = makeReadingViewModel(reference: nil) { _ in callCount += 1 }
+
+        viewModel.reference = BibleReference(versionId: Support.versionId, bookId: "JHN", chapter: 2)
+        viewModel.resetChapterCompleteTracking()
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        await viewModel.readingTimer?.value
         #expect(callCount == 1)
     }
 

@@ -1,60 +1,42 @@
 import Foundation
 import YouVersionPlatformCore
 
-/// Decides when the reader has finished a chapter.
+/// Decides when the reader has finished a chapter taller than the screen.
 ///
-/// A chapter counts once the reader has seen its top, the user has moved the
-/// content, and its bottom is in view. Showing a chapter, the layout settling
-/// or a programmatic scroll never counts it on their own.
-///
-/// A chapter that fits on one screen cannot scroll its top out of view, so a
-/// drag while the top is visible stands in for having seen it. Such a chapter
-/// also counts once it has stayed on screen for a short dwell, so a reader who
-/// never touches it still has it counted.
-///
-/// A chapter restored at launch was not opened by the user this session. It
-/// counts only once its top has actually scrolled out of view, which a chapter
-/// that fits on one screen can never do.
+/// Such a chapter counts once the reader has seen its top, scrolled it out of
+/// view, and reached its bottom. Showing a chapter, the layout settling or a
+/// programmatic scroll never counts it on their own. A chapter that fits on
+/// one screen counts by its reading time instead, see ``ChapterReadingTime``.
 ///
 /// A chapter counts once per visit. Only showing a different chapter starts a
 /// new visit.
 struct ChapterCompletionArming: Equatable {
     private var hasSeenTop = false
     private var hasScrolledPastTop = false
-    private var hasCountedThisVisit = false
-    private var restoredOnLaunch = false
-    private var restoredAtTop = false
+    private(set) var countedThisVisit = false
     private var hasUserMoved = false
 
-    init(opensAtChapterTop: Bool, restoredOnLaunch: Bool = false) {
-        reset(opensAtChapterTop: opensAtChapterTop, restoredOnLaunch: restoredOnLaunch)
+    init(opensAtChapterTop: Bool) {
+        reset(opensAtChapterTop: opensAtChapterTop)
     }
 
     /// Whether reaching the bottom should count the chapter now.
     var isArmed: Bool {
-        hasSeenTop && hasUserMoved && !hasCountedThisVisit
-    }
-
-    /// Whether a chapter that fits on one screen may count from being shown.
-    var countsOnDisplay: Bool {
-        !restoredOnLaunch && !hasCountedThisVisit
+        hasSeenTop && hasUserMoved && !countedThisVisit
     }
 
     /// A different chapter is being shown, which starts a new visit.
-    mutating func reset(opensAtChapterTop: Bool, restoredOnLaunch: Bool = false) {
-        self.restoredOnLaunch = restoredOnLaunch
-        hasSeenTop = opensAtChapterTop && !restoredOnLaunch
-        restoredAtTop = opensAtChapterTop && restoredOnLaunch
+    mutating func reset(opensAtChapterTop: Bool) {
+        hasSeenTop = opensAtChapterTop
         hasScrolledPastTop = false
         hasUserMoved = false
-        hasCountedThisVisit = false
+        countedThisVisit = false
     }
 
     /// A programmatic scroll is running. Jumping is not reading, so the chapter
     /// is disarmed until the top is observed again.
     mutating func onProgrammaticScroll() {
         hasSeenTop = false
-        restoredAtTop = false
     }
 
     /// The content's top edge in the viewport: zero at the top, negative once
@@ -62,12 +44,8 @@ struct ChapterCompletionArming: Equatable {
     /// viewport only goes negative while it bounces.
     mutating func onLeadingEdge(_ offset: CGFloat, overflowsViewport: Bool = true) {
         let topLeft = offset < 0 && overflowsViewport
-        if offset < 0 {
+        if topLeft {
             hasUserMoved = true
-            if restoredAtTop && topLeft {
-                restoredAtTop = false
-                hasSeenTop = true
-            }
         }
         guard !hasSeenTop else {
             return
@@ -79,22 +57,23 @@ struct ChapterCompletionArming: Equatable {
         }
     }
 
-    /// The user dragged the content.
-    mutating func onUserDrag(topIsVisible: Bool) {
-        hasUserMoved = true
-        guard !restoredOnLaunch && topIsVisible else {
-            return
-        }
-        hasSeenTop = true
-    }
-
     /// The chapter has just been counted. Another count requires a different
     /// chapter to be shown first.
     mutating func consume() {
-        hasCountedThisVisit = true
+        countedThisVisit = true
         hasSeenTop = false
         hasScrolledPastTop = false
-        restoredAtTop = false
+    }
+}
+
+/// How long a chapter that fits on one screen must be read before it counts.
+enum ChapterReadingTime {
+    static let minimum: Duration = .seconds(5)
+    static let wordsPerSecond = 4
+
+    static func forVerseWords(_ words: Int) -> Duration {
+        let seconds = (words + wordsPerSecond - 1) / wordsPerSecond
+        return max(minimum, .seconds(seconds))
     }
 }
 

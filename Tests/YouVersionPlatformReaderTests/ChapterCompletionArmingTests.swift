@@ -4,54 +4,35 @@ import Testing
 
 struct ChapterCompletionArmingTests {
     @Test
-    func aOneScreenChapterIsNotArmedUntilTheUserDrags() {
+    func aChapterOpenedAtItsTopIsNotArmedUntilItsTopLeavesTheScreen() {
         var arming = ChapterCompletionArming(opensAtChapterTop: true)
         for _ in 0..<5 {
-            arming.onLeadingEdge(0, overflowsViewport: false)
+            arming.onLeadingEdge(0)
         }
         #expect(arming.isArmed == false)
 
-        arming.onUserDrag(topIsVisible: true)
+        arming.onLeadingEdge(-300)
         #expect(arming.isArmed)
     }
 
     @Test
-    func aOneScreenChapterCountsOnceOnTheFirstDrag() {
-        var arming = ChapterCompletionArming(opensAtChapterTop: true)
-        arming.onUserDrag(topIsVisible: true)
-        #expect(arming.isArmed)
-
-        arming.consume()
-        arming.onUserDrag(topIsVisible: true)
-        arming.onLeadingEdge(0, overflowsViewport: false)
-        #expect(arming.isArmed == false)
-    }
-
-    @Test
-    func aBounceCountsAsTheUserMoving() {
+    func aBounceOnAOneScreenChapterNeverArms() {
         var arming = ChapterCompletionArming(opensAtChapterTop: true)
         arming.onLeadingEdge(-3, overflowsViewport: false)
-        #expect(arming.isArmed)
+        arming.onLeadingEdge(0, overflowsViewport: false)
+        arming.onLeadingEdge(4, overflowsViewport: false)
+        #expect(arming.isArmed == false)
     }
 
     @Test
     func aProgrammaticScrollDisarmsUntilTheTopIsSeenAgain() {
         var arming = ChapterCompletionArming(opensAtChapterTop: true)
         arming.onProgrammaticScroll()
-        arming.onLeadingEdge(0)
+        arming.onLeadingEdge(-2000)
         #expect(arming.isArmed == false)
 
-        arming.onLeadingEdge(-300)
         arming.onLeadingEdge(0)
         #expect(arming.isArmed)
-    }
-
-    @Test
-    func aDragAwayFromTheTopDoesNotArm() {
-        var arming = ChapterCompletionArming(opensAtChapterTop: false)
-        arming.onLeadingEdge(-800)
-        arming.onUserDrag(topIsVisible: false)
-        #expect(arming.isArmed == false)
     }
 
     @Test
@@ -68,10 +49,11 @@ struct ChapterCompletionArmingTests {
         arming.onLeadingEdge(-2000)
         arming.consume()
         #expect(arming.isArmed == false)
+        #expect(arming.countedThisVisit)
 
         arming.onLeadingEdge(-1000)
         arming.onLeadingEdge(0)
-        arming.onUserDrag(topIsVisible: true)
+        arming.onLeadingEdge(-2000)
         #expect(arming.isArmed == false)
     }
 
@@ -82,9 +64,8 @@ struct ChapterCompletionArmingTests {
         arming.consume()
 
         arming.reset(opensAtChapterTop: true)
-        #expect(arming.isArmed == false)
-
-        arming.onUserDrag(topIsVisible: true)
+        #expect(arming.countedThisVisit == false)
+        arming.onLeadingEdge(-2000)
         #expect(arming.isArmed)
     }
 
@@ -110,90 +91,12 @@ struct ChapterCompletionArmingTests {
     }
 
     @Test
-    func aOneScreenChapterOpenedMidWayNeverSelfArms() {
-        var arming = ChapterCompletionArming(opensAtChapterTop: false)
-        for _ in 0..<5 {
-            arming.onLeadingEdge(0, overflowsViewport: false)
-        }
-        #expect(arming.isArmed == false)
-    }
-
-    @Test
-    func aOneScreenChapterOpenedMidWayArmsOnADrag() {
-        var arming = ChapterCompletionArming(opensAtChapterTop: false)
-        arming.onLeadingEdge(0, overflowsViewport: false)
-        arming.onUserDrag(topIsVisible: true)
-        #expect(arming.isArmed)
-    }
-
-    @Test
-    func aOneScreenChapterOpenedMidWayDoesNotArmFromABounce() {
-        var arming = ChapterCompletionArming(opensAtChapterTop: false)
-        arming.onLeadingEdge(-3, overflowsViewport: false)
-        arming.onLeadingEdge(0, overflowsViewport: false)
-        #expect(arming.isArmed == false)
-    }
-
-    @Test
     func resetClearsAHalfFinishedPass() {
         var arming = ChapterCompletionArming(opensAtChapterTop: false)
         arming.onLeadingEdge(-800)
         arming.reset(opensAtChapterTop: false)
         arming.onLeadingEdge(0)
         #expect(arming.isArmed == false)
-    }
-
-    @Test
-    func aRestoredChapterReadDownFromTheTopCounts() {
-        var arming = ChapterCompletionArming(opensAtChapterTop: true, restoredOnLaunch: true)
-        arming.onUserDrag(topIsVisible: true)
-        #expect(arming.isArmed == false)
-
-        arming.onLeadingEdge(-400)
-        arming.onLeadingEdge(-2000)
-        #expect(arming.isArmed)
-    }
-
-    @Test
-    func aRestoredOneScreenChapterNeverCounts() {
-        var arming = ChapterCompletionArming(opensAtChapterTop: true, restoredOnLaunch: true)
-        arming.onUserDrag(topIsVisible: true)
-        arming.onLeadingEdge(-3, overflowsViewport: false)
-        arming.onLeadingEdge(0, overflowsViewport: false)
-        arming.onLeadingEdge(-2, overflowsViewport: false)
-        arming.onUserDrag(topIsVisible: true)
-        #expect(arming.isArmed == false)
-    }
-
-    @Test
-    func aProgrammaticScrollTakesAwayTheTopARestoredChapterOpenedAt() {
-        var arming = ChapterCompletionArming(opensAtChapterTop: true, restoredOnLaunch: true)
-        arming.onProgrammaticScroll()
-        arming.onLeadingEdge(-2000)
-        #expect(arming.isArmed == false)
-
-        arming.onLeadingEdge(0)
-        #expect(arming.isArmed)
-    }
-
-    @Test
-    func aChapterCountsOnDisplayOncePerVisitUnlessRestored() {
-        var arming = ChapterCompletionArming(opensAtChapterTop: false)
-        #expect(arming.countsOnDisplay)
-
-        arming.consume()
-        #expect(arming.countsOnDisplay == false)
-
-        arming.reset(opensAtChapterTop: true, restoredOnLaunch: true)
-        #expect(arming.countsOnDisplay == false)
-    }
-
-    @Test
-    func aRestoredChapterLeftForAnotherStartsAnOrdinaryVisit() {
-        var arming = ChapterCompletionArming(opensAtChapterTop: true, restoredOnLaunch: true)
-        arming.reset(opensAtChapterTop: true)
-        arming.onUserDrag(topIsVisible: true)
-        #expect(arming.isArmed)
     }
 }
 
