@@ -51,6 +51,26 @@ import Testing
     }
 
     @Test
+    func chapterCompleteGoesToTheLatestCallback() {
+        var firstCalls = 0
+        var latestReference: BibleReference?
+        let reference = BibleReference(versionId: Support.versionId, bookUSFM: "JHN", chapter: 1)
+        let viewModel = Support.makeViewModel(
+            reference: reference,
+            onChapterComplete: { _ in firstCalls += 1 }
+        )
+        viewModel.scrollViewHeight = 800
+        viewModel.versionsViewModel.switchToVersion(Support.makeBibleVersion(id: Support.versionId))
+
+        viewModel.onChapterComplete = { latestReference = $0 }
+        viewModel.handleScroll(offset: -200, contentHeight: 2000)
+        viewModel.handleScroll(offset: -1200, contentHeight: 2000)
+
+        #expect(firstCalls == 0)
+        #expect(latestReference == reference)
+    }
+
+    @Test
     func handleScrollSuppressesChapterCompleteDuringAsyncContentLoad() {
         // Reproduces the bug where onChapterComplete fired on initial open of
         // a long chapter: BibleTextView starts with empty blocks and lays out

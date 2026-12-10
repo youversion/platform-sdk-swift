@@ -338,6 +338,8 @@ public struct BibleReaderView: View {
     public var body: some View {
         Group {
             if let viewModel {
+                // swiftlint:disable:next redundant_discardable_let
+                let _ = useLatestCallbacks(in: viewModel)
                 ReaderContent(
                     viewModel: viewModel,
                     externalSelectedVerses: externalSelectedVerses,
@@ -378,6 +380,14 @@ public struct BibleReaderView: View {
                 }
             }
         }
+    }
+
+    private func useLatestCallbacks(in viewModel: BibleReaderViewModel) {
+        viewModel.onVerseTap = onVerseTap
+        viewModel.onNoteIndicatorTap = onNoteIndicatorTap
+        viewModel.onCollectibleTap = onCollectibleTap
+        viewModel.onReferenceChange = onReferenceChange
+        viewModel.onChapterComplete = onChapterComplete
     }
 }
 

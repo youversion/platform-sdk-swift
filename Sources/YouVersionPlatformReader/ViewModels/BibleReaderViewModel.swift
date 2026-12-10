@@ -53,11 +53,12 @@ final class BibleReaderViewModel: ReaderThemeProviding {
     let highlightsViewModel: BibleHighlightsViewModel
     let versionsViewModel: BibleVersionsViewModel
     var version: BibleVersion? { versionsViewModel.currentVersion }
-    let onVerseTap: ((BibleReference) -> VerseTapResponse)?
-    let onNoteIndicatorTap: ((BibleReference) -> Void)?
-    let onCollectibleTap: ((String) -> Void)?
-    let onReferenceChange: ((BibleReference) -> Void)?
-    let onChapterComplete: ((BibleReference) -> Void)?
+    // The view replaces these on every update so they never capture stale host state.
+    @ObservationIgnored var onVerseTap: ((BibleReference) -> VerseTapResponse)?
+    @ObservationIgnored var onNoteIndicatorTap: ((BibleReference) -> Void)?
+    @ObservationIgnored var onCollectibleTap: ((String) -> Void)?
+    @ObservationIgnored var onReferenceChange: ((BibleReference) -> Void)?
+    @ObservationIgnored var onChapterComplete: ((BibleReference) -> Void)?
     let verseSelectionStyle: VerseSelectionStyle
     let audioActiveIndicatorColor: Color?
     private let authentication: BibleReaderAuthentication
