@@ -16,8 +16,8 @@ enum BibleAudioRecording {
                   numbers.isSubset(of: verseNumbers) else {
                 return nil
             }
-            return TimedCue(numbers: numbers, start: cue.startSeconds, end: cue.endSeconds)
-        }.sorted { $0.start < $1.start }
+            return TimedCue(numbers: numbers, startSeconds: cue.startSeconds, endSeconds: cue.endSeconds)
+        }.sorted { $0.startSeconds < $1.startSeconds }
 
         let path: [TimedCue]?
         if let match = eligibleCues.first(where: { $0.numbers == verseNumbers }) {
@@ -30,8 +30,8 @@ enum BibleAudioRecording {
         }
         return BibleAudioClip(
             url: url,
-            startSeconds: verseNumbers.first == 1 ? 0 : firstCue.start,
-            endSeconds: lastCue.end
+            startSeconds: verseNumbers.first == 1 ? 0 : firstCue.startSeconds,
+            endSeconds: lastCue.endSeconds
         )
     }
 
@@ -52,7 +52,8 @@ enum BibleAudioRecording {
                 guard cue.numbers.isSubset(of: remaining) else {
                     continue
                 }
-                if let previous, cue.start < cues[previous].start || cue.end <= cues[previous].end {
+                if let previous,
+                   cue.startSeconds < cues[previous].startSeconds || cue.endSeconds <= cues[previous].endSeconds {
                     continue
                 }
                 if let tail = path(covering: remaining.subtracting(cue.numbers), after: index) {
@@ -68,8 +69,8 @@ enum BibleAudioRecording {
 
     private struct TimedCue {
         let numbers: IndexSet
-        let start: TimeInterval
-        let end: TimeInterval
+        let startSeconds: TimeInterval
+        let endSeconds: TimeInterval
     }
 
     private struct SearchStep: Hashable {
