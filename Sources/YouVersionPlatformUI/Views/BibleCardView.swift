@@ -1,14 +1,27 @@
 import SwiftUI
 import YouVersionPlatformCore
 
+/// Selects and orders recordings for a Bible passage.
+/// Return a subset of the supplied recordings in your preferred order.
+public typealias YouVersionAudioBibleSelection = @MainActor (
+    _ reference: BibleReference, _ recordings: [YouVersionAudioBible]
+) -> [YouVersionAudioBible]
+
 public struct BibleCardView: View {
     private static let maximumContentWidth: CGFloat = 700
 
+    private let initialReference: BibleReference
     @State private var reference: BibleReference
     @State private var version: BibleVersion?
-    @State private var isReferenceUnavailable = false
     private let textOptions: BibleTextOptions
+    @Environment(\.bibleCardAudioScopeID) private var audioScopeID
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var audioCardID = UUID()
+    @State private var headerControlHeight = AudioPlayPauseGraphic.defaultDiameter
+    @State private var versionPickerID = UUID()
+    private var audioOptions: AudioOptions?
+    private var selectAudioBibles: YouVersionAudioBibleSelection?
     @State private var showingCopyrightSheet = false
     private let showVersionPicker: Bool
     private let onVersionChange: ((BibleVersion) -> Void)?
@@ -20,6 +33,7 @@ public struct BibleCardView: View {
         showVersionPicker: Bool = false,
         onVersionChange: ((BibleVersion) -> Void)? = nil
     ) {
+        self.initialReference = reference
         self.reference = reference
         self.version = nil
         self.textOptions = BibleTextOptions(
@@ -31,23 +45,90 @@ public struct BibleCardView: View {
         self.showVersionPicker = showVersionPicker
         self.onVersionChange = onVersionChange
     }
-    
+
+    /// Enables passage play/pause with optional button colors and playback callbacks.
+    /// The icon defaults to white with a custom button background and to the theme’s primary color otherwise.
+    /// The progress indicator defaults to YouVersion orange on a theme-aware gray track.
+    /// Playback defaults to the playback audio session category when the host app uses the system defaults.
+    /// The host can opt out with `YouVersionPlatformConfiguration.automaticallyConfigureAudio(false)`.
+    ///
+    /// Call this on the card before modifiers that return another view type.
+    /// For cards in a scrolling screen, apply ``BibleCardView/bibleCardAudioPlaybackScope()`` to the
+    /// enclosing screen so that scrolling this card offscreen keeps its audio playing.
+    public func audioPlayback(
+        buttonBackgroundColor: Color? = nil,
+        buttonForegroundColor: Color? = nil,
+        progressColor: Color? = nil,
+        progressTrackColor: Color? = nil,
+        onPlaybackStarted: (() -> Void)? = nil,
+        onPlaybackStopped: (() -> Void)? = nil
+    ) -> BibleCardView {
+        var card = self
+        card.audioOptions = AudioOptions(
+            buttonBackgroundColor: buttonBackgroundColor,
+            buttonForegroundColor: buttonForegroundColor,
+            progressColor: progressColor,
+            progressTrackColor: progressTrackColor,
+            onStarted: onPlaybackStarted,
+            onStopped: onPlaybackStopped
+        )
+        return card
+    }
+
+    /// Sets the recording preferences used when the card looks up audio for its passage.
+    ///
+    /// The selection receives the passage and all catalog pages for its Bible version
+    /// in server order. Keep the recordings you want and return them in playback
+    /// preference order. The card skips unavailable recordings and recordings without
+    /// valid timings for the full passage. An empty selection hides the playback button.
+    ///
+    /// Pass `nil` to use the server's ranking. Apply this and ``audioPlayback()``
+    /// directly to the card before modifiers that return another view type. The card
+    /// applies the selection when it first looks up audio and when the passage changes.
+    public func audioBibleSelection(_ selection: YouVersionAudioBibleSelection? = nil) -> BibleCardView {
+        var card = self
+        card.selectAudioBibles = selection
+        return card
+    }
+
     private func update(version: BibleVersion) {
         let updatedReference = reference(forVersionId: version.id)
         self.version = version
         reference = updatedReference
-        isReferenceUnavailable = !updatedReference.existsIn(version: version)
         onVersionChange?(version)
     }
     
     public var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack {
+            HStack(spacing: 8) {
                 headerReference
                 Spacer()
+                if let audioOptions, !isReferenceUnavailable {
+                    BibleCardAudioButton(
+                        reference: reference,
+                        cardID: audioCardID,
+                        scopeID: audioScopeID ?? audioCardID,
+                        buttonBackgroundColor: audioOptions.buttonBackgroundColor,
+                        buttonForegroundColor: audioOptions.buttonForegroundColor,
+                        progressColor: audioOptions.progressColor,
+                        progressTrackColor: audioOptions.progressTrackColor,
+                        diameter: showVersionPicker ? headerControlHeight : AudioPlayPauseGraphic.defaultDiameter,
+                        selectAudioBibles: selectAudioBibles,
+                        onStarted: audioOptions.onStarted,
+                        onStopped: audioOptions.onStopped
+                    )
+                }
                 if showVersionPicker {
                     BibleVersionPickingButton(initialVersionId: reference.versionId) { version in
                         update(version: version)
+                    }
+                    .id(versionPickerID)
+                    .onGeometryChange(for: CGFloat.self) { geometry in
+                        geometry.size.height
+                    } action: { height in
+                        if height > 0 {
+                            headerControlHeight = height
+                        }
                     }
                 }
             }
@@ -72,15 +153,46 @@ public struct BibleCardView: View {
         .background(backgroundColor)
         .foregroundStyle(foregroundColor)
         .frame(maxWidth: Self.maximumContentWidth)
-        .task {
-            if version == nil {
-                if let loadedVersion = try? await BibleVersionRepository.shared.version(withId: reference.versionId) {
-                    guard version == nil else {
-                        return
-                    }
-                    version = loadedVersion
-                    isReferenceUnavailable = !reference.existsIn(version: loadedVersion)
-                }
+        .task(id: reference.versionId) {
+            let versionID = reference.versionId
+            guard version?.id != versionID,
+                  let loadedVersion = try? await BibleVersionRepository.shared.version(withId: versionID),
+                  !Task.isCancelled && reference.versionId == versionID && version?.id != versionID
+            else {
+                return
+            }
+            version = loadedVersion
+        }
+        .onChange(of: initialReference) { _, newReference in
+            if reference.versionId != newReference.versionId {
+                versionPickerID = UUID()
+            }
+            if version?.id != newReference.versionId {
+                version = nil
+            }
+            reference = newReference
+        }
+        .onChange(of: reference) {
+            stopAudio()
+        }
+        .onChange(of: isReferenceUnavailable) { _, isUnavailable in
+            if isUnavailable {
+                stopAudio()
+            }
+        }
+        .onChange(of: audioOptions != nil) { _, hasAudio in
+            if !hasAudio {
+                BibleAudioPlayback.shared.stop(ownerID: audioCardID)
+            }
+        }
+        .onDisappear {
+            if audioScopeID == nil {
+                stopAudio()
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background && audioScopeID == nil {
+                stopAudio()
             }
         }
         .sheet(isPresented: $showingCopyrightSheet) {
@@ -108,6 +220,13 @@ public struct BibleCardView: View {
     
     private var backgroundColor: Color {
         colorScheme == .dark ? Color(hex: "#121212") : Color(hex: "#ffffff")
+    }
+
+    private var isReferenceUnavailable: Bool {
+        guard let version else {
+            return false
+        }
+        return !reference.existsIn(version: version)
     }
 
     private var unavailableReferenceView: some View {
@@ -144,6 +263,21 @@ public struct BibleCardView: View {
         Image("BibleAppLogotype@3x", bundle: .YouVersionUIBundle)
             .resizable()
             .frame(width: 106, height: 24)
+    }
+
+    private func stopAudio() {
+        if audioOptions != nil {
+            BibleAudioPlayback.shared.stop(ownerID: audioCardID)
+        }
+    }
+
+    private struct AudioOptions {
+        let buttonBackgroundColor: Color?
+        let buttonForegroundColor: Color?
+        let progressColor: Color?
+        let progressTrackColor: Color?
+        let onStarted: (() -> Void)?
+        let onStopped: (() -> Void)?
     }
 
     private func reference(forVersionId versionId: Int) -> BibleReference {

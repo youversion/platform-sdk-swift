@@ -8,12 +8,16 @@ import AppKit
 
 extension BibleTextView {
     @ViewBuilder
-    func view(for block: BibleTextBlock, textOptions: BibleTextOptions, ignoreMarginTop: Bool, previousMarginBottom: CGFloat, darkMode: Bool) -> some View {
+    func view(
+        for block: BibleTextBlock, textOptions: BibleTextOptions, ignoreMarginTop: Bool, ignoreMarginBottom: Bool,
+        previousMarginBottom: CGFloat, darkMode: Bool
+    ) -> some View {
         if block.rows.isEmpty {
             let textBlockView = emitTextBlock(
                 block,
                 textOptions: textOptions,
                 ignoreMarginTop: ignoreMarginTop,
+                ignoreMarginBottom: ignoreMarginBottom,
                 previousMarginBottom: previousMarginBottom,
                 darkMode: darkMode
             )
@@ -403,7 +407,10 @@ extension BibleTextView {
 
     /// ignoreMarginTop is used so that the topmost block won't have a top margin applied.
     /// previousMarginBottom is provided so that it and the current marginTop can be merged together, mirroring how CSS works.
-    private func emitTextBlock(_ block: BibleTextBlock, textOptions: BibleTextOptions, ignoreMarginTop: Bool, previousMarginBottom: CGFloat, darkMode: Bool) -> some View {
+    private func emitTextBlock(
+        _ block: BibleTextBlock, textOptions: BibleTextOptions, ignoreMarginTop: Bool, ignoreMarginBottom: Bool,
+        previousMarginBottom: CGFloat, darkMode: Bool
+    ) -> some View {
         textView(
             for: block.text,
             firstLineHeadIndent: block.firstLineHeadIndent,
@@ -414,7 +421,7 @@ extension BibleTextView {
         .multilineTextAlignment(block.alignment)
         .padding(.leading, CGFloat(8 * block.headIndent))
         .padding(.top, ignoreMarginTop ? 0 : max(0, block.marginTop - previousMarginBottom))
-        .padding(.bottom, block.marginBottom + fontRelativeLineSpacing(textOptions: textOptions) + (textOptions.paragraphSpacing ?? 0.0))
+        .padding(.bottom, ignoreMarginBottom ? 0 : block.marginBottom + fontRelativeLineSpacing(textOptions: textOptions) + (textOptions.paragraphSpacing ?? 0))
     }
 
     private func emitTableRows(_ doubleRows: [[BibleAttributedString]], textOptions: BibleTextOptions, darkMode: Bool) -> some View {

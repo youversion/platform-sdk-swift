@@ -16,6 +16,8 @@ public struct BibleReaderView: View {
     private let onVerseTap: ((BibleReference) -> Void)?
     private var preferredNavigationPlacement = BibleReaderNavigationPlacement.bottomBar
     private var navigationStackUsage = BibleReaderNavigationStackUsage.none
+    private var usesAudioDrawer = false
+    private var selectAudioBibles: YouVersionAudioBibleSelection?
     private var verseActions: [BibleReaderVerseAction] = [.highlight, .save, .copy, .share]
     private var chapterHeaderBuilder: ((BibleChapterDescriptor) -> AnyView)?
 
@@ -104,6 +106,30 @@ public struct BibleReaderView: View {
     public func usingNavigationStack(_ usage: BibleReaderNavigationStackUsage) -> BibleReaderView {
         var copy = self
         copy.navigationStackUsage = usage
+        return copy
+    }
+
+    /// Temporary API that enables the audio drawer in the Reader. Defaults to `false`.
+    /// By default, Play opens Lyrics and returning to the Reader ends playback.
+    package func audioDrawerUXEnabled(_ enabled: Bool) -> BibleReaderView {
+        var copy = self
+        copy.usesAudioDrawer = enabled
+        return copy
+    }
+
+    /// Sets the recordings and their order in the Reader and Lyrics narrator picker.
+    ///
+    /// The selection receives the current audio reference and all catalog recordings for
+    /// its Bible version in server order. Return the subset to offer, in your preferred
+    /// order. The reader skips recordings that cannot play the reference and keeps the
+    /// current narrator when eligible. An empty selection makes audio unavailable.
+    ///
+    /// Pass `nil` to use the server's ranking. Apply this directly to the reader before
+    /// modifiers that return another view type. The reader applies the selection when
+    /// it looks up audio for a reference.
+    public func audioBibleSelection(_ selection: YouVersionAudioBibleSelection? = nil) -> BibleReaderView {
+        var copy = self
+        copy.selectAudioBibles = selection
         return copy
     }
 
@@ -220,8 +246,10 @@ public struct BibleReaderView: View {
                     chapterHeader: chapterHeaderBuilder,
                     verseActions: verseActions,
                     preferredNavigationPlacement: preferredNavigationPlacement,
-                    navigationStackUsage: navigationStackUsage
+                    navigationStackUsage: navigationStackUsage,
+                    selectAudioBibles: selectAudioBibles
                 )
+                    .environment(\.readerAudioDrawerUXEnabled, usesAudioDrawer)
                     .modifier(ReaderNavigationEnvironmentModifier())
             } else {
                 Color.clear
@@ -254,8 +282,10 @@ private struct ReaderContent: View {
     let verseActions: [BibleReaderVerseAction]
     let preferredNavigationPlacement: BibleReaderNavigationPlacement
     let navigationStackUsage: BibleReaderNavigationStackUsage
+    let selectAudioBibles: YouVersionAudioBibleSelection?
     @Environment(\.readerTabLocation) private var tabLocation
     @Environment(\.readerHasVerticalToolbar) private var hasVerticalToolbar
+    @Environment(\.readerAudioDrawerUXEnabled) private var usesAudioDrawer
 #if !os(tvOS)
     @State private var contextProvider = ReaderAuthenticationContextProvider()
 #endif
@@ -270,6 +300,10 @@ private struct ReaderContent: View {
     @State private var detents: Set<PresentationDetent> = [.height(360), .height(480)]
     @State private var verseScrollCoordinator: VerseScrollCoordinator
     @State private var isSignedIn = false
+    @State private var audio = ReaderAudioViewModel()
+    @State private var lyricsPresentationID: UUID?
+    @State private var revealedLyricsPresentationID: UUID?
+    @Environment(\.scenePhase) private var scenePhase
 
     init(
         viewModel: BibleReaderViewModel,
@@ -277,7 +311,8 @@ private struct ReaderContent: View {
         chapterHeader: ((BibleChapterDescriptor) -> AnyView)?,
         verseActions: [BibleReaderVerseAction],
         preferredNavigationPlacement: BibleReaderNavigationPlacement,
-        navigationStackUsage: BibleReaderNavigationStackUsage
+        navigationStackUsage: BibleReaderNavigationStackUsage,
+        selectAudioBibles: YouVersionAudioBibleSelection?
     ) {
         self.viewModel = viewModel
         self.readerNavigation = readerNavigation
@@ -285,6 +320,7 @@ private struct ReaderContent: View {
         self.verseActions = verseActions
         self.preferredNavigationPlacement = preferredNavigationPlacement
         self.navigationStackUsage = navigationStackUsage
+        self.selectAudioBibles = selectAudioBibles
         self._verseScrollCoordinator = State(initialValue: VerseScrollCoordinator(viewModel: viewModel))
     }
 
@@ -296,7 +332,9 @@ private struct ReaderContent: View {
             hasVerticalToolbar: hasVerticalToolbar
         )
         let sharesTopTabRow = tabLocation == .top && !layout.usesSystemToolbar
-        GeometryReader { geometry in
+        let audioRequest = viewModel.audioRequest
+        let isReaderCovered = lyricsPresentationID != nil && lyricsPresentationID == revealedLyricsPresentationID
+        let reader = GeometryReader { geometry in
             mainScroller
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .safeAreaInset(edge: .top, spacing: 0) {
@@ -309,11 +347,13 @@ private struct ReaderContent: View {
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     if viewModel.showingVerseActionsDrawer && !verseActions.isEmpty {
                         verseActionDrawer.frame(maxWidth: BibleReaderView.contentMaximumWidth)
+                    } else if usesAudioDrawer && audio.readerChrome.showsDrawer {
+                        ReaderAudioDrawer(navigation: audioNavigation, isInLyrics: false)
                     } else if layout.placement == .bottomBar {
                         ReaderNavigationBar(layout: layout, isUpperBar: false, width: geometry.size.width)
                     }
                 }
-                .modifier(ReaderToolbarModifier(layout: layout))
+                .modifier(ReaderToolbarModifier(layout: layout, showsReaderActions: !isReaderCovered))
                 .modifier(ReaderPickerPresentationModifier())
                 .overlay(alignment: .top) {
                     viewModel.readerCanvasPrimaryColor
@@ -341,8 +381,49 @@ private struct ReaderContent: View {
                     }
                 }
         }
+        ZStack {
+            reader
+                .opacity(isReaderCovered ? 0 : 1)
+                .accessibilityHidden(audio.showsLyrics)
+                .allowsHitTesting(!audio.showsLyrics)
+
+            if let lyricsPresentationID {
+                ReaderLyricsView(
+                    navigation: audioNavigation,
+                    showsText: reduceMotion || revealedLyricsPresentationID == lyricsPresentationID
+                )
+                .transition(reduceMotion ? .opacity : .move(edge: .trailing))
+                .zIndex(1)
+            }
+        }
+        .onChange(of: audio.showsLyrics) { _, showsLyrics in
+            let presentationID = showsLyrics ? UUID() : nil
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
+                lyricsPresentationID = presentationID
+            } completion: {
+                if let presentationID, lyricsPresentationID == presentationID {
+                    revealedLyricsPresentationID = presentationID
+                }
+            }
+        }
         .foregroundStyle(viewModel.readerTextPrimaryColor)
         .background(viewModel.readerCanvasPrimaryColor)
+        .task(id: audioRequest) {
+            await audio.update(for: audioRequest, selection: selectAudioBibles)
+        }
+        .onChange(of: audio.completedChapter) { _, completedChapter in
+            if let completedChapter, completedChapter == audio.completedChapter && completedChapter == viewModel.audioReference,
+               let next = viewModel.adjacentChapter(isNext: true) {
+                moveAudio(to: next, shouldPlay: true)
+            }
+        }
+        .onDisappear(perform: audio.close)
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background {
+                audio.close()
+            }
+        }
+        .environment(audio)
         .alert(
             String.localized("signOutQuestion"),
             isPresented: $viewModel.showSignOutConfirmation
@@ -458,6 +539,18 @@ private struct ReaderContent: View {
         .environment(\.colorScheme, viewModel.colorTheme?.colorScheme ?? .dark)
     }
 
+    private var audioNavigation: ReaderAudioDrawer.Navigation {
+        guard let reference = viewModel.audioReference, reference.verseStart == nil else {
+            return .verses
+        }
+        return .chapters(destination: viewModel.adjacentChapter(isNext:), navigate: { moveAudio(to: $0) })
+    }
+
+    private func moveAudio(to reference: BibleReference, shouldPlay: Bool? = nil) {
+        audio.prepareChapterChange(to: reference, shouldPlay: shouldPlay)
+        viewModel.goToAudioChapter(reference)
+    }
+
     /// Keeps both menu presentations current even while their contents are not mounted.
     private func updateSignInState() async {
         isSignedIn = await viewModel.updateSignInState()
@@ -565,18 +658,10 @@ private struct ReaderContent: View {
     /// non-numeric), falling back to the numeric index when metadata is missing.
     private var chapterDescriptor: BibleChapterDescriptor {
         let reference = viewModel.reference
-        // Match the chapter's metadata by identity rather than array position —
-        // a version's chapter list may be sparse or ordered differently from the
-        // numeric reference (same matching as BibleReference.existsIn(version:)).
-        let chapterMetadata = viewModel.version?.book(with: reference.bookId)?.chapters?.first {
-            $0.passageId == reference.chapterPassageId
-                || $0.id == reference.chapterPassageId
-                || $0.id == String(reference.chapter)
-        }
         return BibleChapterDescriptor(
             reference: reference,
             bookName: viewModel.version?.bookName(reference.bookId) ?? reference.bookId,
-            chapterLabel: chapterMetadata?.title ?? String(reference.chapter)
+            chapterLabel: viewModel.chapterMetadata?.title ?? String(reference.chapter)
         )
     }
 
@@ -623,10 +708,15 @@ private struct ReaderContent: View {
                             progressView
                         }
                     }
-                    .onGeometryChange(for: CGFloat.self) { proxy in
-                        proxy.frame(in: .named("scrollView")).minY
-                    } action: { newOffset in
-                        viewModel.handleScroll(offset: newOffset)
+                    .background(alignment: .top) {
+                        if #unavailable(iOS 18.0, macOS 15.0, tvOS 18.0) {
+                            Color.clear
+                                .onGeometryChange(for: CGFloat.self) { proxy in
+                                    proxy.frame(in: .named("scrollView")).minY
+                                } action: { newOffset in
+                                    viewModel.handleScroll(offset: newOffset)
+                                }
+                        }
                     }
                     // Tap anywhere in the reader to clear a focused reference.
                     .simultaneousGesture(
@@ -639,7 +729,7 @@ private struct ReaderContent: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .coordinateSpace(.named("scrollView"))
+            .modifier(ReaderScrollTracking(viewModel: viewModel))
             .onPreferenceChange(ChapterScrollAnchorsKey.self) { anchors in
                 verseScrollCoordinator.handleAnchors(anchors, proxy: scrollProxy)
             }
