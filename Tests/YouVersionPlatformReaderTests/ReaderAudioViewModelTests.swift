@@ -371,7 +371,7 @@ private final class ReaderAudioURLProtocol: URLProtocol, @unchecked Sendable {
             return
         }
         let hasTimings = request.value(forHTTPHeaderField: Self.untimedHeader) != "true"
-        if url.path == "/v1-beta/audio-bibles" {
+        if url.path == "/v1/audio-bibles" {
             let versionID = url.query()?.contains("bible_id=222") == true ? 222 : 111
             let recordings = [
                 catalogEntry(id: "recording", versionID: versionID, hasTimings: hasTimings),
@@ -386,7 +386,7 @@ private final class ReaderAudioURLProtocol: URLProtocol, @unchecked Sendable {
         let chapter = url.lastPathComponent
         let recording = url.pathComponents.dropFirst(3).first
         guard let recording, ["recording", "alternate", "untimed"].contains(recording),
-              url.path == "/v1-beta/audio-bibles/\(recording)/books/GEN/chapters/\(chapter)" else {
+              url.path == "/v1/audio-bibles/\(recording)/books/GEN/chapters/\(chapter)" else {
             client?.urlProtocol(self, didFailWithError: URLError(.badURL))
             return
         }
