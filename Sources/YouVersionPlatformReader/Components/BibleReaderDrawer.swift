@@ -102,24 +102,23 @@ private struct VerseActionLabel<Icon: View>: View {
     var badgeCount = 0
 
     var body: some View {
-        ZStack {
-            VStack(spacing: 0) {
+        VStack(spacing: 0) {
+            ZStack(alignment: .top) {
                 image
-                    .overlay(alignment: .topLeading) {
-                        if badgeCount > 0 {
-                            badge
-                                .padding(.top, -7.5)
-                                .padding(.leading, 9.5)
-                        }
+                if badgeCount > 0 {
+                    HStack(spacing: 0) {
+                        badge.hidden()
+                        badge
                     }
-                    .padding(.bottom, 6)
-                title
+                    .padding(.leading, -7.5)
+                    .padding(.trailing, -8.5)
+                    .padding(.top, -7.5)
+                }
             }
-            .padding(.horizontal, 12)
-            if badgeCount > 0 {
-                badgeWidthReservation
-            }
+            .padding(.bottom, 6)
+            title
         }
+        .padding(.horizontal, 12)
         .frame(minWidth: 44, minHeight: 55)
         .background(viewModel.readerSurfaceTertiaryColor, in: RoundedRectangle(cornerRadius: 12))
         .foregroundStyle(viewModel.readerTextPrimaryColor)
@@ -137,16 +136,6 @@ private struct VerseActionLabel<Icon: View>: View {
             .padding(1.5)
             .background(viewModel.readerSurfaceTertiaryColor, in: Capsule())
             .fixedSize()
-    }
-
-    private var badgeWidthReservation: some View {
-        HStack(spacing: 0) {
-            badge
-            badge
-        }
-        .padding(.horizontal, 4)
-        .frame(height: 0)
-        .hidden()
     }
 }
 
