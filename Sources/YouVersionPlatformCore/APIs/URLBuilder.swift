@@ -22,6 +22,22 @@ public enum URLBuilder {
         return components.url
     }
 
+    /// Returns the Audio Bible catalog URL with filters in the caller's order and an opaque page token.
+    static func audioBiblesURL(
+        bibleID: Int?, languageRanges: [String], pageSize: Int?, pageToken: String?
+    ) -> URL? {
+        var queryItems = languageRanges.map { URLQueryItem(name: "language_ranges[]", value: $0) }
+        if let bibleID { queryItems.append(URLQueryItem(name: "bible_id", value: String(bibleID))) }
+        if let pageSize { queryItems.append(URLQueryItem(name: "page_size", value: String(pageSize))) }
+        if let pageToken { queryItems.append(URLQueryItem(name: "page_token", value: pageToken)) }
+        return url(pathSegments: ["v1", "audio-bibles"], queryItems: queryItems)
+    }
+
+    /// Returns an Audio Bible resource URL treating each ID as an independent path segment.
+    static func audioBibleURL(id: String, path: [String]) -> URL? {
+        url(pathSegments: ["v1", "audio-bibles", id] + path)
+    }
+
     /// Returns a collection URL while preserving the caller's filter order and opaque page token.
     static func imagesURL(
         passageID: String?,
