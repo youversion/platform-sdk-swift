@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## [5.9.0](https://github.com/youversion/platform-sdk-swift/compare/5.8.0...5.9.0) (2026-12-11)
+
+
+### Features
+
+* **core:** add Platform Audio Bibles APIs ([6860ea3](https://github.com/youversion/platform-sdk-swift/commit/6860ea3e6f2dfe055c9ff75aaea34e66350cb738))
+* **reader:** add Lyrics audio playback ([b325be7](https://github.com/youversion/platform-sdk-swift/commit/b325be7bb67ac29c7bbf2a9aaa1783a31155195b))
+* **reader:** add More and Less to long saved notes ([420e09d](https://github.com/youversion/platform-sdk-swift/commit/420e09d36c8b2fbd11a0e7dbc67fe73c86084e28))
+* **reader:** show saved-notes count badge on Save ([89cfbd7](https://github.com/youversion/platform-sdk-swift/commit/89cfbd701e9f191b53623722a55b77e6dac534e5))
+* **ui:** add opt-in BibleCard audio playback ([376502a](https://github.com/youversion/platform-sdk-swift/commit/376502a1f6da1d973863d612ef60440042d70e62))
+* **ui:** show the version copyright on the Verse of the Day card ([515bf55](https://github.com/youversion/platform-sdk-swift/commit/515bf5528f2b12fcbab5efe5fe32e5a02a299329))
+
+
+### Bug Fixes
+
+* **i18n:** sync swift localization from platform-localization ([#323](https://github.com/youversion/platform-sdk-swift/issues/323)) ([eb8aada](https://github.com/youversion/platform-sdk-swift/commit/eb8aada9fe40dfe889c96812deea1aedd8d3b0fe))
+* **i18n:** sync swift localization from platform-localization ([#329](https://github.com/youversion/platform-sdk-swift/issues/329)) ([1954c9c](https://github.com/youversion/platform-sdk-swift/commit/1954c9c265aab4150d742ab39628dd5b7bcd497c))
+* rendering of classes fe, vp, imte*, ib, and ie ([778d1f6](https://github.com/youversion/platform-sdk-swift/commit/778d1f6ce284f196c53968536d40626591381d6b))
+* **ui:** match words-of-Jesus red to other SDKs ([ef497e9](https://github.com/youversion/platform-sdk-swift/commit/ef497e957b4aea800c4713865a0e57e1f650bdba)), closes [#94000](https://github.com/youversion/platform-sdk-swift/issues/94000) [#E4BFC2](https://github.com/youversion/platform-sdk-swift/issues/E4BFC2) [#ff3d4](https://github.com/youversion/platform-sdk-swift/issues/ff3d4) [#94000](https://github.com/youversion/platform-sdk-swift/issues/94000) [#E4BFC2](https://github.com/youversion/platform-sdk-swift/issues/E4BFC2)
+
 ## [5.8.0](https://github.com/youversion/platform-sdk-swift/compare/5.7.0...5.8.0) (2026-12-02)
 
 
