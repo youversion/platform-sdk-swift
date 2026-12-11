@@ -20,7 +20,7 @@ struct BibleReaderDrawer: View {
                         case .highlight:
                             highlightColorButtons
                         case .save:
-                            saveButton
+                            SaveButton()
                         case .copy:
 #if !os(tvOS)
                             drawerButton(image: Image(systemName: "square.on.square"), text: .localized("copy")) {
@@ -70,9 +70,19 @@ struct BibleReaderDrawer: View {
         )
     }
 
-    private var saveButton: some View {
+    private func drawerButton(image: Image, text: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VerseActionLabel(image: image, title: Text(text))
+        }
+    }
+}
+
+private struct SaveButton: View {
+    @Environment(BibleReaderViewModel.self) private var viewModel
+
+    var body: some View {
         let count = viewModel.savedNotesOnSelectedVerses.count
-        return Button {
+        Button {
             viewModel.startNote()
         } label: {
             VerseActionLabel(
@@ -82,12 +92,6 @@ struct BibleReaderDrawer: View {
         }
         .accessibilityLabel(NoteStrings.save)
         .accessibilityValue(count > 0 ? "\(NoteStrings.previouslySaved) \(count.formatted())" : "")
-    }
-
-    private func drawerButton(image: Image, text: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VerseActionLabel(image: image, title: Text(text))
-        }
     }
 }
 
