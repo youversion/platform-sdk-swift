@@ -14,6 +14,8 @@ public struct BibleTextBlock: Identifiable {
     public let alignment: TextAlignment
     public let footnotes: [BibleFootnote]
     public let firstVerse: Int? // The first verse this block displays, or nil when it shows none.
+    /// The words of verse text in this block, leaving out headings, labels and footnotes.
+    public let verseWordCount: Int
 
     public init(
         text: BibleAttributedString,
@@ -38,6 +40,19 @@ public struct BibleTextBlock: Identifiable {
         self.footnotes = footnotes
         self.rows = rows
         self.firstVerse = Self.firstVerse(in: text)
+        self.verseWordCount = ([text] + rows.flatMap { $0 }).reduce(0) { $0 + Self.verseWordCount(in: $1) }
+    }
+
+    private static func verseWordCount(in text: BibleAttributedString) -> Int {
+        let attributedString = text.asAttributedString
+        let verseText = attributedString.runs[\.bibleTextCategory]
+            .filter { $0.0 == .scripture }
+            .map { String(attributedString[$0.1].characters) }
+            .joined()
+        return verseText
+            .split { $0.isWhitespace }
+            .filter { word in word.contains { $0.isLetter || $0.isNumber } }
+            .count
     }
 
     private static func firstVerse(in text: BibleAttributedString) -> Int? {

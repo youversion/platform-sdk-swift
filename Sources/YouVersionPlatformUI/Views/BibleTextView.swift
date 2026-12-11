@@ -167,6 +167,7 @@ public struct BibleTextView: View {
         }
         .preference(key: ChapterScrollAnchorsKey.self, value: chapterScrollAnchors)
         .preference(key: VerseAnchorsPreferenceKey.self, value: blocks.compactMap(\.startVerse).sorted())
+        .preference(key: ChapterVerseWordCountKey.self, value: blocks.reduce(0) { $0 + $1.verseWordCount })
         .onChange(of: blocks.count) {
             let anchors = blocks.compactMap(\.startVerse).sorted()
             onAnchorsChanged?(anchors)
@@ -506,6 +507,15 @@ public enum BibleTextLoadingPhase {
     case loading
     case failed
     case notPermitted
+}
+
+/// The number of verse-text words the rendered chapter shows, or zero while it loads.
+package struct ChapterVerseWordCountKey: PreferenceKey {
+    package static var defaultValue: Int { 0 }
+
+    package static func reduce(value: inout Int, nextValue: () -> Int) {
+        value += nextValue()
+    }
 }
 
 package struct VerseAnchorsPreferenceKey: PreferenceKey {

@@ -19,6 +19,7 @@ public struct BibleReaderView: View {
     private let externalSelectedVerses: Binding<Set<BibleReference>>?
     private let audioActiveReference: BibleReference?
     private var chapterHeaderBuilder: ((BibleChapterDescriptor) -> AnyView)?
+    private var readingStatusHandler: ((ChapterReadingStatus) -> Void)?
     private(set) var isSearchHidden = false
 
     /// Creates a Bible reader view displaying `reference`.
@@ -183,6 +184,16 @@ public struct BibleReaderView: View {
         return copy
     }
 
+    /// Returns a reader that reports where counting the shown chapter as read stands,
+    /// each time it changes.
+    public func onChapterReadingStatusChange(
+        _ action: @escaping (ChapterReadingStatus) -> Void
+    ) -> BibleReaderView {
+        var copy = self
+        copy.readingStatusHandler = action
+        return copy
+    }
+
     /// Returns a reader that hides or shows the search button in its header.
     /// Use it when the host app provides its own Bible search. The reader shows
     /// the search button by default.
@@ -327,13 +338,16 @@ public struct BibleReaderView: View {
     public var body: some View {
         Group {
             if let viewModel {
+                // swiftlint:disable:next redundant_discardable_let
+                let _ = useLatestCallbacks(in: viewModel)
                 ReaderContent(
                     viewModel: viewModel,
                     externalSelectedVerses: externalSelectedVerses,
                     audioActiveReference: audioActiveReference,
                     readerNavigation: readerNavigation,
                     chapterHeader: chapterHeaderBuilder,
-                    isSearchHidden: isSearchHidden
+                    isSearchHidden: isSearchHidden,
+                    onReadingStatusChange: readingStatusHandler
                 )
             } else {
                 Color.clear
@@ -367,6 +381,14 @@ public struct BibleReaderView: View {
             }
         }
     }
+
+    private func useLatestCallbacks(in viewModel: BibleReaderViewModel) {
+        viewModel.onVerseTap = onVerseTap
+        viewModel.onNoteIndicatorTap = onNoteIndicatorTap
+        viewModel.onCollectibleTap = onCollectibleTap
+        viewModel.onReferenceChange = onReferenceChange
+        viewModel.onChapterComplete = onChapterComplete
+    }
 }
 
 private struct ReaderContent: View {
@@ -376,6 +398,7 @@ private struct ReaderContent: View {
     let readerNavigation: BibleReaderNavigation?
     let chapterHeader: ((BibleChapterDescriptor) -> AnyView)?
     let isSearchHidden: Bool
+    let onReadingStatusChange: ((ChapterReadingStatus) -> Void)?
 #if !os(tvOS)
     @State private var contextProvider = ContextProvider()
 #endif
@@ -383,6 +406,7 @@ private struct ReaderContent: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.scenePhase) private var scenePhase
 
     private let fontSettingsDetent = PresentationDetent.height(360)
     private let fontListDetent = PresentationDetent.height(480)
@@ -398,7 +422,8 @@ private struct ReaderContent: View {
         audioActiveReference: BibleReference?,
         readerNavigation: BibleReaderNavigation?,
         chapterHeader: ((BibleChapterDescriptor) -> AnyView)?,
-        isSearchHidden: Bool
+        isSearchHidden: Bool,
+        onReadingStatusChange: ((ChapterReadingStatus) -> Void)?
     ) {
         self.viewModel = viewModel
         self.externalSelectedVerses = externalSelectedVerses
@@ -406,6 +431,7 @@ private struct ReaderContent: View {
         self.readerNavigation = readerNavigation
         self.chapterHeader = chapterHeader
         self.isSearchHidden = isSearchHidden
+        self.onReadingStatusChange = onReadingStatusChange
         self._verseScrollCoordinator = State(initialValue: VerseScrollCoordinator(viewModel: viewModel))
     }
 
@@ -528,9 +554,19 @@ private struct ReaderContent: View {
             }
         }
         .onAppear {
+            viewModel.isReaderVisible = true
             if let readerNavigation {
                 viewModel.handleNavigationRequest(from: readerNavigation)
             }
+        }
+        .onDisappear {
+            viewModel.isReaderVisible = false
+        }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            viewModel.isAppActive = phase == .active
+        }
+        .onChange(of: viewModel.readingStatus, initial: true) { _, status in
+            onReadingStatusChange?(status)
         }
         .environment(viewModel)
         .environment(\.colorScheme, viewModel.colorTheme?.colorScheme ?? .dark)
@@ -730,6 +766,7 @@ private struct ReaderContent: View {
                 }
             )
             .onPreferenceChange(VerseAnchorsPreferenceKey.self) { verseAnchors = $0 }
+            .onPreferenceChange(ChapterVerseWordCountKey.self) { viewModel.chapterVerseWords = $0 }
             .onChange(of: viewModel.reference) {
                 verseAnchors = []
                 lastScrolledVerse = nil
@@ -781,7 +818,7 @@ private struct ReaderContent: View {
             return
         }
         lastScrolledVerse = anchorVerse
-        viewModel.chapterArming.onProgrammaticScroll()
+        viewModel.onProgrammaticScroll()
         let anchorId = "ch\(viewModel.reference.chapter)v\(anchorVerse)"
         Task { @MainActor in
             let animation: Animation? = reduceMotion ? nil : .easeInOut(duration: 0.3)

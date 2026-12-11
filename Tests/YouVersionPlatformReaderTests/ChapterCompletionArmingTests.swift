@@ -1,25 +1,26 @@
 import Testing
+@testable import YouVersionPlatformCore
 @testable import YouVersionPlatformReader
 
 struct ChapterCompletionArmingTests {
     @Test
-    func aOneScreenChapterCountsOnceWhenOpened() {
+    func aChapterOpenedAtItsTopIsNotArmedUntilItsTopLeavesTheScreen() {
         var arming = ChapterCompletionArming(opensAtChapterTop: true)
-        arming.onLeadingEdge(0)
-        #expect(arming.isArmed)
-
-        arming.consume()
-        arming.onLeadingEdge(0)
-        #expect(arming.isArmed == false)
-    }
-
-    @Test
-    func aOneScreenChapterStaysDisarmedHoweverOftenTheLayoutSettles() {
-        var arming = ChapterCompletionArming(opensAtChapterTop: true)
-        arming.consume()
         for _ in 0..<5 {
             arming.onLeadingEdge(0)
         }
+        #expect(arming.isArmed == false)
+
+        arming.onLeadingEdge(-300)
+        #expect(arming.isArmed)
+    }
+
+    @Test
+    func aBounceOnAOneScreenChapterNeverArms() {
+        var arming = ChapterCompletionArming(opensAtChapterTop: true)
+        arming.onLeadingEdge(-3, overflowsViewport: false)
+        arming.onLeadingEdge(0, overflowsViewport: false)
+        arming.onLeadingEdge(4, overflowsViewport: false)
         #expect(arming.isArmed == false)
     }
 
@@ -27,12 +28,9 @@ struct ChapterCompletionArmingTests {
     func aProgrammaticScrollDisarmsUntilTheTopIsSeenAgain() {
         var arming = ChapterCompletionArming(opensAtChapterTop: true)
         arming.onProgrammaticScroll()
+        arming.onLeadingEdge(-2000)
         #expect(arming.isArmed == false)
 
-        arming.onLeadingEdge(0)
-        #expect(arming.isArmed == false)
-
-        arming.onLeadingEdge(-300)
         arming.onLeadingEdge(0)
         #expect(arming.isArmed)
     }
@@ -51,9 +49,11 @@ struct ChapterCompletionArmingTests {
         arming.onLeadingEdge(-2000)
         arming.consume()
         #expect(arming.isArmed == false)
+        #expect(arming.countedThisVisit)
 
         arming.onLeadingEdge(-1000)
         arming.onLeadingEdge(0)
+        arming.onLeadingEdge(-2000)
         #expect(arming.isArmed == false)
     }
 
@@ -62,9 +62,10 @@ struct ChapterCompletionArmingTests {
         var arming = ChapterCompletionArming(opensAtChapterTop: true)
         arming.onLeadingEdge(-2000)
         arming.consume()
-        #expect(arming.isArmed == false)
 
         arming.reset(opensAtChapterTop: true)
+        #expect(arming.countedThisVisit == false)
+        arming.onLeadingEdge(-2000)
         #expect(arming.isArmed)
     }
 
@@ -90,28 +91,49 @@ struct ChapterCompletionArmingTests {
     }
 
     @Test
-    func aOneScreenChapterOpenedMidWayNeverSelfArms() {
-        var arming = ChapterCompletionArming(opensAtChapterTop: false)
-        for _ in 0..<5 {
-            arming.onLeadingEdge(0)
-        }
-        #expect(arming.isArmed == false)
-    }
-
-    @Test
-    func resetArmsAChapterOpenedAtItsTop() {
-        var arming = ChapterCompletionArming(opensAtChapterTop: true)
-        arming.consume()
-        arming.reset(opensAtChapterTop: true)
-        #expect(arming.isArmed)
-    }
-
-    @Test
     func resetClearsAHalfFinishedPass() {
         var arming = ChapterCompletionArming(opensAtChapterTop: false)
         arming.onLeadingEdge(-800)
         arming.reset(opensAtChapterTop: false)
         arming.onLeadingEdge(0)
         #expect(arming.isArmed == false)
+    }
+}
+
+@MainActor
+struct RestoredChapterTests {
+    private let psalm134 = BibleReference(versionId: 111, bookId: "PSA", chapter: 134)
+    private let psalm133 = BibleReference(versionId: 111, bookId: "PSA", chapter: 133)
+
+    @Test
+    func theLaunchChapterIsRestoredInAnyVersion() {
+        let restored = RestoredChapter()
+        restored.launch(psalm134)
+
+        #expect(restored.isRestored(psalm134))
+        #expect(restored.isRestored(BibleReference(versionId: 59, bookId: "PSA", chapter: 134)))
+        #expect(restored.isRestored(psalm133) == false)
+    }
+
+    @Test
+    func showingAnotherChapterEndsTheRestore() {
+        let restored = RestoredChapter()
+        restored.launch(psalm134)
+        restored.show(psalm134)
+        #expect(restored.isRestored(psalm134))
+
+        restored.show(psalm133)
+        restored.show(psalm134)
+        #expect(restored.isRestored(psalm134) == false)
+    }
+
+    @Test
+    func onlyTheFirstLaunchCounts() {
+        let restored = RestoredChapter()
+        restored.launch(psalm134)
+        restored.show(psalm133)
+        restored.launch(psalm133)
+
+        #expect(restored.isRestored(psalm133) == false)
     }
 }

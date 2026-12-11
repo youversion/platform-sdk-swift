@@ -5,6 +5,9 @@ import YouVersionPlatformUI
 /// Used to distinguish between an intentional user scroll and an automatic reader scroll.
 private let userScrollThreshold: CGFloat = 2
 
+/// Absorbs subpixel rounding when comparing the content's bottom with the viewport's.
+private let chapterBottomEpsilon: CGFloat = 8
+
 extension BibleReaderViewModel {
     func goToPreviousChapter() {
         guard let version else {
@@ -105,7 +108,7 @@ extension BibleReaderViewModel {
             return
         }
 
-        chapterArming.onLeadingEdge(offset)
+        chapterArming.onLeadingEdge(offset, overflowsViewport: overflowsViewport)
 
         // An intentional user scroll clears the focus.
         if focusedReference != nil && abs(offset - previousOffset) > userScrollThreshold {
@@ -129,6 +132,18 @@ extension BibleReaderViewModel {
         evaluateChapterCompleteFromCachedGeometry()
     }
 
+    /// A programmatic scroll is running. Jumping is not reading.
+    func onProgrammaticScroll() {
+        chapterArming.onProgrammaticScroll()
+        readingElapsed = .zero
+    }
+
+    /// Whether the content is tall enough to scroll its top out of the viewport.
+    /// An unmeasured viewport counts as overflowing.
+    private var overflowsViewport: Bool {
+        scrollViewHeight <= 0 || contentHeight > scrollViewHeight + chapterBottomEpsilon
+    }
+
     /// Fires `onChapterComplete` if the latest cached geometry indicates the
     /// bottom of the content is in view. Safe to call any time; gated by
     /// `chapterArming` so it fires once per pass from the top to the bottom.
@@ -137,10 +152,9 @@ extension BibleReaderViewModel {
         // bottom edge (offset + contentHeight) is at or above the viewport's
         // bottom edge (scrollViewHeight). The small epsilon absorbs subpixel
         // rounding so we don't miss a fire by a hair.
-        let bottomEpsilon: CGFloat = 8
         let bottomReached = scrollViewHeight > 0
             && contentHeight > 0
-            && (lastScrollOffset + contentHeight) <= (scrollViewHeight + bottomEpsilon)
+            && (lastScrollOffset + contentHeight) <= (scrollViewHeight + chapterBottomEpsilon)
 
         // Require contentHeight to be stable across two consecutive geometry
         // events. BibleTextView loads its blocks asynchronously, so the first
@@ -158,9 +172,99 @@ extension BibleReaderViewModel {
             chapterArming.consume()
             onChapterComplete?(reference)
         }
+        updateReadingTimer()
+    }
+
+    /// Whether the whole chapter is on screen, so it can only count by reading time.
+    private var fitsOnScreen: Bool {
+        scrollViewHeight > 0 && contentHeight > 0 && !overflowsViewport
+    }
+
+    private var readingTime: Duration {
+        ChapterReadingTime.forVerseWords(chapterVerseWords)
+    }
+
+    private var readingTimeIsDue: Bool {
+        fitsOnScreen
+            && chapterVerseWords > 0
+            && version != nil
+            && !isRestoredChapter
+            && !chapterArming.countedThisVisit
+    }
+
+    private var readingIsPaused: Bool {
+        !isReaderVisible || !isAppActive || isChangingChapter
+    }
+
+    /// Where counting the shown chapter as read stands.
+    var readingStatus: ChapterReadingStatus {
+        if chapterArming.countedThisVisit {
+            return ChapterReadingStatus(reference: reference, phase: .counted)
+        }
+        guard fitsOnScreen && chapterVerseWords > 0 && version != nil else {
+            return ChapterReadingStatus(reference: reference, phase: .scrollToEnd)
+        }
+        if isRestoredChapter {
+            return ChapterReadingStatus(reference: reference, phase: .restoredAtLaunch)
+        }
+        return ChapterReadingStatus(
+            reference: reference,
+            phase: readingIsPaused ? .paused : .timing,
+            remaining: max(.zero, readingTime - readingElapsed)
+        )
+    }
+
+    /// Runs the reading timer while a chapter that fits on one screen is being
+    /// read, pauses it otherwise, and starts it over once the chapter stops fitting.
+    func updateReadingTimer() {
+        if !fitsOnScreen {
+            readingElapsed = .zero
+        }
+        if readingTimeIsDue && !readingIsPaused {
+            startReadingTimer()
+        } else {
+            stopReadingTimer()
+        }
+    }
+
+    private func startReadingTimer() {
+        guard readingTimer == nil else {
+            return
+        }
+        readingTimer = Task { [weak self] in
+            while !Task.isCancelled, let tick = self?.readingTick, let sleep = self?.readingSleep {
+                await sleep(tick)
+                guard !Task.isCancelled, let self else {
+                    return
+                }
+                self.readingElapsed += tick
+                if self.readingElapsed >= self.readingTime {
+                    self.readingTimer = nil
+                    self.countChapterByReadingTime()
+                    return
+                }
+            }
+        }
+    }
+
+    private func stopReadingTimer() {
+        readingTimer?.cancel()
+        readingTimer = nil
+    }
+
+    private func countChapterByReadingTime() {
+        guard readingTimeIsDue && !readingIsPaused else {
+            return
+        }
+        chapterArming.consume()
+        onChapterComplete?(reference)
     }
 
     func resetChapterCompleteTracking() {
+        stopReadingTimer()
+        readingElapsed = .zero
+        Self.restoredChapter.show(reference)
+        isRestoredChapter = Self.restoredChapter.isRestored(reference)
         chapterArming.reset(opensAtChapterTop: !hasPendingVerseTarget)
         contentHeight = 0
         previousContentHeight = 0
