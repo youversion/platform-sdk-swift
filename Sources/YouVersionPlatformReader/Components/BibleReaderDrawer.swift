@@ -20,7 +20,7 @@ struct BibleReaderDrawer: View {
                         case .highlight:
                             highlightColorButtons
                         case .save:
-                            drawerButton(image: Image(decorative: "bookmark", bundle: .YouVersionUIBundle), text: NoteStrings.save) { viewModel.startNote() }
+                            SaveButton()
                         case .copy:
 #if !os(tvOS)
                             drawerButton(image: Image(systemName: "square.on.square"), text: .localized("copy")) {
@@ -77,15 +77,45 @@ struct BibleReaderDrawer: View {
     }
 }
 
-private struct VerseActionLabel: View {
+private struct SaveButton: View {
     @Environment(BibleReaderViewModel.self) private var viewModel
-    let image: Image
+
+    var body: some View {
+        let count = viewModel.savedNotesOnSelectedVerses.count
+        Button {
+            viewModel.startNote()
+        } label: {
+            VerseActionLabel(
+                image: Image(decorative: "bookmark", bundle: .YouVersionUIBundle).resizable().frame(width: 18, height: 18),
+                title: Text(NoteStrings.save), badgeCount: count
+            )
+        }
+        .accessibilityLabel(NoteStrings.save)
+        .accessibilityValue(count > 0 ? "\(NoteStrings.previouslySaved) \(count.formatted())" : "")
+    }
+}
+
+private struct VerseActionLabel<Icon: View>: View {
+    @Environment(BibleReaderViewModel.self) private var viewModel
+    let image: Icon
     let title: Text
+    var badgeCount = 0
 
     var body: some View {
         VStack(spacing: 0) {
-            image
-                .padding(.bottom, 6)
+            ZStack(alignment: .top) {
+                image
+                if badgeCount > 0 {
+                    HStack(spacing: 0) {
+                        badge.hidden()
+                        badge
+                    }
+                    .padding(.leading, -7.5)
+                    .padding(.trailing, -8.5)
+                    .padding(.top, -7.5)
+                }
+            }
+            .padding(.bottom, 6)
             title
         }
         .padding(.horizontal, 12)
@@ -94,6 +124,18 @@ private struct VerseActionLabel: View {
         .foregroundStyle(viewModel.readerTextPrimaryColor)
         .font(YouVersionFonts.labelMedium)
         .contentShape(Rectangle())
+    }
+
+    private var badge: some View {
+        Text(badgeCount.formatted())
+            .font(YouVersionFonts.labelSmall.monospacedDigit())
+            .padding(.horizontal, 4)
+            .frame(minWidth: 16, minHeight: 16)
+            .foregroundStyle(viewModel.readerTextInvertedColor)
+            .background(viewModel.readerButtonContrastColor, in: Capsule())
+            .padding(1.5)
+            .background(viewModel.readerSurfaceTertiaryColor, in: Capsule())
+            .fixedSize()
     }
 }
 

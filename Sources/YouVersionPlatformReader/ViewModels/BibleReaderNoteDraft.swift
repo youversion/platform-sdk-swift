@@ -85,6 +85,11 @@ final class BibleReaderNoteDraft: Identifiable {
         return true
     }
 
+    /// Replaces the previously saved notes while keeping the selection, for when they changed before the composer opened.
+    func replaceSavedNotes(with notes: [YouVersionNote]) {
+        savedNotes = notes
+    }
+
     /// Clears account-owned content and cancels any pending authorization or mutation.
     func invalidate() {
         isInvalidated = true

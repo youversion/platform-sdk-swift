@@ -109,7 +109,8 @@ enum BibleReaderViewModelTestSupport {
         validateToken: (@MainActor () async -> Bool)? = nil,
         signOut: @escaping @MainActor () -> Void = {},
         hasPermission: @escaping @MainActor (String) -> Bool = { _ in false },
-        readAccount: (@MainActor () -> BibleReaderAccount?)? = nil
+        readAccount: (@MainActor () -> BibleReaderAccount?)? = nil,
+        noteIndicators: BibleNoteIndicatorsModel? = nil
     ) -> BibleReaderViewModel {
         let highlightsViewModel = makeHighlightsViewModel(repository: highlightsRepository)
         let versionsViewModel = BibleVersionsViewModel(versionRepository: versionRepository)
@@ -137,7 +138,8 @@ enum BibleReaderViewModelTestSupport {
                 highlightsViewModel: highlightsViewModel,
                 versionsViewModel: versionsViewModel,
                 onVerseTap: onVerseTap,
-                authentication: authentication
+                authentication: authentication,
+                noteIndicators: noteIndicators
             )
         } else {
             BibleReaderViewModel(

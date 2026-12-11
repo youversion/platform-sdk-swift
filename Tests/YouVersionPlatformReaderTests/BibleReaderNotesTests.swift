@@ -66,6 +66,121 @@ struct BibleReaderNotesTests {
         #expect(model.notes(for: neighbor).isEmpty)
     }
 
+    private func viewModelWithSavedNotes(
+        canReadNotes: Bool = true,
+        hasPermission: @escaping @MainActor (String) -> Bool = { _ in true }
+    ) async throws -> BibleReaderViewModel {
+        let page = try JSONDecoder().decode(YouVersionNoteCollection.self, from: Data("""
+        {"data":[
+         {"id":"spanning","content":"On 1, 2, and 4","status":"private","passage":{"bible_id":3034,"passage_id":"JHN.1.1-2+JHN.1.4"}},
+         {"id":"second","content":"On 2","status":"private","passage":{"bible_id":3034,"passage_id":"JHN.1.2"}},
+         {"id":"other-version","content":"On 3 elsewhere","status":"private","passage":{"bible_id":111,"passage_id":"JHN.1.3"}}
+        ]}
+        """.utf8))
+        let noteIndicators = BibleNoteIndicatorsModel(hasAccess: { canReadNotes }) { _, _ in page }
+        await noteIndicators.load(BibleReference(versionId: 3034, bookId: "JHN", chapter: 1))
+        return BibleReaderViewModelTestSupport.makeViewModel(
+            isSignedIn: true, hasPermission: hasPermission, noteIndicators: noteIndicators
+        )
+    }
+
+    @Test(arguments: [
+        ([1], 1), ([4], 1), ([2], 2), ([1, 4], 1), ([2, 3], 2), ([3], 0)
+    ])
+    func savedNoteCountCountsEachNoteOnTheSelectionOnce(verses: [Int], count: Int) async throws {
+        let viewModel = try await viewModelWithSavedNotes()
+        viewModel.selectedVerses = Set(verses.map { BibleReference(versionId: 3034, bookId: "JHN", chapter: 1, verse: $0) })
+        #expect(viewModel.savedNotesOnSelectedVerses.count == count)
+    }
+
+    @Test
+    func savedNoteCountIsZeroWithoutReadNotesAccess() async throws {
+        let viewModel = try await viewModelWithSavedNotes(canReadNotes: false)
+        viewModel.selectedVerses = [BibleReference(versionId: 3034, bookId: "JHN", chapter: 1, verse: 2)]
+        #expect(viewModel.savedNotesOnSelectedVerses.isEmpty)
+    }
+
+    @Test
+    func saveOpensComposerWithTheSelectionsSavedNotes() async throws {
+        let viewModel = try await viewModelWithSavedNotes()
+        viewModel.selectedVerses = Set([2, 3].map { BibleReference(versionId: 3034, bookId: "JHN", chapter: 1, verse: $0) })
+        viewModel.startNote()
+        let draft = try #require(viewModel.noteDraft)
+        #expect(Set(draft.savedNotes.map(\.id)) == ["spanning", "second"])
+        #expect(draft.savedNotes.count == 2)
+    }
+
+    @Test
+    func pendingDraftDropsSavedNotesWhenReadNotesIsRevoked() async throws {
+        let permissions = GrantedPermissions(values: [YouVersionAPI.Users.readNotesPermission])
+        let viewModel = try await viewModelWithSavedNotes { permissions.values.contains($0) }
+        let verse = BibleReference(versionId: 3034, bookId: "JHN", chapter: 1, verse: 2)
+        viewModel.selectedVerses = [verse]
+        viewModel.startNote()
+        #expect(viewModel.pendingNoteDraft?.savedNotes.count == 2)
+        permissions.values = [YouVersionAPI.Users.writeNotesPermission]
+        viewModel.completeSignInFlow(with: [YouVersionAPI.Users.writeNotesPermission])
+        let draft = try #require(viewModel.noteDraft)
+        #expect(draft.savedNotes.isEmpty)
+        #expect(draft.references == [verse])
+    }
+
+    @Test(arguments: [
+        ([], ["spanning", "second"]),
+        (["spanning", "second"], ["spanning"])
+    ], [false, true])
+    func pendingSaveListsTheSavedNotesTheBadgeCountsWhenItOpens(notes: ([String], [String]), resumesAfterSignIn: Bool) async throws {
+        let (before, after) = notes
+        var noteIDs = before
+        let noteIndicators = BibleNoteIndicatorsModel(hasAccess: { true }) { _, _ in try Self.notesPage(noteIDs) }
+        let chapter = BibleReference(versionId: 3034, bookId: "JHN", chapter: 1)
+        await noteIndicators.load(chapter)
+        let permissions = GrantedPermissions(values: [YouVersionAPI.Users.readNotesPermission])
+        let viewModel = BibleReaderViewModelTestSupport.makeViewModel(
+            isSignedIn: true, hasPermission: { permissions.values.contains($0) }, noteIndicators: noteIndicators
+        )
+        viewModel.selectedVerses = [BibleReference(versionId: 3034, bookId: "JHN", chapter: 1, verse: 2)]
+        viewModel.startNote()
+        noteIDs = after
+        await noteIndicators.load(chapter)
+        permissions.values.insert(YouVersionAPI.Users.writeNotesPermission)
+        if resumesAfterSignIn {
+            viewModel.completeSignInFlow(with: [YouVersionAPI.Users.writeNotesPermission])
+        } else {
+            viewModel.cancelSignInFlow()
+            viewModel.startNote()
+        }
+        let draft = try #require(viewModel.noteDraft)
+        #expect(draft.savedNotes.map(\.id) == after)
+    }
+
+    @Test
+    func saveStartedSignedOutListsTheSavedNotesLoadedAfterSignIn() async throws {
+        var isSignedIn = false
+        let noteIndicators = BibleNoteIndicatorsModel(hasAccess: { isSignedIn }) { _, _ in try Self.notesPage(["spanning", "second"]) }
+        let chapter = BibleReference(versionId: 3034, bookId: "JHN", chapter: 1)
+        let viewModel = BibleReaderViewModelTestSupport.makeViewModel(
+            readIsSignedIn: { isSignedIn }, hasPermission: { _ in isSignedIn }, noteIndicators: noteIndicators
+        )
+        viewModel.selectedVerses = [BibleReference(versionId: 3034, bookId: "JHN", chapter: 1, verse: 2)]
+        viewModel.startNote()
+        viewModel.cancelSignInPrompt()
+        isSignedIn = true
+        await noteIndicators.load(chapter)
+        viewModel.startNote()
+        let draft = try #require(viewModel.noteDraft)
+        #expect(draft.savedNotes.map(\.id) == ["spanning", "second"])
+    }
+
+    private static func notesPage(_ ids: [String]) throws -> YouVersionNoteCollection {
+        let notes = [
+            "spanning": #"{"id":"spanning","content":"On 1, 2, and 4","status":"private","passage":{"bible_id":3034,"passage_id":"JHN.1.1-2+JHN.1.4"}}"#,
+            "second": #"{"id":"second","content":"On 2","status":"private","passage":{"bible_id":3034,"passage_id":"JHN.1.2"}}"#
+        ]
+        let json = #"{"data":["# + ids.compactMap { notes[$0] }.joined(separator: ",") + "]}"
+        return try JSONDecoder().decode(YouVersionNoteCollection.self, from: Data(json.utf8))
+    }
+
     @Test
     func emptySelectionDoesNotOpenComposer() {
         let viewModel = BibleReaderViewModelTestSupport.makeViewModel(
@@ -476,4 +591,13 @@ struct BibleReaderNotesTests {
         #expect(selected == [first, second])
     }
 
+}
+
+@MainActor
+private final class GrantedPermissions {
+    var values: Set<String>
+
+    init(values: Set<String>) {
+        self.values = values
+    }
 }
