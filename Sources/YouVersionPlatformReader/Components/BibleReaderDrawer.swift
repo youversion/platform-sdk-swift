@@ -117,13 +117,7 @@ private struct VerseActionLabel<Icon: View>: View {
             }
             .padding(.horizontal, 12)
             if badgeCount > 0 {
-                HStack(spacing: 0) {
-                    badge
-                    badge
-                }
-                .padding(.horizontal, 4)
-                .frame(height: 0)
-                .hidden()
+                badgeWidthReservation
             }
         }
         .frame(minWidth: 44, minHeight: 55)
@@ -143,6 +137,16 @@ private struct VerseActionLabel<Icon: View>: View {
             .padding(1.5)
             .background(viewModel.readerSurfaceTertiaryColor, in: Capsule())
             .fixedSize()
+    }
+
+    private var badgeWidthReservation: some View {
+        HStack(spacing: 0) {
+            badge
+            badge
+        }
+        .padding(.horizontal, 4)
+        .frame(height: 0)
+        .hidden()
     }
 }
 
