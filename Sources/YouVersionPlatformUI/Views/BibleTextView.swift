@@ -14,6 +14,7 @@ public struct BibleTextView: View {
     private let onVerseTap: VerseTapAction?
     var verseIndicatorStyle: ((BibleReference) -> BibleVerseIndicatorStyle?)?
     var onVerseIndicatorSelected: ((BibleReference) -> Void)?
+    var verseDecorationStyle: ((BibleReference) -> BibleVerseDecorationStyle?)?
     private let placeholder: ((BibleTextLoadingPhase) -> AnyView)?
     private let providedBlocks: [BibleTextBlock]?
     private let sourceHTML: String?
@@ -138,6 +139,18 @@ public struct BibleTextView: View {
         return copy
     }
 
+    /// Returns Bible text that draws a decoration on or beside whole verses.
+    ///
+    /// Return nil from `style` to leave a verse undecorated. Keep `style` synchronous and side-effect free.
+    /// On iOS 18 and later, decorations are drawn behind the text from text-layout geometry, and they do not
+    /// change text layout, verse taps, selection, or highlights. The leading styles draw in the margin
+    /// before the text, so leave room for them. On iOS 17, the text is unchanged.
+    public func withVerseDecorations(style: @escaping (BibleReference) -> BibleVerseDecorationStyle?) -> BibleTextView {
+        var copy = self
+        copy.verseDecorationStyle = style
+        return copy
+    }
+
     private static func blocks(
         parsedFrom html: String,
         reference: BibleReference,
@@ -176,7 +189,8 @@ public struct BibleTextView: View {
             textOptions: textOptions,
             lineSpacing: fontRelativeLineSpacing(textOptions: textOptions),
             focusedReference: focusedReference,
-            hasIndicators: verseIndicatorStyle != nil
+            hasIndicators: verseIndicatorStyle != nil,
+            hasDecorations: verseDecorationStyle != nil
         )
         .modifier(IndicatorHitTargets(onSelected: onVerseIndicatorSelected))
         .preference(key: ChapterScrollAnchorsKey.self, value: chapterScrollAnchors)
