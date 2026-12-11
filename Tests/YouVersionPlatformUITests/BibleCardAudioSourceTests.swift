@@ -145,7 +145,7 @@ private final class ChapterAudioProtocol: URLProtocol {
     override func stopLoading() {}
 
     private func payload(for components: URLComponents) -> (Int, String) {
-        let catalog = "/v1-beta/audio-bibles"
+        let catalog = "/v1/audio-bibles"
         if components.path == catalog && components.queryItems?.contains(URLQueryItem(name: "bible_id", value: "222")) == true {
             if components.queryItems?.contains(where: { $0.name == "page_token" }) == true {
                 return (500, "{}")
