@@ -33,7 +33,7 @@ struct AudioBiblesAPITests {
             let components = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
             #expect(request.httpMethod == "GET")
             #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer audio-tests")
-            #expect(components.path == "/v1-beta/audio-bibles")
+            #expect(components.path == "/v1/audio-bibles")
             #expect(components.queryItems == [
                 URLQueryItem(name: "bible_id", value: "111"),
                 URLQueryItem(name: "page_size", value: "99"),
@@ -73,7 +73,7 @@ struct AudioBiblesAPITests {
             let url = try #require(request.url)
             let components = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
             let items = try #require(components.queryItems)
-            #expect(components.path == "/v1-beta/audio-bibles")
+            #expect(components.path == "/v1/audio-bibles")
             #expect(items.filter { $0.name == "language_ranges[]" }.compactMap(\.value) == languageRanges)
             #expect(items.first { $0.name == "bible_id" }?.value == "111")
             let requestedToken = items.first { $0.name == "page_token" }?.value
@@ -107,7 +107,7 @@ struct AudioBiblesAPITests {
         defer { HTTPMocking.clear(token: token) }
         HTTPMocking.setHandler(token: token) { request in
             let url = try #require(request.url)
-            #expect(url.path == "/v1-beta/audio-bibles")
+            #expect(url.path == "/v1/audio-bibles")
             #expect(url.query == nil)
             return try response(url, status: 204)
         }
@@ -132,7 +132,7 @@ struct AudioBiblesAPITests {
         HTTPMocking.setHandler(token: token) { request in
             let url = try #require(request.url)
             let components = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
-            let prefix = "/v1-beta/audio-bibles/"
+            let prefix = "/v1/audio-bibles/"
             #expect(components.percentEncodedPath.hasPrefix(prefix))
             let segment = String(components.percentEncodedPath.dropFirst(prefix.count))
             #expect(!segment.contains("/"))
@@ -162,7 +162,7 @@ struct AudioBiblesAPITests {
             let components = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
             #expect(components.query == nil)
             let path = components.percentEncodedPath
-            let prefix = "/v1-beta/audio-bibles/opaque%2Erecording"
+            let prefix = "/v1/audio-bibles/opaque%2Erecording"
             switch path {
             case prefix + "/index":
                 return try response(url, status: 200, json: "{\"text_direction\":\"ltr\",\"books\":[\(bookJSON)]}")
@@ -218,7 +218,7 @@ struct AudioBiblesAPITests {
         HTTPMocking.setHandler(token: token) { request in
             let url = try #require(request.url)
             let components = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
-            #expect(components.percentEncodedPath == "/v1-beta/audio-bibles/opaque%2Erecording/books/JHN/chapters/3")
+            #expect(components.percentEncodedPath == "/v1/audio-bibles/opaque%2Erecording/books/JHN/chapters/3")
             #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer audio-tests")
             return try response(url, status: 200, json: json)
         }

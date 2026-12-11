@@ -8,13 +8,13 @@ import Testing
 struct APIRequestDiagnosticsTests {
     @Test
     func audioResourceIDsAreRedactedFromPathsAndErrorPayloads() throws {
-        let url = try #require(URL(string: "https://api.example.test/v1-beta/audio-bibles/opaque%2Eaudio%2Fid/books/JHN/chapters/3"))
+        let url = try #require(URL(string: "https://api.example.test/v1/audio-bibles/opaque%2Eaudio%2Fid/books/JHN/chapters/3"))
         let request = URLRequest(url: url)
         let response = try #require(HTTPURLResponse(url: url, statusCode: 404, httpVersion: nil, headerFields: nil))
         let body = Data(#"{"message":"Missing opaque.audio/id"}"#.utf8)
         let summary = APIRequestDiagnostics.responseSummary(request, data: body, response: response)
 
-        #expect(summary.contains("/v1-beta/audio-bibles/%5Bredacted%5D/books/JHN/chapters/3"))
+        #expect(summary.contains("/v1/audio-bibles/%5Bredacted%5D/books/JHN/chapters/3"))
         #expect(summary.contains("Missing [redacted]"))
         #expect(!summary.contains("opaque"))
     }

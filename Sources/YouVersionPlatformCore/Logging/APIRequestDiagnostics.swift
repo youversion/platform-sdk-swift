@@ -125,7 +125,7 @@ struct APIRequestDiagnostics {
     }
 
     private static func audioBibleID(in path: String) -> Substring? {
-        let prefix = "/v1-beta/audio-bibles/"
+        let prefix = "/v1/audio-bibles/"
         guard path.hasPrefix(prefix) else {
             return nil
         }
