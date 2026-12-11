@@ -272,11 +272,11 @@ import Testing
     }
 
     @Test
-    func readingTimeIsAQuarterSecondPerWordAndAtLeastFiveSeconds() {
+    func readingTimeIsASecondPerSixWordsAndAtLeastFiveSeconds() {
         #expect(ChapterReadingTime.forVerseWords(0) == .seconds(5))
-        #expect(ChapterReadingTime.forVerseWords(20) == .seconds(5))
-        #expect(ChapterReadingTime.forVerseWords(21) == .seconds(6))
-        #expect(ChapterReadingTime.forVerseWords(130) == .seconds(33))
+        #expect(ChapterReadingTime.forVerseWords(30) == .seconds(5))
+        #expect(ChapterReadingTime.forVerseWords(31) == .seconds(6))
+        #expect(ChapterReadingTime.forVerseWords(130) == .seconds(22))
     }
 
     @Test
@@ -287,7 +287,7 @@ import Testing
         viewModel.handleScroll(offset: 0, contentHeight: 400)
         await viewModel.readingTimer?.value
         #expect(callCount == 1)
-        #expect(viewModel.readingElapsed == .seconds(10))
+        #expect(viewModel.readingElapsed == .seconds(7))
 
         viewModel.handleScroll(offset: 0, contentHeight: 400)
         #expect(viewModel.readingTimer == nil)
@@ -397,7 +397,7 @@ import Testing
         viewModel.handleScroll(offset: 0, contentHeight: 400)
         viewModel.readingElapsed = .milliseconds(3250)
         #expect(viewModel.readingStatus.phase == .timing)
-        #expect(viewModel.readingStatus.remainingSeconds == 7)
+        #expect(viewModel.readingStatus.remainingSeconds == 4)
 
         viewModel.isAppActive = false
         #expect(viewModel.readingStatus.phase == .paused)

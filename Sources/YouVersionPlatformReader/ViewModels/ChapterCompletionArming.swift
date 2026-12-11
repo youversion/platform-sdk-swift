@@ -69,7 +69,7 @@ struct ChapterCompletionArming: Equatable {
 /// How long a chapter that fits on one screen must be read before it counts.
 enum ChapterReadingTime {
     static let minimum: Duration = .seconds(5)
-    static let wordsPerSecond = 4
+    static let wordsPerSecond = 6
 
     static func forVerseWords(_ words: Int) -> Duration {
         let seconds = (words + wordsPerSecond - 1) / wordsPerSecond
