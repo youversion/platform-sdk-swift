@@ -5,15 +5,21 @@ import YouVersionPlatformCore
 /// Coordinates the single active Bible audio session.
 @MainActor
 @Observable
-final class BibleAudioPlayback {
-    static let shared = BibleAudioPlayback()
+package final class BibleAudioPlayback {
+    package static let shared = BibleAudioPlayback()
     private static let endTimeTolerance: TimeInterval = 0.02
 
-    private(set) var activeOwnerID: UUID?
-    private(set) var isPlaybackRequested = false
+    package private(set) var activeOwnerID: UUID?
+    package private(set) var completedOwnerID: UUID?
+    package private(set) var isPlaybackRequested = false
     private(set) var playbackProgress: Double?
+    package private(set) var position: TimeInterval?
 
+    @ObservationIgnored private var playbackRate: Float = 1
+    @ObservationIgnored private var retainsPositionAtEnd = false
     @ObservationIgnored private var isSeeking = false
+    @ObservationIgnored private var hasReachedEnd = false
+    @ObservationIgnored private var seekPosition: TimeInterval?
 
     @ObservationIgnored private var activeScopeID: UUID?
     @ObservationIgnored private let player = AVPlayer()
@@ -49,11 +55,54 @@ final class BibleAudioPlayback {
         self.onStarted = onStarted
         self.onStopped = onStopped
         isPlaybackRequested = true
-        schedulePlayback(clip: clip)
+        schedulePlayback(clip: clip, seekTo: nil)
+    }
+
+    /// Starts or resumes Reader audio, optionally at a specific time in the asset.
+    package func play(clip: BibleAudioClip, ownerID: UUID, at position: TimeInterval?, rate: Float) {
+        if activeOwnerID != ownerID {
+            endPlayback()
+            guard activeOwnerID == nil else {
+                return
+            }
+            activeOwnerID = ownerID
+        }
+        retainsPositionAtEnd = true
+        playbackRate = rate
+        isPlaybackRequested = true
+        schedulePlayback(clip: clip, seekTo: position)
+    }
+
+    /// Moves playback within the active clip without changing play or pause intent.
+    package func seek(clip: BibleAudioClip, ownerID: UUID, to position: TimeInterval) {
+        guard activeOwnerID == ownerID else {
+            return
+        }
+        schedulePlayback(clip: clip, seekTo: position)
+    }
+
+    /// Pauses the current owner if its audio is active.
+    package func pause(ownerID: UUID) {
+        if activeOwnerID == ownerID {
+            completedOwnerID = nil
+            pause()
+        }
+    }
+
+    /// Changes speed without resuming paused audio.
+    package func setRate(_ rate: Float, ownerID: UUID) {
+        guard activeOwnerID == ownerID else {
+            return
+        }
+        playbackRate = rate
+        player.defaultRate = rate
+        if isPlaybackRequested && isReady && !isSeeking && player.timeControlStatus != .paused {
+            player.rate = rate
+        }
     }
 
     /// Stops playback for this owner, for example when it changes passage.
-    func stop(ownerID: UUID) {
+    package func stop(ownerID: UUID) {
         if activeOwnerID == ownerID {
             endPlayback()
         }
@@ -66,17 +115,24 @@ final class BibleAudioPlayback {
         }
     }
 
-    private func schedulePlayback(clip: BibleAudioClip) {
+    private func schedulePlayback(clip: BibleAudioClip, seekTo requestedPosition: TimeInterval?) {
         playTask?.cancel()
-        isSeeking = !isReady
+        let target = requestedPosition.map { min(max($0, clip.startSeconds), clip.endSeconds) } ?? seekPosition
+        seekPosition = target
+        hasReachedEnd = false
+        completedOwnerID = nil
+        isSeeking = target != nil || !isReady
+        if let target {
+            updateProgress(position: target, start: clip.startSeconds, end: clip.endSeconds)
+        }
         playTask = Task { [weak self] in
-            await self?.preparePlayback(clip: clip)
+            await self?.preparePlayback(clip: clip, seekTo: target)
         }
     }
 
-    private func preparePlayback(clip: BibleAudioClip) async {
+    private func preparePlayback(clip: BibleAudioClip, seekTo target: TimeInterval?) async {
         YouVersionPlatformLogger.debug(
-            "Preparing clip: start=\(clip.startSeconds)s end=\(clip.endSeconds)s", category: "Audio"
+            "Preparing clip: start=\(clip.startSeconds)s end=\(clip.endSeconds)s seek=\(target ?? clip.startSeconds)s", category: "Audio"
         )
         do {
             try Task.checkCancellation()
@@ -85,7 +141,8 @@ final class BibleAudioPlayback {
                 let duration = try await asset.load(.duration)
                 try Task.checkCancellation()
                 let durationSeconds = duration.seconds
-                guard durationSeconds.isFinite && clip.endSeconds <= durationSeconds + Self.endTimeTolerance else {
+                let durationTolerance = Double(BibleAudioClip.durationToleranceMilliseconds) / 1000
+                guard durationSeconds.isFinite && clip.endSeconds <= durationSeconds + durationTolerance else {
                     YouVersionPlatformLogger.error(
                         "Invalid clip bounds: duration=\(durationSeconds)s end=\(clip.endSeconds)s", category: "Audio"
                     )
@@ -130,7 +187,7 @@ final class BibleAudioPlayback {
                         pause()
                     case .ended:
                         if !isSeeking && player.currentTime().seconds >= end.seconds - Self.endTimeTolerance {
-                            endPlayback()
+                            finishClip(clip, didPlayToEnd: true)
                         }
                     case .failed(let failure):
                         YouVersionPlatformLogger.error("Player item failed: \(failure)", category: "Audio")
@@ -139,8 +196,9 @@ final class BibleAudioPlayback {
                 }
             }
 
-            if !isReady {
-                let time = CMTime(seconds: clip.startSeconds, preferredTimescale: 1000)
+            let end = player.currentItem?.forwardPlaybackEndTime ?? CMTime(seconds: clip.endSeconds, preferredTimescale: 1000)
+            if let seconds = target ?? (isReady ? nil : clip.startSeconds) {
+                let time = min(CMTime(seconds: seconds, preferredTimescale: 1000), end)
                 let didSeek = await player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero)
                 try Task.checkCancellation()
                 guard didSeek else {
@@ -152,10 +210,14 @@ final class BibleAudioPlayback {
 
             isReady = true
             isSeeking = false
-            if isPlaybackRequested {
+            seekPosition = nil
+            if let target, target >= end.seconds {
+                finishClip(clip, didPlayToEnd: false)
+            } else if isPlaybackRequested {
 #if !os(macOS)
                 configureAudioSessionIfNeeded()
 #endif
+                player.defaultRate = playbackRate
                 player.play()
                 logTransport("Play requested")
             }
@@ -204,6 +266,7 @@ final class BibleAudioPlayback {
 
     private func updateProgress(position: TimeInterval, start: TimeInterval, end: TimeInterval) {
         if position.isFinite {
+            self.position = min(max(position, start), end)
             playbackProgress = min(max((position - start) / (end - start), 0), 1)
         }
     }
@@ -222,6 +285,22 @@ final class BibleAudioPlayback {
         }
     }
 
+    private func finishClip(_ clip: BibleAudioClip, didPlayToEnd: Bool) {
+        guard !hasReachedEnd else {
+            return
+        }
+        hasReachedEnd = true
+        if retainsPositionAtEnd {
+            pause()
+            updateProgress(position: clip.endSeconds, start: clip.startSeconds, end: clip.endSeconds)
+            if didPlayToEnd {
+                completedOwnerID = activeOwnerID
+            }
+        } else {
+            endPlayback()
+        }
+    }
+
     private func endPlayback() {
         let didStop = hasStarted ? onStopped : nil
         playTask?.cancel()
@@ -233,9 +312,15 @@ final class BibleAudioPlayback {
         isReady = false
         hasStarted = false
         activeOwnerID = nil
+        completedOwnerID = nil
+        hasReachedEnd = false
         activeScopeID = nil
         playbackProgress = nil
+        position = nil
+        playbackRate = 1
+        retainsPositionAtEnd = false
         isSeeking = false
+        seekPosition = nil
         onStarted = nil
         onStopped = nil
         didStop?()

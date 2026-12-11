@@ -2,7 +2,6 @@ import SwiftUI
 import YouVersionPlatformCore
 
 struct BibleCardAudioButton: View {
-    static let defaultDiameter: CGFloat = 31
     private static let ringWidth: CGFloat = 2
 
     let reference: BibleReference
@@ -46,21 +45,13 @@ struct BibleCardAudioButton: View {
         let playback = BibleAudioPlayback.shared
         let showsPause = playback.activeOwnerID == cardID && playback.isPlaybackRequested
         let progress = showsPause ? playback.playbackProgress : nil
-        let background = buttonBackgroundColor ?? Color(hex: colorScheme == .dark ? "333335" : "E9E9EB")
-        let foreground = buttonForegroundColor ?? (buttonBackgroundColor == nil ? .primary : .white)
         return Button {
             playback.toggle(clip: clip, ownerID: cardID, scopeID: scopeID, onStarted: onStarted, onStopped: onStopped)
         } label: {
-            Image(showsPause ? "pause_96" : "play_96", bundle: .YouVersionUIBundle)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 24, height: 24)
-                .foregroundStyle(foreground)
-                .accessibilityRepresentation {
-                    Image(systemName: showsPause ? "pause.circle.fill" : "play.circle.fill")
-                }
-                .frame(width: diameter, height: diameter)
-                .background(background, in: .circle)
+            AudioPlayPauseGraphic(
+                showsPause: showsPause, diameter: diameter,
+                backgroundColor: buttonBackgroundColor, foregroundColor: buttonForegroundColor
+            )
                 .overlay {
                     if let progress {
                         progressRing(progress: progress)
@@ -92,6 +83,44 @@ struct BibleCardAudioButton: View {
     private struct ResolvedClip {
         let reference: BibleReference
         let clip: BibleAudioClip
+    }
+}
+
+/// The play and pause artwork shared by BibleCard and the compact Lyrics drawer.
+package struct AudioPlayPauseGraphic: View {
+    package static let defaultDiameter: CGFloat = 31
+
+    @Environment(\.colorScheme) private var colorScheme
+    private let showsPause: Bool
+    private let diameter: CGFloat
+    private let backgroundColor: Color?
+    private let foregroundColor: Color?
+
+    package init(
+        showsPause: Bool,
+        diameter: CGFloat = Self.defaultDiameter,
+        backgroundColor: Color? = nil,
+        foregroundColor: Color? = nil
+    ) {
+        self.showsPause = showsPause
+        self.diameter = diameter
+        self.backgroundColor = backgroundColor
+        self.foregroundColor = foregroundColor
+    }
+
+    package var body: some View {
+        let background = backgroundColor ?? Color(hex: colorScheme == .dark ? "333335" : "E9E9EB")
+        let foreground = foregroundColor ?? (backgroundColor == nil ? .primary : .white)
+        Image(showsPause ? "pause_96" : "play_96", bundle: .YouVersionUIBundle)
+            .resizable()
+            .scaledToFit()
+            .frame(width: 24, height: 24)
+            .foregroundStyle(foreground)
+            .accessibilityRepresentation {
+                Image(systemName: showsPause ? "pause.circle.fill" : "play.circle.fill")
+            }
+            .frame(width: diameter, height: diameter)
+            .background(background, in: .circle)
     }
 }
 

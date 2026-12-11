@@ -126,6 +126,7 @@ struct ReaderNavigationPickers: View {
         }
         .accessibilityLabel(isNext ? String.localized("nextChapterAriaLabel") : String.localized("previousChapterAriaLabel"))
         .accessibilityIdentifier(isNext ? "nextChapterBtn" : "previousChapterBtn")
+        .disabled(!viewModel.canNavigateChapter(isNext: isNext))
     }
 
     private var chapterTitle: String {

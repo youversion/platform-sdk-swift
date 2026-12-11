@@ -3,6 +3,9 @@ import YouVersionPlatformCore
 
 /// The portion of a recording that narrates the passage displayed by a card.
 package struct BibleAudioClip: Equatable, Sendable {
+    /// Allows rounding differences between cue, chapter and media durations.
+    static let durationToleranceMilliseconds = 50
+
     package let url: URL
     package let startSeconds: TimeInterval
     package let endSeconds: TimeInterval
@@ -37,9 +40,10 @@ package struct BibleAudioClip: Equatable, Sendable {
         guard lastVerse < Int.max else {
             return nil
         }
-        return BibleAudioRecording.timedClip(
-            for: reference, url: url, cues: cues, verseNumbers: IndexSet(integersIn: firstVerse...lastVerse)
-        )
+        return BibleAudioRecording.timedPassage(
+            for: reference, url: url, cues: cues, verseNumbers: IndexSet(integersIn: firstVerse...lastVerse),
+            prefersSingleCue: true
+        )?.clip
     }
 }
 

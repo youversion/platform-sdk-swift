@@ -89,13 +89,62 @@ struct BibleAudioPlaybackTests {
         #expect(viewModel.playbackProgress == nil)
     }
 
-    @Test func clipEndJustPastAssetDurationStillPlays() async throws {
+    @Test(arguments: [4.0, 8.01])
+    func readerSeekClampsAndKeepsTheCurrentPlayIntent(endSeconds: TimeInterval) async throws {
+        let url = try silentAudioFile()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let viewModel = BibleAudioPlayback()
+        let owner = UUID()
+        let clip = BibleAudioClip(url: url, startSeconds: 1, endSeconds: endSeconds)
+        defer { viewModel.stop(ownerID: owner) }
+
+        viewModel.play(clip: clip, ownerID: owner, at: 2, rate: 1)
+        try await waitUntil { (viewModel.position ?? 0) > 2.05 }
+        viewModel.pause(ownerID: owner)
+        viewModel.seek(clip: clip, ownerID: owner, to: -10)
+        #expect(viewModel.position == 1)
+        #expect(!viewModel.isPlaybackRequested)
+
+        viewModel.play(clip: clip, ownerID: owner, at: nil, rate: 1.5)
+        try await waitUntil { (viewModel.position ?? 0) > 1.05 }
+        viewModel.seek(clip: clip, ownerID: owner, to: 50)
+        try await waitUntil { !viewModel.isPlaybackRequested }
+        #expect(viewModel.activeOwnerID == owner)
+        #expect(viewModel.position == endSeconds)
+        #expect(viewModel.completedOwnerID == nil)
+
+        viewModel.play(clip: clip, ownerID: owner, at: clip.startSeconds, rate: 1.5)
+        try await waitUntil { (viewModel.position ?? 0) > 1.05 }
+        #expect(viewModel.isPlaybackRequested)
+        #expect((viewModel.position ?? 0) < 2)
+    }
+
+    @Test func readerReportsNaturalCompletionAndClearsItWhenPlaybackRestarts() async throws {
+        let url = try silentAudioFile()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let viewModel = BibleAudioPlayback()
+        let owner = UUID()
+        let clip = BibleAudioClip(url: url, startSeconds: 0, endSeconds: 1)
+        defer { viewModel.stop(ownerID: owner) }
+
+        viewModel.play(clip: clip, ownerID: owner, at: 0.1, rate: 1)
+        try await waitUntil { viewModel.completedOwnerID == owner }
+        #expect(!viewModel.isPlaybackRequested)
+        #expect(viewModel.position == 1)
+
+        viewModel.play(clip: clip, ownerID: owner, at: 0, rate: 1)
+        #expect(viewModel.completedOwnerID == nil)
+        #expect(viewModel.isPlaybackRequested)
+    }
+
+    @Test(arguments: [8.01, 8.021])
+    func clipEndJustPastAssetDurationStillPlays(endSeconds: TimeInterval) async throws {
         let url = try silentAudioFile()
         defer { try? FileManager.default.removeItem(at: url) }
         let playback = BibleAudioPlayback()
         let cardID = UUID()
         defer { playback.stop(ownerID: cardID) }
-        let clip = BibleAudioClip(url: url, startSeconds: 7.5, endSeconds: 8.01)
+        let clip = BibleAudioClip(url: url, startSeconds: 7.5, endSeconds: endSeconds)
         var didStart = false
         var didStop = false
 
