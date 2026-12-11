@@ -2,6 +2,8 @@ import SwiftUI
 import YouVersionPlatform
 
 struct ExamplesView: View {
+    private static let bibleCardTitle = "Bible Card"
+
     let navigation: BibleReaderNavigation
     let onNavigate: () -> Void
 
@@ -42,11 +44,11 @@ struct ExamplesView: View {
 
                     NavigationLink {
                         CardView()
-                            .navigationTitle("tab.card")
+                            .navigationTitle(Text(verbatim: Self.bibleCardTitle))
                             .toolbar(.visible, for: .navigationBar)
                     } label: {
                         Label {
-                            Text("tab.card")
+                            Text(verbatim: Self.bibleCardTitle)
                         } icon: {
                             Image(systemName: "doc.plaintext").foregroundStyle(.primary)
                         }
