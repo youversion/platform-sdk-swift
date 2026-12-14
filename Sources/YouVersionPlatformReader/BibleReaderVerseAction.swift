@@ -49,3 +49,15 @@ public struct BibleReaderVerseAction: Identifiable, Sendable {
         action = nil
     }
 }
+
+extension Array where Element == BibleReaderVerseAction {
+    /// Preserves the host's order while removing actions that require an account.
+    func visibleActions(isSignInEnabled: Bool) -> Self {
+        filter { action in
+            switch action.kind {
+            case .highlight, .save: isSignInEnabled
+            case .copy, .share, .custom: true
+            }
+        }
+    }
+}

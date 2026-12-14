@@ -34,9 +34,7 @@ public struct BibleReaderView: View {
     ///     When provided, the closure receives the tapped ``BibleReference`` and
     ///     the reader takes no further action — the host app is responsible for
     ///     handling the interaction. When `nil` (the default), tapping a verse
-    ///     triggers the built-in sign-in prompt for unauthenticated users (unless
-    ///     sign-in is disabled via ``YouVersionPlatformConfiguration/isSignInEnabled``)
-    ///     or opens the verse actions drawer for authenticated users. Footnote taps
+    ///     opens the verse drawer. Disabling sign-in hides Highlight and Save. Footnote taps
     ///     are always handled by the reader regardless of this closure.
     ///   - showsFullChapter: When `true`, the reader shows the full chapter and
     ///     scrolls to `reference`'s verse. When `false` (the default), it shows only
@@ -173,9 +171,7 @@ public struct BibleReaderView: View {
     ///     When provided, the closure receives the tapped ``BibleReference`` and
     ///     the reader takes no further action — the host app is responsible for
     ///     handling the interaction. When `nil` (the default), tapping a verse
-    ///     triggers the built-in sign-in prompt for unauthenticated users (unless
-    ///     sign-in is disabled via ``YouVersionPlatformConfiguration/isSignInEnabled``)
-    ///     or opens the verse actions drawer for authenticated users. Footnote taps
+    ///     opens the verse drawer. Disabling sign-in hides Highlight and Save. Footnote taps
     ///     are always handled by the reader regardless of this closure.
     ///   - showsFullChapter: When `true`, the reader shows the full chapter and
     ///     scrolls to `reference`'s verse. When `false` (the default), it shows only
@@ -202,10 +198,6 @@ public struct BibleReaderView: View {
                  showsFullChapter: Bool,
                  readerNavigation: BibleReaderNavigation?
     ) {
-        assert(
-            onVerseTap != nil || YouVersionPlatformConfiguration.isSignInEnabled,
-            "onVerseTap must be provided OR YouVersion sign-in must be enabled"
-        )
         self.initialReference = initialReference
         self.readerNavigation = readerNavigation
         self.showsFullChapter = showsFullChapter
@@ -244,7 +236,7 @@ public struct BibleReaderView: View {
                     viewModel: viewModel,
                     readerNavigation: readerNavigation,
                     chapterHeader: chapterHeaderBuilder,
-                    verseActions: verseActions,
+                    verseActions: verseActions.visibleActions(isSignInEnabled: YouVersionPlatformConfiguration.isSignInEnabled),
                     preferredNavigationPlacement: preferredNavigationPlacement,
                     navigationStackUsage: navigationStackUsage,
                     selectAudioBibles: selectAudioBibles

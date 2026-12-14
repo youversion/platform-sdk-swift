@@ -232,7 +232,7 @@ YouVersionPlatformConfiguration.configure(
 )
 ```
 
-When sign-in is disabled, provide an `onVerseTap` closure to handle verse interactions yourself.
+When sign-in is disabled, the verse drawer hides Highlight and Save. Copy, Share and custom actions remain available. You can also provide an `onVerseTap` closure to handle verse interactions yourself.
 
 #### Highlight Permissions
 
