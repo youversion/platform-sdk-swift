@@ -69,10 +69,10 @@ final class BibleReaderNoteDraft: Identifiable {
         guard !isBusy && !isInvalidated && account == currentAccount() else {
             return false
         }
-        if editingNote != nil {
-            return hasChanges && (!hasTextChanges || !content.isEmpty)
+        guard !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return false
         }
-        return hasValidReferences
+        return editingNote == nil ? hasValidReferences : hasChanges
     }
 
     /// Binds a signed-out selection to the account that completed its authorization.

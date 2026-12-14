@@ -205,29 +205,28 @@ struct BibleReaderNotesTests {
     }
 
     @Test(arguments: ["", " \n\t "])
-    func blankContentCanSaveTheSelectedVerse(content: String) async {
+    func blankContentCannotSaveTheSelectedVerse(content: String) async {
         var created: YouVersionNoteCreateRequest?
         let draft = BibleReaderNoteDraft(references: [first], referenceTitle: "John 3:16", account: nil, currentAccount: { nil }) { created = $0 }
         draft.content = content
-        #expect(draft.canSave)
-        #expect(await draft.save())
-        #expect(created?.content == content)
-        #expect(created?.references == [first])
+        #expect(!draft.canSave)
+        #expect(await draft.save() == false)
+        #expect(created == nil)
     }
 
     @Test
-    func privacyAndColorEditsRetainTheAbilityToSaveWithoutText() {
+    func privacyAndColorEditsRequireText() {
         let draft = BibleReaderNoteDraft(references: [first], referenceTitle: "John 3:16", account: nil, currentAccount: { nil })
-        #expect(draft.canSave)
+        #expect(!draft.canSave)
         draft.isPublic = true
         #expect(!draft.hasTextChanges)
-        #expect(draft.canSave)
+        #expect(!draft.canSave)
         draft.isPublic = false
-        #expect(draft.canSave)
+        #expect(!draft.canSave)
         draft.colorHex = "ffec5b"
-        #expect(draft.canSave)
+        #expect(!draft.canSave)
         draft.colorHex = nil
-        #expect(draft.canSave)
+        #expect(!draft.canSave)
         draft.content = "Reflection"
         draft.isPublic = true
         #expect(draft.canSave)
@@ -357,7 +356,7 @@ struct BibleReaderNotesTests {
         #expect(draft.content.isEmpty)
         #expect(!draft.isPublic)
         #expect(draft.colorHex == nil)
-        #expect(draft.canSave)
+        #expect(!draft.canSave)
     }
 
     @Test
@@ -411,7 +410,7 @@ struct BibleReaderNotesTests {
     @Test(arguments: [true, false])
     func metadataPatchPreservesDraftAfterFailureAndRetriesSameChanges(clearsColor: Bool) async throws {
         let note = try JSONDecoder().decode(YouVersionNote.self, from: Data("""
-        {"id":"original","content":"","status":"public","color":"ffec5b"}
+        {"id":"original","content":"Reflection","status":"public","color":"ffec5b"}
         """.utf8))
         var payloads: [Data] = []
         let draft = BibleReaderNoteDraft(
@@ -466,6 +465,8 @@ struct BibleReaderNotesTests {
         #expect(!draft.canSave)
         #expect(!draft.hasChanges)
         draft.content = ""
+        #expect(!draft.canSave)
+        draft.content = "  \n"
         #expect(!draft.canSave)
         draft.content = "Edited text"
         #expect(draft.canSave)
