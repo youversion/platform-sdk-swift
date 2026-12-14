@@ -179,7 +179,7 @@ public struct BibleTextView: View {
             hasIndicators: verseIndicatorStyle != nil
         )
         .modifier(IndicatorHitTargets(onSelected: onVerseIndicatorSelected))
-        .preference(key: ChapterScrollAnchorsKey.self, value: chapterScrollAnchors)
+        .preference(key: ChapterScrollAnchorsKey.self, value: ChapterScrollAnchors(blocks: blocks, loadingPhase: loadingPhase))
         .environment(\.layoutDirection, versionLayoutDirection)
         .environment(\.openURL, OpenURLAction(handler: { url in
             if url.scheme == Self.indicatorLinkScheme,
@@ -236,17 +236,6 @@ public struct BibleTextView: View {
                 }
             }
         }
-    }
-
-    /// The scroll anchors for the rendered chapter, or nil until blocks exist.
-    private var chapterScrollAnchors: ChapterScrollAnchors? {
-        guard let firstBlock = blocks.first else {
-            return nil
-        }
-        return ChapterScrollAnchors(
-            chapter: firstBlock.chapter,
-            blockFirstVerses: blocks.compactMap(\.firstVerse)
-        )
     }
 
     private func footnotesFor(reference: BibleReference) -> [BibleFootnote] {

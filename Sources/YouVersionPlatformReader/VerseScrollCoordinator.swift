@@ -44,6 +44,7 @@ final class VerseScrollCoordinator {
     /// Marks the scroll pending and arms the fallback. Scrolls now if the chapter is already
     /// rendered; otherwise waits for its anchors via ``handleAnchors(_:proxy:)``.
     func handleScrollTarget(proxy: ScrollViewProxy) {
+        scrollTask?.cancel()
         isScrollPending = true
 
         fallbackTask?.cancel()
@@ -64,9 +65,11 @@ final class VerseScrollCoordinator {
     /// Records the latest chapter's anchors and scrolls if they match the target.
     func handleAnchors(_ newAnchors: ChapterScrollAnchors?, proxy: ScrollViewProxy) {
         anchors = newAnchors
-        if isScrollPending, let newAnchors,
-           newAnchors.chapter != scrollTargetReference?.chapter {
+        guard let newAnchors else {
             scrollTask?.cancel()
+            return
+        }
+        if isScrollPending && newAnchors.chapter != scrollTargetReference?.chapter {
             clearScrollState()
             return
         }
@@ -82,7 +85,6 @@ final class VerseScrollCoordinator {
             return
         }
 
-        fallbackTask?.cancel()
         scrollTask?.cancel()
         scrollTask = Task { @MainActor [weak self] in
             await DisplayFrame().nextFrame()
@@ -103,6 +105,7 @@ final class VerseScrollCoordinator {
     }
 
     private func clearScrollState() {
+        scrollTask?.cancel()
         fallbackTask?.cancel()
         viewModel.finishChapterChange()
         isScrollPending = false
