@@ -53,15 +53,22 @@ final class BibleReaderViewModel: ReaderThemeProviding {
     let highlightsViewModel: BibleHighlightsViewModel
     let versionsViewModel: BibleVersionsViewModel
     var version: BibleVersion? { versionsViewModel.currentVersion }
-    let onVerseTap: ((BibleReference) -> VerseTapResponse)?
-    let onNoteIndicatorTap: ((BibleReference) -> Void)?
-    let onCollectibleTap: ((String) -> Void)?
-    let onReferenceChange: ((BibleReference) -> Void)?
-    let onChapterComplete: ((BibleReference) -> Void)?
+    // The view replaces these on every update so they never capture stale host state.
+    @ObservationIgnored var onVerseTap: ((BibleReference) -> VerseTapResponse)?
+    @ObservationIgnored var onNoteIndicatorTap: ((BibleReference) -> Void)?
+    @ObservationIgnored var onCollectibleTap: ((String) -> Void)?
+    @ObservationIgnored var onReferenceChange: ((BibleReference) -> Void)?
+    @ObservationIgnored var onChapterComplete: ((BibleReference) -> Void)?
     let verseSelectionStyle: VerseSelectionStyle
     let audioActiveIndicatorColor: Color?
     private let authentication: BibleReaderAuthentication
-    var scrollViewHeight: CGFloat = 0
+    var scrollViewHeight: CGFloat = 0 {
+        didSet {
+            if scrollViewHeight != oldValue {
+                updateReadingTimer()
+            }
+        }
+    }
     var contentHeight: CGFloat = 0
     /// The contentHeight reported by the previous geometry event for the
     /// current chapter. Used to detect when layout has settled: chapter
@@ -71,15 +78,44 @@ final class BibleReaderViewModel: ReaderThemeProviding {
     /// reached check.
     var previousContentHeight: CGFloat = 0
     var chapterArming = ChapterCompletionArming(opensAtChapterTop: true)
+    /// Shared across reader instances so only the chapter shown at launch counts as restored.
+    static var restoredChapter = RestoredChapter()
+    /// Whether the shown chapter is the one restored at launch, which never counts by reading time.
+    var isRestoredChapter = false
+    /// The verse-text words of the rendered chapter, or zero while it loads.
+    var chapterVerseWordCount = 0 {
+        didSet {
+            if chapterVerseWordCount != oldValue {
+                updateReadingTimer()
+            }
+        }
+    }
+    var isReaderVisible = true {
+        didSet {
+            if isReaderVisible {
+                isRestoredChapter = Self.restoredChapter.isRestored(reference)
+            }
+            updateReadingTimer()
+        }
+    }
+    var isAppActive = true {
+        didSet {
+            updateReadingTimer()
+        }
+    }
+    /// Reading time spent on a chapter that fits on one screen during this visit.
+    var readingElapsed: Duration = .zero
+    var readingTimer: Task<Void, Never>?
+    var readingTick: Duration = .milliseconds(250)
+    var readingSleep: @Sendable (Duration) async -> Void = BibleReaderViewModel.sleep
 
     // MARK: - UI state of the Reader itself
     var showChrome = true
     var lastScrollOffset: CGFloat = 0
     var isChangingChapter = false {
         didSet {
-            // When a chapter-change finishes, re-evaluate using cached geometry
-            // so short chapters reached via prev/next still fire onChapterComplete
-            // without requiring the user to scroll.
+            // When a chapter-change finishes, re-evaluate using the geometry
+            // cached during the change.
             if oldValue && !isChangingChapter {
                 evaluateChapterCompleteFromCachedGeometry()
             }
@@ -100,13 +136,21 @@ final class BibleReaderViewModel: ReaderThemeProviding {
         }
     }
     private(set) var focusedReference: BibleReference?
-    var showingSignInSheet = false
+    var showingSignInSheet = false {
+        didSet {
+            updateReadingTimer()
+        }
+    }
     var showingFontSettings = false
     var showingFontList = false // swiftlint:disable:this collection_suffix_property
     var showingFootnotes = false
     var showingIntroFootnoteSheet = false
     var showingVerseActionsDrawer = false
-    var showingSearchSheet = false
+    var showingSearchSheet = false {
+        didSet {
+            updateReadingTimer()
+        }
+    }
     var isReduceMotionEnabled = false
     var selectedVerses: Set<BibleReference> = []
     var showingBookPicker = false
@@ -154,6 +198,12 @@ final class BibleReaderViewModel: ReaderThemeProviding {
     /// appearance (``colorScheme``).
     var colorTheme: ReaderTheme? {
         userSelectedTheme ?? colorScheme.readerTheme
+    }
+
+    @Sendable
+    private static func sleep(for duration: Duration) async {
+        // swiftlint:disable:next common_debug_statements
+        try? await Task.sleep(for: duration)
     }
 
     private func syncVersionsViewModelTheme() {
@@ -300,7 +350,11 @@ final class BibleReaderViewModel: ReaderThemeProviding {
 
         if initialReference != nil {
             setScrollTarget()
+        } else {
+            Self.restoredChapter.launch(reference)
         }
+        Self.restoredChapter.show(reference)
+        isRestoredChapter = Self.restoredChapter.isRestored(reference)
     }
 
     // Reacts to BibleVersionsViewModel.currentVersion changes by updating
@@ -382,7 +436,7 @@ final class BibleReaderViewModel: ReaderThemeProviding {
         }
         scrollAction = .reference(ScrollTarget(reference: reference, shouldFocus: shouldFocus))
         if hasPendingVerseTarget {
-            chapterArming.onProgrammaticScroll()
+            onProgrammaticScroll()
         }
     }
 

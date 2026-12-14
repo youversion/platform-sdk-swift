@@ -416,6 +416,47 @@ import Testing
         #expect(layout.blockFirstVerse(forTargetVerse: 2) == 1)
     }
 
+    @Test func testVerseWordCountLeavesOutHeadingsVerseLabelsAndPunctuation() async throws {
+        let html = """
+        <div>
+            <div class="yv-h s1"><span>A Psalm of Praise</span></div>
+            <div class="p">
+                <span class="yv-v" v="1"></span>
+                <span class="yv-vlbl">1</span>
+                First verse text —
+                <span class="yv-v" v="2"></span>
+                <span class="yv-vlbl">2</span>
+                Second verse text.
+            </div>
+        </div>
+        """
+
+        let reference = BibleReference(versionId: defaultVersionId, bookId: "PSA", chapter: 117, verseStart: 1, verseEnd: 2)
+
+        let blocks = try await renderBlocks(html: html, reference: reference)
+        #expect(blocks.reduce(0) { $0 + $1.verseWordCount } == 6)
+    }
+
+    @Test func testVerseWordCountKeepsWordsApartAcrossCompactVerseLabels() async throws {
+        let blocks = try await renderBlocks(html: Self.compactVerseLabelHTML, reference: psalm117)
+        #expect(blocks.reduce(0) { $0 + $1.verseWordCount } == 6)
+    }
+
+    @Test func testVerseWordCountIsZeroWhileAPlaceholderShows() async throws {
+        let blocks = try await renderBlocks(html: Self.compactVerseLabelHTML, reference: psalm117)
+        #expect(BibleTextView.verseWordCount(of: blocks, loadingPhase: nil) == 6)
+        #expect(BibleTextView.verseWordCount(of: blocks, loadingPhase: .loading) == 0)
+        #expect(BibleTextView.verseWordCount(of: blocks, loadingPhase: .failed) == 0)
+    }
+
+    private var psalm117: BibleReference {
+        BibleReference(versionId: defaultVersionId, bookId: "PSA", chapter: 117, verseStart: 1, verseEnd: 2)
+    }
+
+    private static let compactVerseLabelHTML = """
+    <div><div class="p"><span class="yv-v" v="1"></span><span class="yv-vlbl">1</span>First verse text.<span class="yv-v" v="2"></span><span class="yv-vlbl">2</span>Second verse text.</div></div>
+    """
+
     @Test func testLongBlockSplitsAtMaximumVerseCount() async throws {
         let block = try await singleBlock(verseCount: 45)
         let footnote = BibleFootnote(

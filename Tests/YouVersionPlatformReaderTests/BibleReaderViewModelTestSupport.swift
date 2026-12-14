@@ -97,6 +97,7 @@ enum BibleReaderViewModelTestSupport {
         signOut: @escaping @MainActor () -> Void = {},
         hasPermission: @escaping @MainActor (String) -> Bool = { _ in false }
     ) -> BibleReaderViewModel {
+        BibleReaderViewModel.restoredChapter = RestoredChapter()
         let highlightsViewModel = BibleHighlightsViewModel(
             cache: BibleHighlightsCache(),
             repository: highlightsRepository
