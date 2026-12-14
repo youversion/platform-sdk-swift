@@ -766,7 +766,7 @@ private struct ReaderContent: View {
                 }
             )
             .onPreferenceChange(VerseAnchorsPreferenceKey.self) { verseAnchors = $0 }
-            .onPreferenceChange(ChapterVerseWordCountKey.self) { viewModel.chapterVerseWords = $0 }
+            .onPreferenceChange(ChapterVerseWordCountKey.self) { viewModel.chapterVerseWordCount = $0 }
             .onChange(of: viewModel.reference) {
                 verseAnchors = []
                 lastScrolledVerse = nil

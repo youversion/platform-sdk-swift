@@ -13,7 +13,7 @@ import YouVersionPlatformCore
 struct ChapterCompletionArming: Equatable {
     private var hasSeenTop = false
     private var hasScrolledPastTop = false
-    private(set) var countedThisVisit = false
+    private(set) var hasCountedThisVisit = false
     private var hasUserMoved = false
 
     init(opensAtChapterTop: Bool) {
@@ -22,7 +22,7 @@ struct ChapterCompletionArming: Equatable {
 
     /// Whether reaching the bottom should count the chapter now.
     var isArmed: Bool {
-        hasSeenTop && hasUserMoved && !countedThisVisit
+        hasSeenTop && hasUserMoved && !hasCountedThisVisit
     }
 
     /// A different chapter is being shown, which starts a new visit.
@@ -30,7 +30,7 @@ struct ChapterCompletionArming: Equatable {
         hasSeenTop = opensAtChapterTop
         hasScrolledPastTop = false
         hasUserMoved = false
-        countedThisVisit = false
+        hasCountedThisVisit = false
     }
 
     /// A programmatic scroll is running. Jumping is not reading, so the chapter
@@ -60,7 +60,7 @@ struct ChapterCompletionArming: Equatable {
     /// The chapter has just been counted. Another count requires a different
     /// chapter to be shown first.
     mutating func consume() {
-        countedThisVisit = true
+        hasCountedThisVisit = true
         hasSeenTop = false
         hasScrolledPastTop = false
     }
@@ -83,6 +83,8 @@ final class RestoredChapter {
     private var hasLaunched = false
     private var chapter: String?
 
+    /// Marks `reference` as the chapter restored at launch. Only the first call
+    /// in a process has an effect, so later readers never become restored.
     func launch(_ reference: BibleReference) {
         guard !hasLaunched else {
             return
@@ -91,12 +93,15 @@ final class RestoredChapter {
         chapter = Self.key(reference)
     }
 
+    /// Records that `reference` is on screen. Showing any other chapter clears
+    /// the restored chapter for the rest of the process.
     func show(_ reference: BibleReference) {
         if chapter != Self.key(reference) {
             chapter = nil
         }
     }
 
+    /// Whether `reference` is still the chapter restored at launch.
     func isRestored(_ reference: BibleReference) -> Bool {
         chapter == Self.key(reference)
     }

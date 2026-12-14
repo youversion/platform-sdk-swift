@@ -62,7 +62,13 @@ final class BibleReaderViewModel: ReaderThemeProviding {
     let verseSelectionStyle: VerseSelectionStyle
     let audioActiveIndicatorColor: Color?
     private let authentication: BibleReaderAuthentication
-    var scrollViewHeight: CGFloat = 0
+    var scrollViewHeight: CGFloat = 0 {
+        didSet {
+            if scrollViewHeight != oldValue {
+                updateReadingTimer()
+            }
+        }
+    }
     var contentHeight: CGFloat = 0
     /// The contentHeight reported by the previous geometry event for the
     /// current chapter. Used to detect when layout has settled: chapter
@@ -77,15 +83,18 @@ final class BibleReaderViewModel: ReaderThemeProviding {
     /// Whether the shown chapter is the one restored at launch, which never counts by reading time.
     var isRestoredChapter = false
     /// The verse-text words of the rendered chapter, or zero while it loads.
-    var chapterVerseWords = 0 {
+    var chapterVerseWordCount = 0 {
         didSet {
-            if chapterVerseWords != oldValue {
+            if chapterVerseWordCount != oldValue {
                 updateReadingTimer()
             }
         }
     }
     var isReaderVisible = true {
         didSet {
+            if isReaderVisible {
+                isRestoredChapter = Self.restoredChapter.isRestored(reference)
+            }
             updateReadingTimer()
         }
     }
@@ -99,12 +108,6 @@ final class BibleReaderViewModel: ReaderThemeProviding {
     var readingTimer: Task<Void, Never>?
     var readingTick: Duration = .milliseconds(250)
     var readingSleep: @Sendable (Duration) async -> Void = BibleReaderViewModel.sleep
-
-    @Sendable
-    private static func sleep(for duration: Duration) async {
-        // swiftlint:disable:next common_debug_statements
-        try? await Task.sleep(for: duration)
-    }
 
     // MARK: - UI state of the Reader itself
     var showChrome = true
@@ -133,13 +136,21 @@ final class BibleReaderViewModel: ReaderThemeProviding {
         }
     }
     private(set) var focusedReference: BibleReference?
-    var showingSignInSheet = false
+    var showingSignInSheet = false {
+        didSet {
+            updateReadingTimer()
+        }
+    }
     var showingFontSettings = false
     var showingFontList = false // swiftlint:disable:this collection_suffix_property
     var showingFootnotes = false
     var showingIntroFootnoteSheet = false
     var showingVerseActionsDrawer = false
-    var showingSearchSheet = false
+    var showingSearchSheet = false {
+        didSet {
+            updateReadingTimer()
+        }
+    }
     var isReduceMotionEnabled = false
     var selectedVerses: Set<BibleReference> = []
     var showingBookPicker = false
@@ -187,6 +198,12 @@ final class BibleReaderViewModel: ReaderThemeProviding {
     /// appearance (``colorScheme``).
     var colorTheme: ReaderTheme? {
         userSelectedTheme ?? colorScheme.readerTheme
+    }
+
+    @Sendable
+    private static func sleep(for duration: Duration) async {
+        // swiftlint:disable:next common_debug_statements
+        try? await Task.sleep(for: duration)
     }
 
     private func syncVersionsViewModelTheme() {

@@ -167,7 +167,7 @@ public struct BibleTextView: View {
         }
         .preference(key: ChapterScrollAnchorsKey.self, value: chapterScrollAnchors)
         .preference(key: VerseAnchorsPreferenceKey.self, value: blocks.compactMap(\.startVerse).sorted())
-        .preference(key: ChapterVerseWordCountKey.self, value: blocks.reduce(0) { $0 + $1.verseWordCount })
+        .preference(key: ChapterVerseWordCountKey.self, value: Self.verseWordCount(of: blocks, loadingPhase: loadingPhase))
         .onChange(of: blocks.count) {
             let anchors = blocks.compactMap(\.startVerse).sorted()
             onAnchorsChanged?(anchors)
@@ -214,6 +214,15 @@ public struct BibleTextView: View {
                 BibleHighlightsViewModel.shared.ensureHighlightsForChapterLoaded(reference, forceReload: true)
             }
         }
+    }
+
+    /// The verse-text words on screen: none while a placeholder replaces the
+    /// blocks, which may still belong to the previous passage.
+    static func verseWordCount(of blocks: [BibleTextBlock], loadingPhase: BibleTextLoadingPhase?) -> Int {
+        guard loadingPhase == nil else {
+            return 0
+        }
+        return blocks.reduce(0) { $0 + $1.verseWordCount }
     }
 
     /// The scroll anchors for the rendered chapter, or nil until blocks exist.

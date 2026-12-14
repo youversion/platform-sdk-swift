@@ -262,7 +262,7 @@ import Testing
         viewModel.readingSleep = sleep
         viewModel.scrollViewHeight = 800
         viewModel.versionsViewModel.switchToVersion(Support.makeBibleVersion(id: Support.versionId))
-        viewModel.chapterVerseWords = verseWords
+        viewModel.chapterVerseWordCount = verseWords
         return viewModel
     }
 
@@ -498,6 +498,60 @@ import Testing
         viewModel.handleScroll(offset: 0, contentHeight: 400)
         await viewModel.readingTimer?.value
         #expect(callCount == 1)
+    }
+
+    @Test
+    func aRestoredChapterCountsOnReturnAfterAnotherReaderShowsAChapter() async {
+        Support.clearReaderDefaults()
+        defer { Support.clearReaderDefaults() }
+        var callCount = 0
+        let viewModel = makeReadingViewModel(reference: nil) { _ in callCount += 1 }
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        viewModel.isReaderVisible = false
+
+        BibleReaderViewModel.restoredChapter.show(BibleReference(versionId: Support.versionId, bookId: "JHN", chapter: 2))
+        viewModel.isReaderVisible = true
+        await viewModel.readingTimer?.value
+        #expect(callCount == 1)
+    }
+
+    @Test
+    func aTallerViewportStartsTheReadingTime() {
+        let viewModel = makeReadingViewModel(sleep: Self.neverWakes) { _ in }
+        viewModel.scrollViewHeight = 300
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        #expect(viewModel.readingTimer == nil)
+
+        viewModel.scrollViewHeight = 800
+        #expect(viewModel.readingTimer != nil)
+        viewModel.resetChapterCompleteTracking()
+    }
+
+    @Test
+    func aShorterViewportStartsTheReadingTimeOver() {
+        let viewModel = makeReadingViewModel(sleep: Self.neverWakes) { _ in }
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        viewModel.readingElapsed = .seconds(3)
+
+        viewModel.scrollViewHeight = 300
+        #expect(viewModel.readingTimer == nil)
+        #expect(viewModel.readingElapsed == .zero)
+    }
+
+    @Test
+    func theSearchSheetPausesTheReadingTime() {
+        let viewModel = makeReadingViewModel(sleep: Self.neverWakes) { _ in }
+        viewModel.handleScroll(offset: 0, contentHeight: 400)
+        viewModel.readingElapsed = .seconds(3)
+
+        viewModel.showingSearchSheet = true
+        #expect(viewModel.readingTimer == nil)
+        #expect(viewModel.readingElapsed == .seconds(3))
+        #expect(viewModel.readingStatus.phase == .paused)
+
+        viewModel.showingSearchSheet = false
+        #expect(viewModel.readingTimer != nil)
+        viewModel.resetChapterCompleteTracking()
     }
 
     @Test

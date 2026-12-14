@@ -49,7 +49,7 @@ struct ChapterCompletionArmingTests {
         arming.onLeadingEdge(-2000)
         arming.consume()
         #expect(arming.isArmed == false)
-        #expect(arming.countedThisVisit)
+        #expect(arming.hasCountedThisVisit)
 
         arming.onLeadingEdge(-1000)
         arming.onLeadingEdge(0)
@@ -64,7 +64,7 @@ struct ChapterCompletionArmingTests {
         arming.consume()
 
         arming.reset(opensAtChapterTop: true)
-        #expect(arming.countedThisVisit == false)
+        #expect(arming.hasCountedThisVisit == false)
         arming.onLeadingEdge(-2000)
         #expect(arming.isArmed)
     }

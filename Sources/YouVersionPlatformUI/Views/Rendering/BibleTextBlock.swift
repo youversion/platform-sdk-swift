@@ -48,7 +48,7 @@ public struct BibleTextBlock: Identifiable {
         let verseText = attributedString.runs[\.bibleTextCategory]
             .filter { $0.0 == .scripture }
             .map { String(attributedString[$0.1].characters) }
-            .joined()
+            .joined(separator: " ")
         return verseText
             .split { $0.isWhitespace }
             .filter { word in word.contains { $0.isLetter || $0.isNumber } }

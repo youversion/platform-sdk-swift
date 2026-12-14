@@ -181,27 +181,32 @@ extension BibleReaderViewModel {
     }
 
     private var readingTime: Duration {
-        ChapterReadingTime.forVerseWords(chapterVerseWords)
+        ChapterReadingTime.forVerseWords(chapterVerseWordCount)
     }
 
     private var readingTimeIsDue: Bool {
         fitsOnScreen
-            && chapterVerseWords > 0
+            && chapterVerseWordCount > 0
             && version != nil
             && !isRestoredChapter
-            && !chapterArming.countedThisVisit
+            && !chapterArming.hasCountedThisVisit
     }
 
     private var readingIsPaused: Bool {
-        !isReaderVisible || !isAppActive || isChangingChapter
+        !isReaderVisible || !isAppActive || isChangingChapter || isCoveredBySheet
+    }
+
+    /// A full sheet the reader presents hides the chapter, so its time is not reading.
+    private var isCoveredBySheet: Bool {
+        showingSearchSheet || showingSignInSheet
     }
 
     /// Where counting the shown chapter as read stands.
     var readingStatus: ChapterReadingStatus {
-        if chapterArming.countedThisVisit {
+        if chapterArming.hasCountedThisVisit {
             return ChapterReadingStatus(reference: reference, phase: .counted)
         }
-        guard fitsOnScreen && chapterVerseWords > 0 && version != nil else {
+        guard fitsOnScreen && chapterVerseWordCount > 0 && version != nil else {
             return ChapterReadingStatus(reference: reference, phase: .scrollToEnd)
         }
         if isRestoredChapter {
