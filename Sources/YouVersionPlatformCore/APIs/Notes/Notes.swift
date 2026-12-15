@@ -78,7 +78,7 @@ public extension YouVersionAPI {
 
         /// Creates a note and returns its server representation. Requires `write_notes`.
         /// Reuse the same request value for retries so its `requestID` remains unchanged.
-        /// Empty content saves the attached passage without adding text.
+        /// The API requires nonempty note content.
         /// Throws `YouVersionAPIRequestError` for empty or invalid reference selections. Other failures
         /// include missing authentication, HTTP failure, or malformed responses.
         public static func createNote(

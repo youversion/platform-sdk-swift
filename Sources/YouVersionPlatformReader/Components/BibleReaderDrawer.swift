@@ -31,7 +31,7 @@ struct BibleReaderDrawer: View {
 #if !os(tvOS)
                             if let (url, title) = viewModel.shareableURLAndTitleForSelection {
                                 ShareLink(item: url, message: Text(title)) {
-                                    VerseActionLabel(image: Image(systemName: "square.and.arrow.up"), title: Text(String.localized("share")))
+                                    VerseActionLabel(image: VerseActionIcon(image: Image(systemName: "square.and.arrow.up")), title: Text(String.localized("share")))
                                 }
                             }
 #endif
@@ -72,7 +72,7 @@ struct BibleReaderDrawer: View {
 
     private func drawerButton(image: Image, text: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VerseActionLabel(image: image, title: Text(text))
+            VerseActionLabel(image: VerseActionIcon(image: image), title: Text(text))
         }
     }
 }
@@ -99,8 +99,8 @@ private struct SaveButton: View {
             viewModel.startNote()
         } label: {
             VerseActionLabel(
-                image: Image(decorative: "bookmark", bundle: .YouVersionUIBundle).resizable().frame(width: 18, height: 18),
-                title: Text(NoteStrings.save), badgeCount: count
+                image: VerseActionIcon(image: Image(decorative: "bookmark", bundle: .YouVersionUIBundle), badgeCount: count),
+                title: Text(NoteStrings.save)
             )
         }
         .accessibilityLabel(NoteStrings.save)
@@ -112,23 +112,11 @@ private struct VerseActionLabel<Icon: View>: View {
     @Environment(BibleReaderViewModel.self) private var viewModel
     let image: Icon
     let title: Text
-    var badgeCount = 0
 
     var body: some View {
         VStack(spacing: 0) {
-            ZStack(alignment: .top) {
-                image
-                if badgeCount > 0 {
-                    HStack(spacing: 0) {
-                        badge.hidden()
-                        badge
-                    }
-                    .padding(.leading, -7.5)
-                    .padding(.trailing, -8.5)
-                    .padding(.top, -7.5)
-                }
-            }
-            .padding(.bottom, 6)
+            image
+                .padding(.bottom, 6)
             title
         }
         .padding(.horizontal, 12)
@@ -137,6 +125,28 @@ private struct VerseActionLabel<Icon: View>: View {
         .foregroundStyle(viewModel.readerTextPrimaryColor)
         .font(YouVersionFonts.labelMedium)
         .contentShape(Rectangle())
+    }
+}
+
+struct VerseActionIcon: View {
+    @Environment(BibleReaderViewModel.self) private var viewModel
+    let image: Image
+    var badgeCount = 0
+
+    var body: some View {
+        image
+            .resizable()
+            .scaledToFit()
+            .frame(width: 20, height: 20)
+            .overlay(alignment: .top) {
+                if badgeCount > 0 {
+                    HStack(spacing: 0) {
+                        badge.hidden()
+                        badge
+                    }
+                    .offset(y: -7.5)
+                }
+            }
     }
 
     private var badge: some View {
