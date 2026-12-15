@@ -5,9 +5,9 @@ import YouVersionPlatformCore
 /// An action in the reader's verse drawer. Use ``BibleReaderView/verseActions(_:)`` to
 /// reorder or omit built-in actions and append host-specific buttons.
 public struct BibleReaderVerseAction: Identifiable, Sendable {
-    /// Opens the shared verse highlight palette.
+    /// Opens the shared verse highlight palette when sign-in is enabled.
     public static let highlight = Self(id: "highlight", kind: .highlight)
-    /// Opens the built-in Notes create drawer.
+    /// Opens the built-in Notes create drawer when sign-in is enabled.
     public static let save = Self(id: "save", kind: .save)
     /// Copies selected verses on supported platforms.
     public static let copy = Self(id: "copy", kind: .copy)
@@ -56,7 +56,13 @@ extension Array where Element == BibleReaderVerseAction {
         filter { action in
             switch action.kind {
             case .highlight, .save: isSignInEnabled
-            case .copy, .share, .custom: true
+            case .custom: true
+            case .copy, .share:
+#if os(tvOS)
+                false
+#else
+                true
+#endif
             }
         }
     }

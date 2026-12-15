@@ -148,6 +148,7 @@ public struct BibleReaderView: View {
 
     /// Replaces the verse drawer's actions with the supplied ordered list.
     /// Use built-in presets to reorder or hide actions, and custom actions to add your own buttons.
+    /// Disabling sign-in hides the built-in Highlight and Save actions.
     /// IDs must be unique. Omitting `.save` hides the built-in Notes composer entry point.
     ///
     /// ```swift
@@ -236,7 +237,7 @@ public struct BibleReaderView: View {
                     viewModel: viewModel,
                     readerNavigation: readerNavigation,
                     chapterHeader: chapterHeaderBuilder,
-                    verseActions: verseActions.visibleActions(isSignInEnabled: YouVersionPlatformConfiguration.isSignInEnabled),
+                    verseActions: verseActions,
                     preferredNavigationPlacement: preferredNavigationPlacement,
                     navigationStackUsage: navigationStackUsage,
                     selectAudioBibles: selectAudioBibles
@@ -272,6 +273,7 @@ private struct ReaderContent: View {
     let readerNavigation: BibleReaderNavigation?
     let chapterHeader: ((BibleChapterDescriptor) -> AnyView)?
     let verseActions: [BibleReaderVerseAction]
+    private let allowsVerseSelection: Bool
     let preferredNavigationPlacement: BibleReaderNavigationPlacement
     let navigationStackUsage: BibleReaderNavigationStackUsage
     let selectAudioBibles: YouVersionAudioBibleSelection?
@@ -309,7 +311,9 @@ private struct ReaderContent: View {
         self.viewModel = viewModel
         self.readerNavigation = readerNavigation
         self.chapterHeader = chapterHeader
-        self.verseActions = verseActions
+        let visibleActions = verseActions.visibleActions(isSignInEnabled: YouVersionPlatformConfiguration.isSignInEnabled)
+        self.verseActions = visibleActions
+        allowsVerseSelection = verseActions.isEmpty || !visibleActions.isEmpty
         self.preferredNavigationPlacement = preferredNavigationPlacement
         self.navigationStackUsage = navigationStackUsage
         self.selectAudioBibles = selectAudioBibles
@@ -673,7 +677,10 @@ private struct ReaderContent: View {
                                 textOptions: viewModel.textOptions,
                                 selectedVerses: $viewModel.selectedVerses,
                                 onVerseTap: { reference, actionType, footnotes, footnoteId in
-                                    viewModel.handleVerseTap(reference: reference, actionType: actionType, footnotes: footnotes)
+                                    viewModel.handleVerseTap(
+                                        reference: reference, actionType: actionType, footnotes: footnotes,
+                                        allowsVerseSelection: allowsVerseSelection
+                                    )
                                 },
                                 focusedReference: viewModel.focusedReference
                             )

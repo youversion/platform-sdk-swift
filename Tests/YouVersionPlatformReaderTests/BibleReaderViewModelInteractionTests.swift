@@ -129,7 +129,7 @@ import Testing
         viewModel.handleVerseTap(
             reference: reference,
             actionType: BibleVersionRendering.LinkSchemes.footnote.rawValue,
-            footnotes: [footnote]
+            footnotes: [footnote], allowsVerseSelection: false
         )
 
         #expect(viewModel.showingFootnotes)
@@ -142,7 +142,7 @@ import Testing
         var tappedReference: BibleReference?
         let viewModel = Support.makeViewModel(onVerseTap: { tappedReference = $0 })
 
-        viewModel.handleVerseTap(reference: reference, actionType: "", footnotes: [])
+        viewModel.handleVerseTap(reference: reference, actionType: "", footnotes: [], allowsVerseSelection: false)
 
         #expect(tappedReference == reference)
         #expect(viewModel.selectedVerses.isEmpty)

@@ -575,8 +575,13 @@ struct BibleReaderNotesTests {
     func disabledSignInHidesOnlyAccountActions() {
         let custom = BibleReaderVerseAction(id: "custom", title: "Custom", image: Image(systemName: "star")) { _ in }
         let actions: [BibleReaderVerseAction] = [.share, .highlight, custom, .save, .copy]
+#if os(tvOS)
+        #expect(actions.visibleActions(isSignInEnabled: false).map(\.id) == ["custom"])
+        #expect(actions.visibleActions(isSignInEnabled: true).map(\.id) == ["highlight", "custom", "save"])
+#else
         #expect(actions.visibleActions(isSignInEnabled: false).map(\.id) == ["share", "custom", "copy"])
         #expect(actions.visibleActions(isSignInEnabled: true).map(\.id) == actions.map(\.id))
+#endif
         #expect([BibleReaderVerseAction.highlight, .save].visibleActions(isSignInEnabled: false).isEmpty)
     }
 

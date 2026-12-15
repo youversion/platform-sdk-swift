@@ -210,7 +210,7 @@ if #available(iOS 18.0, *) {
 }
 ```
 
-To intercept verse taps instead of using the built-in sign-in flow:
+To intercept verse taps instead of opening the verse drawer:
 
 ```swift
 BibleReaderView.restoringLastPassage(
@@ -222,8 +222,7 @@ BibleReaderView.restoringLastPassage(
 
 #### Disabling Sign-In
 
-By default, tapping a verse prompts unauthenticated users to sign in with YouVersion. 
-To disable all sign-in UI, including the verse-tap prompt and the header menu sign-in option, set `isSignInEnabled` to `false` during configuration:
+By default, tapping a verse opens the verse drawer. Highlight and Save can prompt users to sign in. To hide these actions and disable sign-in UI, set `isSignInEnabled` to `false` during configuration:
 
 ```swift
 YouVersionPlatformConfiguration.configure(
