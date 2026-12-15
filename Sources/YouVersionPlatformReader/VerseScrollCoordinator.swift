@@ -19,7 +19,6 @@ final class VerseScrollCoordinator {
     private let viewModel: BibleReaderViewModel
     private var anchors: ChapterScrollAnchors?
     private var scrollTask: Task<Void, Never>?
-    private var fallbackTask: Task<Void, Never>?
 
     private var scrollTargetReference: BibleReference? {
         viewModel.scrollTarget?.reference
@@ -33,65 +32,52 @@ final class VerseScrollCoordinator {
         return anchors.blockFirstVerse(forTargetVerse: verse)
     }
 
-    private var isTargetChapterRendered: Bool {
-        scrollTargetReference?.chapter == anchors?.chapter
-    }
-
     init(viewModel: BibleReaderViewModel) {
         self.viewModel = viewModel
     }
 
-    /// Marks the scroll pending and arms the fallback. Scrolls now if the chapter is already
-    /// rendered; otherwise waits for its anchors via ``handleAnchors(_:proxy:)``.
-    func handleScrollTarget(proxy: ScrollViewProxy) {
+    /// Waits for anchors when a placeholder replaces the chapter, including on a same-chapter reload.
+    func handleScrollTarget(scrollTo: @escaping (Int) -> Void) {
         scrollTask?.cancel()
         isScrollPending = true
-
-        fallbackTask?.cancel()
-        fallbackTask = Task { @MainActor [weak self, fallbackTimeout] in
-            // swiftlint:disable:next common_debug_statements
-            try? await Task.sleep(for: fallbackTimeout)
-            guard let self, !Task.isCancelled else {
-                return
+        if let blockID = targetBlockID {
+            scrollToTargetBlock(blockID, scrollTo: scrollTo)
+        } else {
+            scrollTask = Task { @MainActor [weak self, fallbackTimeout] in
+                // swiftlint:disable:next common_debug_statements
+                try? await Task.sleep(for: fallbackTimeout)
+                guard !Task.isCancelled else {
+                    return
+                }
+                self?.clearScrollState()
             }
-            clearScrollState()
-        }
-
-        if isTargetChapterRendered {
-            scrollToTargetBlock(proxy: proxy)
         }
     }
 
-    /// Records the latest chapter's anchors and scrolls if they match the target.
-    func handleAnchors(_ newAnchors: ChapterScrollAnchors?, proxy: ScrollViewProxy) {
+    /// Replaces any pending scroll or timeout when the rendered destinations change.
+    func handleAnchors(_ newAnchors: ChapterScrollAnchors?, scrollTo: @escaping (Int) -> Void) {
         anchors = newAnchors
-        guard let newAnchors else {
-            scrollTask?.cancel()
+        guard isScrollPending else {
             return
         }
-        if isScrollPending && newAnchors.chapter != scrollTargetReference?.chapter {
+        if let newAnchors, newAnchors.chapter != scrollTargetReference?.chapter {
             clearScrollState()
             return
         }
-        scrollToTargetBlock(proxy: proxy)
+        handleScrollTarget(scrollTo: scrollTo)
     }
 
     /// Scrolls to the target block on the next display frame — the anchors arrive before
     /// SwiftUI commits the layout, so scrolling in the same tick lands at the chapter top.
     /// The target and pending state are held until the scroll completes so a repeat anchor
     /// fire mid-scroll still resolves. Single-flight: a new scroll cancels any pending one.
-    private func scrollToTargetBlock(proxy: ScrollViewProxy) {
-        guard let blockID = targetBlockID else {
-            return
-        }
-
-        scrollTask?.cancel()
+    private func scrollToTargetBlock(_ blockID: Int, scrollTo: @escaping (Int) -> Void) {
         scrollTask = Task { @MainActor [weak self] in
             await DisplayFrame().nextFrame()
             if Task.isCancelled {
                 return
             }
-            proxy.scrollTo(blockID, anchor: .top)
+            scrollTo(blockID)
             if let target = self?.viewModel.scrollTarget, target.shouldFocus {
                 // Focus `target.reference` a frame after the scroll.
                 await DisplayFrame().nextFrame()
@@ -106,7 +92,6 @@ final class VerseScrollCoordinator {
 
     private func clearScrollState() {
         scrollTask?.cancel()
-        fallbackTask?.cancel()
         viewModel.finishChapterChange()
         isScrollPending = false
     }

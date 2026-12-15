@@ -1,6 +1,7 @@
 import Testing
 @testable import YouVersionPlatformCore
 @testable import YouVersionPlatformReader
+import YouVersionPlatformUI
 
 @MainActor
 @Suite(.serialized) struct BibleReaderViewModelVerseScrollTests {
@@ -9,6 +10,31 @@ import Testing
     private func makeViewModel(verse: Int?, showsFullChapter: Bool = true) -> BibleReaderViewModel {
         let reference = BibleReference(versionId: Support.versionId, bookId: "JHN", chapter: 1, verse: verse)
         return Support.makeViewModel(reference: reference, showsFullChapter: showsFullChapter)
+    }
+
+    @Test
+    func sameChapterReloadCancelsStaleScrollAndFocusesReplacementBlock() async throws {
+        let viewModel = makeViewModel(verse: 16)
+        let coordinator = VerseScrollCoordinator(viewModel: viewModel)
+        var destinations: [Int] = []
+        func scrollTo(_ blockID: Int) {
+            destinations.append(blockID)
+        }
+
+        coordinator.handleAnchors(ChapterScrollAnchors(chapter: 1, blockFirstVerses: [1, 12]), scrollTo: scrollTo)
+        viewModel.setScrollTarget(shouldFocus: true)
+        coordinator.handleScrollTarget(scrollTo: scrollTo)
+        coordinator.handleAnchors(nil, scrollTo: scrollTo)
+        #expect(coordinator.isScrollPending)
+        coordinator.handleAnchors(ChapterScrollAnchors(chapter: 1, blockFirstVerses: [1, 16]), scrollTo: scrollTo)
+        let deadline = ContinuousClock.now + .seconds(2)
+        while coordinator.isScrollPending && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(destinations == [16])
+        #expect(viewModel.focusedReference == viewModel.reference)
+        #expect(!coordinator.isScrollPending)
+        #expect(viewModel.scrollAction == .none)
     }
 
     @Test
