@@ -215,7 +215,7 @@ struct BibleReaderNotesTests {
     }
 
     @Test
-    func privacyAndColorEditsRequireText() {
+    func newNoteRequiresTextEvenAfterPrivacyAndColorEdits() {
         let draft = BibleReaderNoteDraft(references: [first], referenceTitle: "John 3:16", account: nil, currentAccount: { nil })
         #expect(!draft.canSave)
         draft.isPublic = true
@@ -410,7 +410,7 @@ struct BibleReaderNotesTests {
     @Test(arguments: [true, false])
     func metadataPatchPreservesDraftAfterFailureAndRetriesSameChanges(clearsColor: Bool) async throws {
         let note = try JSONDecoder().decode(YouVersionNote.self, from: Data("""
-        {"id":"original","content":"Reflection","status":"public","color":"ffec5b"}
+        {"id":"original","content":"","status":"public","color":"ffec5b"}
         """.utf8))
         var payloads: [Data] = []
         let draft = BibleReaderNoteDraft(
