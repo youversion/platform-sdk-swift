@@ -731,7 +731,7 @@ private struct ReaderContent: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .modifier(ReaderScrollTracking(viewModel: viewModel))
             .onPreferenceChange(ChapterScrollAnchorsKey.self) { anchors in
-                verseScrollCoordinator.handleAnchors(anchors, proxy: scrollProxy)
+                verseScrollCoordinator.handleAnchors(anchors) { scrollProxy.scrollTo($0, anchor: .top) }
             }
             .onChange(of: viewModel.scrollAction, initial: true) { _, action in
                 switch action {
@@ -747,7 +747,7 @@ private struct ReaderContent: View {
                         viewModel.finishChapterChange(clearingScroll: false)
                     }
                 case .reference:
-                    verseScrollCoordinator.handleScrollTarget(proxy: scrollProxy)
+                    verseScrollCoordinator.handleScrollTarget { scrollProxy.scrollTo($0, anchor: .top) }
                 case .none:
                     break
                 }

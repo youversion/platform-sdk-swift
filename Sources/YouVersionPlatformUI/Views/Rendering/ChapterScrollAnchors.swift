@@ -28,3 +28,13 @@ public struct ChapterScrollAnchorsKey: PreferenceKey {
         value = nextValue() ?? value
     }
 }
+
+extension ChapterScrollAnchors {
+    /// Cached blocks have no scroll destinations while the placeholder replaces them.
+    init?(blocks: [BibleTextBlock], loadingPhase: BibleTextLoadingPhase?) {
+        guard loadingPhase == nil, let firstBlock = blocks.first else {
+            return nil
+        }
+        self.init(chapter: firstBlock.chapter, blockFirstVerses: blocks.compactMap(\.firstVerse))
+    }
+}
