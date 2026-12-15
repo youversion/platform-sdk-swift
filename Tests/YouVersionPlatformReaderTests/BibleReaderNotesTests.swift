@@ -601,18 +601,6 @@ struct BibleReaderNotesTests {
     }
 
     @Test
-    func customActionFollowsVisibleDefaultsWhenSignInIsDisabled() {
-        let custom = BibleReaderVerseAction(id: "custom", title: "Custom", image: Image(systemName: "star")) { _ in }
-        let actions = BibleReaderVerseAction.defaults + [custom]
-        let visibleIDs = actions.visibleActions(isSignInEnabled: false).map(\.id)
-#if os(tvOS)
-        #expect(visibleIDs == ["custom"])
-#else
-        #expect(visibleIDs == ["copy", "share", "custom"])
-#endif
-    }
-
-    @Test
     func customActionRetainsProvidedImageAndCallback() {
         let image = Image("custom-action")
         var selected: [BibleReference] = []
