@@ -22,4 +22,15 @@ struct FootnoteTargetTests {
         #expect(targets.footnoteLink(at: CGPoint(x: 38, y: 20)) == next)
         #expect(targets.footnoteLink(at: CGPoint(x: 40, y: 43)) == nil)
     }
+
+    @Test func overlappingLinesPreferTheCloserIconRegardlessOfDrawOrder() throws {
+        let upper = try #require(URL(string: "footnote://1/a"))
+        let lower = try #require(URL(string: "footnote://1/b"))
+        let targets = [
+            FootnoteTarget(link: lower, run: CGRect(x: 12, y: 44, width: 20, height: 16)),
+            FootnoteTarget(link: upper, run: CGRect(x: 12, y: 16, width: 20, height: 16))
+        ]
+        #expect(targets.footnoteLink(at: CGPoint(x: 20, y: 30)) == upper)
+        #expect(targets.footnoteLink(at: CGPoint(x: 20, y: 40)) == lower)
+    }
 }

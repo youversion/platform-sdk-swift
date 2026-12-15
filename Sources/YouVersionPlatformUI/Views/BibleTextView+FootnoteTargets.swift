@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct FootnoteTarget: Equatable {
+struct FootnoteTarget {
     let link: URL
     let bounds: CGRect
 
@@ -28,8 +28,24 @@ extension Array where Element == FootnoteTarget {
     }
 }
 
+#if !os(tvOS)
+/// Resolve overlaps across paragraph boundaries in the chapter's coordinate space.
+struct FootnoteHitTargets: ViewModifier {
+    let hasFootnotes: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *), hasFootnotes {
+            content.overlayPreferenceValue(Text.LayoutKey.self) { layouts in
+                FootnoteTargets(layouts: layouts)
+            }
+        } else {
+            content
+        }
+    }
+}
+
 @available(iOS 18.0, *)
-struct FootnoteTargets: View {
+private struct FootnoteTargets: View {
     @Environment(\.openURL) private var openURL
     let layouts: Text.LayoutKey.Value
 
@@ -68,3 +84,4 @@ struct FootnoteTargets: View {
         }
     }
 }
+#endif

@@ -237,7 +237,6 @@ extension BibleTextView {
             rendererPaintsHighlight = false
         }
         let resolvedTextColor = textOptions.textColor ?? .primary
-        var hasFootnoteLinks = false
         let runs = string.runs[\.bibleTextCategory, \.bibleReference, \.link]
         for (runIndex, run) in runs.enumerated() {
             let category = run.0 // as? BibleTextCategory
@@ -297,13 +296,11 @@ extension BibleTextView {
                         }
                     }
                 }
-                let footnoteLink = category == .footnoteImage ? segmentText.link : nil
-                hasFootnoteLinks = hasFootnoteLinks || footnoteLink != nil
                 var renderedSegment = Text(segmentText).customAttribute(
                     RenderHowAttribute(
                         underlined: isUnderlined,
                         footnoteImage: category == .footnoteImage,
-                        footnoteLink: footnoteLink,
+                        footnoteLink: category == .footnoteImage && !segment.isWhitespace ? segmentText.link : nil,
                         isDimmed: isDimmed,
                         highlightColor: isHighlightCategory ? highlightColor : nil,
                         isWhitespace: segment.isWhitespace,
@@ -347,11 +344,6 @@ extension BibleTextView {
                 )
             )
             .animation(Self.focusAnimation, value: focusedReference)
-            .overlayPreferenceValue(Text.LayoutKey.self) { layouts in
-                if hasFootnoteLinks {
-                    FootnoteTargets(layouts: layouts)
-                }
-            }
         } else {
             return retValue
         }
