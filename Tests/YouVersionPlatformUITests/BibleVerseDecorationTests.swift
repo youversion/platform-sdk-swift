@@ -52,6 +52,7 @@ struct BibleVerseDecorationTests {
         }
     }
 
+    /// Each preset has its own shape, and tinting one changes only its color.
     @Test
     func presetsAreDistinctAndTintingKeepsTheShape() {
         let presets: [BibleVerseDecorationStyle] = [.underline, .outline, .leadingBracket, .leadingLine]
@@ -65,6 +66,7 @@ struct BibleVerseDecorationTests {
         }
     }
 
+    /// The modifier returns a configured copy, leaving the original view and its indicators unchanged.
     @Test
     func modifierConfiguresDecorationsForEveryInitializer() {
         let chapter = BibleReference(versionId: 3034, bookId: "GEN", chapter: 1)
@@ -85,7 +87,8 @@ struct BibleVerseDecorationTests {
     }
 
     /// Verse 3 starts after 80 points on the first line, fills the second, and ends at 120 on the third,
-    /// followed by a trailing space that must not be underlined.
+    /// followed by a trailing space that must not be underlined. Each underline sits 1.2 below its line's
+    /// baseline of 15, 43 or 71.
     @Test
     func underlineFollowsEachLineOfAWrappedVerse() throws {
         let verse = decoration(3, .underline)
@@ -96,7 +99,6 @@ struct BibleVerseDecorationTests {
         ]]
         let paths = BibleTextView.decorationPaths(for: blocks, metrics: metrics, layoutDirection: .leftToRight)
         #expect(paths.map(\.decoration) == [verse])
-        // Each line's baseline plus the underline offset of 1.2: 15, 43 and 71, each + 1.2.
         #expect(isClose(polylines(of: try #require(paths.first).path), [
             [CGPoint(x: 80, y: 16.2), CGPoint(x: 200, y: 16.2)],
             [CGPoint(x: 0, y: 44.2), CGPoint(x: 200, y: 44.2)],
@@ -138,6 +140,60 @@ struct BibleVerseDecorationTests {
         #expect(abs(bounds.minY - expected.minY) < 0.01 && abs(bounds.maxY - expected.maxY) < 0.01)
     }
 
+    /// An undecorated footnote marker at 80...100 splits the second line, so the verse is built from three
+    /// outlines and two joins. Only its outer border is stroked: nothing crosses the text at the join, y = 24.
+    @Test
+    func outlineOfASplitLineHasNoInnerEdges() throws {
+        let verse = decoration(3, .outline)
+        let blocks = [[
+            line(0, [run(verse, 0, 200)]),
+            line(28, [run(verse, 0, 80), run(verse, 100, 200)])
+        ]]
+        let paths = BibleTextView.decorationPaths(for: blocks, metrics: metrics, layoutDirection: .leftToRight)
+        let path = try #require(paths.first).path
+        let stroke = path.strokedPath(StrokeStyle(lineWidth: metrics.lineWidth))
+        #expect(polylines(of: path).count == 1)
+        for x: CGFloat in [40, 150] {
+            for y in stride(from: CGFloat(0), through: 48, by: 0.25) {
+                #expect(!stroke.contains(CGPoint(x: x, y: y)))
+            }
+            #expect(stroke.contains(CGPoint(x: x, y: -4)))
+            #expect(stroke.contains(CGPoint(x: x, y: 52)))
+        }
+        #expect(stroke.contains(CGPoint(x: 90, y: 24)))
+    }
+
+    /// The space between outlined verse 3 and underlined verse 4 is split at 101. The outline ends there without
+    /// its padding, and the underline starts one line width later, so their strokes do not overlap.
+    @Test
+    func outlineMeetsANeighboringUnderlineWithoutOverlap() throws {
+        let verse3 = decoration(3, .outline)
+        let verse4 = decoration(4, .underline)
+        let blocks = [[
+            line(0, [run(verse3, 0, 100), run(verse3, 100, 102, isWhitespace: true), run(verse4, 102, 180)])
+        ]]
+        let paths = BibleTextView.decorationPaths(for: blocks, metrics: metrics, layoutDirection: .leftToRight)
+        let outline = try #require(paths.first { $0.decoration == verse3 }).path.boundingRect
+        let underline = try #require(paths.first { $0.decoration == verse4 }).path.boundingRect
+        #expect(abs(outline.maxX - 101) < 0.01)
+        #expect(abs(underline.minX - 102) < 0.01)
+    }
+
+    /// Two table cells sit side by side and the first one wraps, so the lines' tops run 0, 28, 0.
+    /// The marks still reach the bottom of the wrapped line at 48.
+    @Test(arguments: [BibleVerseDecorationStyle.leadingBracket, .leadingLine])
+    func leadingMarksCoverAWrappedTableCell(style: BibleVerseDecorationStyle) throws {
+        let verse = decoration(3, style)
+        let blocks = [
+            [line(0, [run(verse, 0, 90)], width: 90), line(28, [run(verse, 0, 60)], width: 60)],
+            [line(0, [run(verse, 110, 200)], minX: 110, width: 90)]
+        ]
+        let paths = BibleTextView.decorationPaths(for: blocks, metrics: metrics, layoutDirection: .leftToRight)
+        let bounds = try #require(paths.first).path.boundingRect
+        #expect(abs(bounds.minY) < 0.01)
+        #expect(abs(bounds.maxY - 48) < 0.01)
+    }
+
     /// Verse 3 wraps over three lines that start at x = 0, so the line sits 6 (the margin) before them,
     /// from the first line's top to the last line's bottom.
     @Test
@@ -174,6 +230,7 @@ struct BibleVerseDecorationTests {
         ]]))
     }
 
+    /// Lines with no decorated verses produce no paths.
     @Test
     func linesWithoutDecoratedRunsDrawNothing() {
         let blocks = [[line(0, []), line(28, [])]]
@@ -199,6 +256,7 @@ struct BibleVerseDecorationTests {
     }
 
     #if canImport(UIKit)
+    /// Decorating verses leaves the laid-out text the same size, so nothing around it moves.
     @Test
     func decorationsDoNotChangeTheTextSize() {
         let html = """

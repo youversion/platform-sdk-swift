@@ -80,6 +80,7 @@ extension BibleTextView {
     ///
     /// Whitespace at the edges of a line is not decorated. Neighboring verses on one line share
     /// their meeting edge, and underlines stop short of it so each verse's line stays distinct.
+    /// An outline made of several joined parts is merged into its outer border.
     /// - Parameters:
     ///   - decoratedBlocks: The lines of each text block, top to bottom, with their decorated runs.
     ///   - metrics: The sizes to draw with.
@@ -93,11 +94,8 @@ extension BibleTextView {
         let baselines = decoratedBlocks.joined().map(\.baseline)
         let bands = HighlightOutline.bands(for: blocks, outerPadding: metrics.lineSpacing / 2)
         let lineBounds = blocks.joined().map(\.bounds)
-        let outlineBlocks = blocks.map { lines in
-            lines.map { HighlightLine(bounds: $0.bounds, runs: $0.runs.filter { $0.style.style.shape == .outline }) }
-        }
         let outlines = HighlightOutline.paths(
-            for: outlineBlocks,
+            for: blocks,
             outerPadding: metrics.lineSpacing / 2,
             padding: metrics.padding,
             cornerRadius: metrics.cornerRadius,
@@ -110,7 +108,7 @@ extension BibleTextView {
             case .underline:
                 path = underlinePath(group.lines, baselines: baselines, metrics: metrics)
             case .outline:
-                path = outlines.first { $0.style == group.style }?.path ?? Path()
+                path = outlines.first { $0.style == group.style }?.path.normalized(eoFill: false) ?? Path()
             case .leadingBracket, .leadingLine:
                 path = leadingPath(
                     group.lines, lineBounds: lineBounds, shape: group.style.style.shape,
@@ -146,9 +144,11 @@ extension BibleTextView {
         layoutDirection: LayoutDirection
     ) -> Path {
         let decoratedLines = zip(spansByLine, lineBounds).filter { !$0.0.isEmpty }.map(\.1)
-        guard let first = decoratedLines.first, let last = decoratedLines.last else {
+        guard let first = decoratedLines.first else {
             return Path()
         }
+        let minY = decoratedLines.reduce(first.minY) { min($0, $1.minY) }
+        let maxY = decoratedLines.reduce(first.maxY) { max($0, $1.maxY) }
         let isRightToLeft = layoutDirection == .rightToLeft
         let x = isRightToLeft
             ? decoratedLines.reduce(first.maxX) { max($0, $1.maxX) } + metrics.margin
@@ -157,13 +157,13 @@ extension BibleTextView {
         var path = Path()
         if shape == .leadingBracket {
             path.addLines([
-                CGPoint(x: tickEndX, y: first.minY),
-                CGPoint(x: x, y: first.minY),
-                CGPoint(x: x, y: last.maxY),
-                CGPoint(x: tickEndX, y: last.maxY)
+                CGPoint(x: tickEndX, y: minY),
+                CGPoint(x: x, y: minY),
+                CGPoint(x: x, y: maxY),
+                CGPoint(x: tickEndX, y: maxY)
             ])
         } else {
-            path.addLines([CGPoint(x: x, y: first.minY), CGPoint(x: x, y: last.maxY)])
+            path.addLines([CGPoint(x: x, y: minY), CGPoint(x: x, y: maxY)])
         }
         return path
     }
