@@ -119,6 +119,8 @@ struct BibleReaderNoteAccountTests {
 
         #expect(model.noteDraft === draft)
         #expect(draft.account == state.account)
+        #expect(!draft.canSave)
+        draft.content = "Reflection"
         #expect(draft.canSave)
         model.confirmSignOut()
         #expect(model.noteDraft == nil)
