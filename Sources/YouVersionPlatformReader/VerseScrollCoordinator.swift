@@ -17,8 +17,9 @@ final class VerseScrollCoordinator {
     private(set) var isScrollPending = false
 
     private let viewModel: BibleReaderViewModel
+    private let waitForNextFrame: @MainActor () async -> Void
     private var anchors: ChapterScrollAnchors?
-    private var scrollTask: Task<Void, Never>?
+    private(set) var scrollTask: Task<Void, Never>?
 
     private var scrollTargetReference: BibleReference? {
         viewModel.scrollTarget?.reference
@@ -32,8 +33,12 @@ final class VerseScrollCoordinator {
         return anchors.blockFirstVerse(forTargetVerse: verse)
     }
 
-    init(viewModel: BibleReaderViewModel) {
+    init(
+        viewModel: BibleReaderViewModel,
+        waitForNextFrame: @escaping @MainActor () async -> Void = { await DisplayFrame().nextFrame() }
+    ) {
         self.viewModel = viewModel
+        self.waitForNextFrame = waitForNextFrame
     }
 
     /// Waits for anchors when a placeholder replaces the chapter, including on a same-chapter reload.
@@ -72,15 +77,15 @@ final class VerseScrollCoordinator {
     /// The target and pending state are held until the scroll completes so a repeat anchor
     /// fire mid-scroll still resolves. Single-flight: a new scroll cancels any pending one.
     private func scrollToTargetBlock(_ blockID: Int, scrollTo: @escaping (Int) -> Void) {
-        scrollTask = Task { @MainActor [weak self] in
-            await DisplayFrame().nextFrame()
+        scrollTask = Task { @MainActor [weak self, waitForNextFrame] in
+            await waitForNextFrame()
             if Task.isCancelled {
                 return
             }
             scrollTo(blockID)
             if let target = self?.viewModel.scrollTarget, target.shouldFocus {
                 // Focus `target.reference` a frame after the scroll.
-                await DisplayFrame().nextFrame()
+                await waitForNextFrame()
                 if Task.isCancelled {
                     return
                 }

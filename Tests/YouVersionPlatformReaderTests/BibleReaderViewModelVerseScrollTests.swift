@@ -12,11 +12,11 @@ import YouVersionPlatformUI
         return Support.makeViewModel(reference: reference, showsFullChapter: showsFullChapter)
     }
 
-    /// Allow a busy simulator to deliver both display frames for scrolling and focus.
+    /// A reload cancels the old destination and focuses the verse after scrolling to its replacement.
     @Test
     func sameChapterReloadCancelsStaleScrollAndFocusesReplacementBlock() async throws {
         let viewModel = makeViewModel(verse: 16)
-        let coordinator = VerseScrollCoordinator(viewModel: viewModel)
+        let coordinator = VerseScrollCoordinator(viewModel: viewModel, waitForNextFrame: { await Task.yield() })
         var destinations: [Int] = []
         func scrollTo(_ blockID: Int) {
             destinations.append(blockID)
@@ -25,13 +25,14 @@ import YouVersionPlatformUI
         coordinator.handleAnchors(ChapterScrollAnchors(chapter: 1, blockFirstVerses: [1, 12]), scrollTo: scrollTo)
         viewModel.setScrollTarget(shouldFocus: true)
         coordinator.handleScrollTarget(scrollTo: scrollTo)
+        let staleScroll = try #require(coordinator.scrollTask)
         coordinator.handleAnchors(nil, scrollTo: scrollTo)
+        #expect(staleScroll.isCancelled)
         #expect(coordinator.isScrollPending)
         coordinator.handleAnchors(ChapterScrollAnchors(chapter: 1, blockFirstVerses: [1, 16]), scrollTo: scrollTo)
-        let deadline = ContinuousClock.now + .seconds(10)
-        while coordinator.isScrollPending && ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        let replacementScroll = try #require(coordinator.scrollTask)
+        await staleScroll.value
+        await replacementScroll.value
         #expect(destinations == [16])
         #expect(viewModel.focusedReference == viewModel.reference)
         #expect(!coordinator.isScrollPending)
