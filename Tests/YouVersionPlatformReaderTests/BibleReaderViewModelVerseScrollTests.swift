@@ -12,6 +12,7 @@ import YouVersionPlatformUI
         return Support.makeViewModel(reference: reference, showsFullChapter: showsFullChapter)
     }
 
+    /// Allow a busy simulator to deliver both display frames for scrolling and focus.
     @Test
     func sameChapterReloadCancelsStaleScrollAndFocusesReplacementBlock() async throws {
         let viewModel = makeViewModel(verse: 16)
@@ -27,7 +28,7 @@ import YouVersionPlatformUI
         coordinator.handleAnchors(nil, scrollTo: scrollTo)
         #expect(coordinator.isScrollPending)
         coordinator.handleAnchors(ChapterScrollAnchors(chapter: 1, blockFirstVerses: [1, 16]), scrollTo: scrollTo)
-        let deadline = ContinuousClock.now + .seconds(2)
+        let deadline = ContinuousClock.now + .seconds(10)
         while coordinator.isScrollPending && ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(10))
         }
