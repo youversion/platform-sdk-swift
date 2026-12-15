@@ -14,6 +14,9 @@ public struct BibleReaderVerseAction: Identifiable, Sendable {
     /// Shares selected verses on supported platforms.
     public static let share = Self(id: "share", kind: .share)
 
+    /// The reader's default actions in display order, before sign-in and platform filtering.
+    public static let defaults: [Self] = [.highlight, .save, .copy, .share]
+
     /// Stable identity, unique within the configured action list.
     public let id: String
     let kind: Kind
@@ -26,8 +29,12 @@ public struct BibleReaderVerseAction: Identifiable, Sendable {
     }
 
     /// Creates a custom button with an image, such as an asset image or an SF Symbol.
-    /// Supply an ID unique within the action list. The callback receives sorted references
-    /// merged into contiguous ranges, after the drawer closes and selection clears.
+    ///
+    /// Supply an ID unique within the action list. Use an app-specific prefix, such as
+    /// `"myApp.addToReadingList"`, to avoid collisions with future default actions.
+    ///
+    /// After the drawer closes and the selection clears, the callback receives sorted
+    /// references merged into contiguous ranges.
     public init(
         id: String,
         title: LocalizedStringResource,

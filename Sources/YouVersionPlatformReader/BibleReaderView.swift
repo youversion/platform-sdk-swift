@@ -18,7 +18,7 @@ public struct BibleReaderView: View {
     private var navigationStackUsage = BibleReaderNavigationStackUsage.none
     private var usesAudioDrawer = false
     private var selectAudioBibles: YouVersionAudioBibleSelection?
-    private var verseActions: [BibleReaderVerseAction] = [.highlight, .save, .copy, .share]
+    private var verseActions = BibleReaderVerseAction.defaults
     private var chapterHeaderBuilder: ((BibleChapterDescriptor) -> AnyView)?
 
     /// Creates a Bible reader view displaying `reference`.
@@ -151,8 +151,11 @@ public struct BibleReaderView: View {
     /// Disabling sign-in hides the built-in Highlight and Save actions.
     /// IDs must be unique. Omitting `.save` hides the built-in Notes composer entry point.
     ///
+    /// To include future SDK defaults when adding a custom action, start with
+    /// ``BibleReaderVerseAction/defaults``.
+    ///
     /// ```swift
-    /// reader.verseActions([.highlight, .save, .copy])
+    /// reader.verseActions(BibleReaderVerseAction.defaults + [customAction])
     /// ```
     public func verseActions(_ actions: [BibleReaderVerseAction]) -> BibleReaderView {
         precondition(Set(actions.map(\.id)).count == actions.count, "Verse action IDs must be unique")

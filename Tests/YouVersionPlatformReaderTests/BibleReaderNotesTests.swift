@@ -587,13 +587,17 @@ struct BibleReaderNotesTests {
     }
 
     @Test
-    func customActionReceivesSelectionAndPresetsHaveStableIDs() {
+    func customActionReceivesSelection() {
         var selected: [BibleReference] = []
         let action = BibleReaderVerseAction(id: "custom", title: "Custom", image: Image(systemName: "star")) { selected = $0 }
         action.action?([first])
         #expect(action.image == Image(systemName: "star"))
         #expect(selected == [first])
-        #expect([BibleReaderVerseAction.highlight, .save, .copy, .share].map(\.id) == ["highlight", "save", "copy", "share"])
+    }
+
+    @Test
+    func defaultVerseActionsHaveStableIDsInDisplayOrder() {
+        #expect(BibleReaderVerseAction.defaults.map(\.id) == ["highlight", "save", "copy", "share"])
     }
 
     @Test
