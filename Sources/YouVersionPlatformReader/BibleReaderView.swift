@@ -579,12 +579,15 @@ private struct ReaderContent: View {
     }
 
     private var fontSettingsSheet: some View {
-        Group {
-            if viewModel.showingFontList {
-                BibleReaderFontListView()
-            } else {
-                BibleReaderFontSettingsView()
-            }
+        @Bindable var viewModel = viewModel
+
+        return NavigationStack {
+            BibleReaderFontSettingsView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(viewModel.readerCanvasPrimaryColor)
+                .navigationDestination(isPresented: $viewModel.showingFontList) {
+                    BibleReaderFontListView()
+                }
         }
         .onChange(of: viewModel.showingFontList) {
             withAnimation(reduceMotion ? nil : .easeInOut) {

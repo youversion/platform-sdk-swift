@@ -6,38 +6,24 @@ struct BibleReaderFontListView: View {
     @Environment(BibleReaderViewModel.self) private var viewModel
 
     var body: some View {
-        VStack {
-            ZStack {
-                Text(String.localized("fontList.title"))
-                    .font(.headline)
-                HStack {
-                    Button {
-                        viewModel.showingFontList = false
-                    } label: {
-                        Image(systemName: "chevron.backward")
-                            .font(.system(size: 24, weight: .semibold))
-                    }
-                    .accessibilityLabel(String.localized("back"))
-                    .padding()
-                    Spacer()
-                }
+        ScrollView {
+            VStack(alignment: .leading) {
+                Text(String.localized("suggested"))
+                    .font(YouVersionFonts.headerMedium)
+                fontList(for: ReaderFonts.suggestedFamilies)
+                Divider()
+                    .padding(.bottom, 8)
+                Text(String.localized("fontList.others"))
+                    .font(YouVersionFonts.headerMedium)
+                fontList(for: ReaderFonts.otherFamilies)
             }
-            .padding(.top, 4)
-
-            ScrollView {
-                VStack(alignment: .leading) {
-                    Text(String.localized("suggested"))
-                        .font(YouVersionFonts.headerMedium)
-                    fontList(for: ReaderFonts.suggestedFamilies)
-                    Divider()
-                        .padding(.bottom, 8)
-                    Text(String.localized("fontList.others"))
-                        .font(YouVersionFonts.headerMedium)
-                    fontList(for: ReaderFonts.otherFamilies)
-                }
-                .padding(.horizontal)
-            }
+            .padding(.horizontal)
         }
+        .navigationTitle(String.localized("fontList.title"))
+#if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+#endif
+        .background(viewModel.readerCanvasPrimaryColor)
         .foregroundStyle(viewModel.readerTextPrimaryColor)
     }
 

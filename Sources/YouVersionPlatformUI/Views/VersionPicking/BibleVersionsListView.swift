@@ -62,9 +62,6 @@ public struct BibleVersionsListView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
 #endif
-        .customBackButton {
-            viewModel.versionsStackPop()
-        }
         .foregroundStyle(viewModel.readerTextPrimaryColor)
         .background(viewModel.readerCanvasPrimaryColor)
         .onChange(of: viewModel.activeLanguage, initial: true) { _, newValue in

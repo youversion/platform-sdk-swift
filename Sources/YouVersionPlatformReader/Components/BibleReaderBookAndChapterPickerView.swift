@@ -72,47 +72,40 @@ public struct BibleReaderBookAndChapterPickerView: View {
     }
     
     public var body: some View {
-        ZStack {
-            VStack(spacing: 0) {
-                ZStack(alignment: .leading) {
-                    Button {
-                        isPresented = false
-                    } label: {
-                        Image(systemName: "chevron.backward")
-                            .font(.system(size: 24, weight: .semibold))
-                    }
-                    .accessibilityLabel(String.localized("back"))
-                    .padding(.leading, 16)
-                    HStack {
-                        Spacer()
-                        Text(String.localized("booksHeading"))
-                            .font(.headline)
-                        Spacer()
-                    }
-                }
-                .padding(.vertical, 16)
-                ScrollView {
-                    LazyVStack(spacing: 0) {
-                        ForEach(bookCodes, id: \.self) { bookCode in
-                            ZStack(alignment: .leading) {
-                                viewModel.readerCanvasPrimaryColor
-                                bookButton(bookCode)
-                                    .padding(.horizontal, 16)
-                                    .frame(minHeight: 44)
-                                    .background(viewModel.reference.bookId == bookCode && (expandedBookCode != bookCode) ? viewModel.readerSurfaceTertiaryColor : .clear)
-                            }
-                            .id(bookCode)
-                            if expandedBookCode == bookCode {
-                                chapterListView(bookCode)
-                                    .padding(.horizontal, 16)
-                            }
+        NavigationStack {
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(bookCodes, id: \.self) { bookCode in
+                        ZStack(alignment: .leading) {
+                            viewModel.readerCanvasPrimaryColor
+                            bookButton(bookCode)
+                                .padding(.horizontal, 16)
+                                .frame(minHeight: 44)
+                                .background(viewModel.reference.bookId == bookCode && (expandedBookCode != bookCode) ? viewModel.readerSurfaceTertiaryColor : .clear)
+                        }
+                        .id(bookCode)
+                        if expandedBookCode == bookCode {
+                            chapterListView(bookCode)
+                                .padding(.horizontal, 16)
                         }
                     }
-                    .scrollTargetLayout()
-                    .frame(maxWidth: 500)
                 }
-                .background(viewModel.readerCanvasPrimaryColor)
-                .scrollPosition(id: initialScrollPositionBookCodeBinding, anchor: .center)
+                .scrollTargetLayout()
+                .frame(maxWidth: 500)
+            }
+            .background(viewModel.readerCanvasPrimaryColor)
+            .scrollPosition(id: initialScrollPositionBookCodeBinding, anchor: .center)
+            .navigationTitle(String.localized("booksHeading"))
+#if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+#endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(String.localized("cancel"), systemImage: "xmark", role: .cancel) {
+                        isPresented = false
+                    }
+                    .labelStyle(.iconOnly)
+                }
             }
         }
         .foregroundStyle(viewModel.readerTextPrimaryColor)

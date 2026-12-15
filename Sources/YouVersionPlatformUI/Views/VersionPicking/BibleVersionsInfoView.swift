@@ -46,9 +46,6 @@ struct BibleVersionsInfoView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-        .customBackButton {
-            viewModel.versionInfoSheetBack()
-        }
         .background(viewModel.readerCanvasPrimaryColor)
         .foregroundStyle(viewModel.readerTextPrimaryColor)
         .onAppear {

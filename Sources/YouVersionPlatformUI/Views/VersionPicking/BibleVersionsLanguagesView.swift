@@ -99,9 +99,6 @@ struct BibleVersionsLanguagesView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-        .customBackButton {
-            viewModel.versionsStackPop()
-        }
         .toolbar {
 #if os(iOS)
             ToolbarItem(placement: .title) {

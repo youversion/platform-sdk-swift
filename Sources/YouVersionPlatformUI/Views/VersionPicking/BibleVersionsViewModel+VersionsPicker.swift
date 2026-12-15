@@ -40,10 +40,6 @@ extension BibleVersionsViewModel {
         }
     }
 
-    func versionInfoSheetBack() {
-        versionsStackPop()
-    }
-
     func versionInfoSheetDownload() {
         if let selectedVersion {
             conditionalDownloadButtonTapped(version: selectedVersion)

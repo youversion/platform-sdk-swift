@@ -33,6 +33,14 @@ public struct BibleVersionsStack: View {
         } else {
             ZStack {
                 BibleVersionsListView()
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button(String.localized("cancel"), systemImage: "xmark", role: .cancel) {
+                                viewModel.showingVersionsStack = false
+                            }
+                            .labelStyle(.iconOnly)
+                        }
+                    }
                 
                 if viewModel.showFullProgressViewOverlay {
                     Color.gray.opacity(0.2)
