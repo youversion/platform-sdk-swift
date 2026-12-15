@@ -888,6 +888,7 @@ import Testing
         let paragraph = try await singleStyledBlock(blockClass: style)
         #expect(paragraph.firstLineHeadIndent == 1)
         #expect(paragraph.headIndent == 2)
+        #expect(paragraph.marginTop == 0)
         #expect(paragraph.marginBottom == 0.60 * fonts.baseSize)
     }
 
