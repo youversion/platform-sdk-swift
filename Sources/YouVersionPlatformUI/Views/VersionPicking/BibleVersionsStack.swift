@@ -12,6 +12,14 @@ public struct BibleVersionsStack: View {
 
         NavigationStack(path: $bindableViewModel.versionsPickerStack) {
             rootView
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(String.localized("cancel"), systemImage: "xmark", role: .cancel) {
+                            viewModel.showingVersionsStack = false
+                        }
+                        .labelStyle(.iconOnly)
+                    }
+                }
                 .navigationDestination(for: BibleVersionsViewModel.VersionsPickerScreen.self) { screen in
                     destinationView(for: screen)
                 }
@@ -33,14 +41,6 @@ public struct BibleVersionsStack: View {
         } else {
             ZStack {
                 BibleVersionsListView()
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button(String.localized("cancel"), systemImage: "xmark", role: .cancel) {
-                                viewModel.showingVersionsStack = false
-                            }
-                            .labelStyle(.iconOnly)
-                        }
-                    }
                 
                 if viewModel.showFullProgressViewOverlay {
                     Color.gray.opacity(0.2)

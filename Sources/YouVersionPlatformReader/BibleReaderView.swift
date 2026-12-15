@@ -460,9 +460,12 @@ private struct ReaderContent: View {
                 .presentationDragIndicator(.visible)
                 .presentationBackground(viewModel.readerCanvasPrimaryColor)
         }
-        .sheet(isPresented: $viewModel.showingFontSettings, content: {
+        .sheet(isPresented: $viewModel.showingFontSettings, onDismiss: {
+            viewModel.showingFontList = false
+            selectedDetent = fontSettingsDetent
+        }) {
             fontSettingsSheet
-        })
+        }
         .sheet(isPresented: $viewModel.showingFootnotes, content: {
             BibleReaderFootnotesView()
                 .foregroundStyle(viewModel.readerTextPrimaryColor)
