@@ -8,15 +8,32 @@ public extension BibleTextView {
     /// Initial loading failures leave standard numbers in place; failed refreshes retain cached indicators.
     /// The callback receives the tapped reference and every matching note. No editor is presented.
     func withNoteIndicators(onSelected: @escaping (BibleReference, [YouVersionNote]) -> Void) -> some View {
-        NoteIndicators(textView: self, onSelected: onSelected)
+        OwnedNoteIndicators(textView: self, onSelected: onSelected)
+    }
+}
+
+extension BibleTextView {
+    /// Shows note indicators loaded into a model the caller shares, such as the reader's verse action drawer.
+    func withNoteIndicators(model: BibleNoteIndicatorsModel, onSelected: @escaping (BibleReference, [YouVersionNote]) -> Void) -> some View {
+        NoteIndicators(textView: self, model: model, onSelected: onSelected)
+    }
+}
+
+private struct OwnedNoteIndicators: View {
+    let textView: BibleTextView
+    let onSelected: (BibleReference, [YouVersionNote]) -> Void
+    @State private var model = BibleNoteIndicatorsModel()
+
+    var body: some View {
+        textView.withNoteIndicators(model: model, onSelected: onSelected)
     }
 }
 
 private struct NoteIndicators: View {
     let textView: BibleTextView
+    let model: BibleNoteIndicatorsModel
     let onSelected: (BibleReference, [YouVersionNote]) -> Void
     @Environment(\.displayScale) private var displayScale
-    @State private var model = BibleNoteIndicatorsModel()
     @State private var revision = UUID()
 
     var body: some View {

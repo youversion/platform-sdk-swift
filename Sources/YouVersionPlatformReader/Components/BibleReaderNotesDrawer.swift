@@ -284,12 +284,7 @@ private struct SavedNoteCard: View {
                 }
             }
             if !note.content.isEmpty {
-                Text(note.content)
-                    .font(.body)
-                    .lineLimit(4)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(12)
-                    .background(viewModel.readerSurfaceTertiaryColor, in: RoundedRectangle(cornerRadius: 8))
+                SavedNoteText(text: note.content, cardTitle: titleText)
             }
             HStack(spacing: 4) {
                 Spacer(minLength: 8)
@@ -313,8 +308,12 @@ private struct SavedNoteCard: View {
         }
     }
 
+    private var titleText: String {
+        String(format: NoteStrings.addedNote, referenceTitle)
+    }
+
     private var title: some View {
-        Text(String(format: NoteStrings.addedNote, referenceTitle))
+        Text(titleText)
             .font(.subheadline)
             .multilineTextAlignment(.leading)
     }
@@ -326,6 +325,121 @@ private struct SavedNoteCard: View {
         )
             .font(.caption)
             .fixedSize()
+    }
+}
+
+struct SavedNoteText: View {
+    private static let collapsedLineLimit = 6
+
+    @Environment(BibleReaderViewModel.self) private var viewModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let text: String
+    let cardTitle: String
+    @State private var isExpanded = false
+    @State private var showsFullText = false
+    @State private var measurements = Measurements()
+    @State private var presentation = Presentation()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            noteText(lineLimit: showsFullText ? nil : Self.collapsedLineLimit)
+                .modifier(RevealedHeight(height: presentation.revealedHeight))
+                .background(alignment: .topLeading) {
+                    ZStack(alignment: .topLeading) {
+                        noteText(lineLimit: Self.collapsedLineLimit)
+                            .onGeometryChange(for: CGSize.self) { $0.size } action: {
+                                measurements.collapsedSize = $0
+                                updatePresentation()
+                            }
+                        noteText(lineLimit: nil)
+                            .onGeometryChange(for: CGSize.self) { $0.size } action: {
+                                measurements.fullSize = $0
+                                updatePresentation()
+                            }
+                    }
+                    .hidden()
+                }
+            if presentation.isTruncated {
+                let label = isExpanded ? String.localized("showLess") : String.localized("showMore")
+                Button(label, action: toggleExpansion)
+                    .buttonStyle(.plain)
+                    .font(.footnote.bold())
+                    .contentShape(Rectangle().inset(by: -14))
+                    .accessibilityHint(cardTitle)
+            }
+        }
+        .padding(12)
+        .background(viewModel.readerSurfaceTertiaryColor, in: RoundedRectangle(cornerRadius: 8))
+    }
+
+    private func noteText(lineLimit: Int?) -> some View {
+        Text(text)
+            .font(.body)
+            .lineLimit(lineLimit)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func toggleExpansion() {
+        let animation: Animation? = reduceMotion ? nil : .smooth(duration: 0.3)
+        if isExpanded {
+            withAnimation(animation) {
+                isExpanded = false
+                updatePresentation()
+            } completion: {
+                if !isExpanded {
+                    showsFullText = false
+                }
+            }
+        } else {
+            showsFullText = true
+            withAnimation(animation) {
+                isExpanded = true
+                updatePresentation()
+            }
+        }
+    }
+
+    private func updatePresentation() {
+        guard let updated = measurements.presentation(isExpanded: isExpanded), updated != presentation else {
+            return
+        }
+        presentation = updated
+    }
+}
+
+private struct Presentation: Equatable {
+    var isTruncated = false
+    var revealedHeight: CGFloat = 0
+}
+
+private final class Measurements {
+    var collapsedSize: CGSize?
+    var fullSize: CGSize?
+
+    func presentation(isExpanded: Bool) -> Presentation? {
+        guard let collapsedSize, let fullSize, abs(collapsedSize.width - fullSize.width) < 0.5 else {
+            return nil
+        }
+        return Presentation(
+            isTruncated: fullSize.height > collapsedSize.height + 1,
+            revealedHeight: isExpanded ? fullSize.height : collapsedSize.height
+        )
+    }
+}
+
+private struct RevealedHeight: ViewModifier, Animatable {
+    var height: CGFloat
+
+    nonisolated var animatableData: CGFloat {
+        get { height }
+        set { height = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .frame(height: height > 0 ? height : nil, alignment: .top)
+            .clipped()
     }
 }
 

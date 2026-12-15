@@ -8,12 +8,16 @@ import AppKit
 
 extension BibleTextView {
     @ViewBuilder
-    func view(for block: BibleTextBlock, textOptions: BibleTextOptions, ignoreMarginTop: Bool, previousMarginBottom: CGFloat, darkMode: Bool) -> some View {
+    func view(
+        for block: BibleTextBlock, textOptions: BibleTextOptions, ignoreMarginTop: Bool, ignoreMarginBottom: Bool,
+        previousMarginBottom: CGFloat, darkMode: Bool
+    ) -> some View {
         if block.rows.isEmpty {
             let textBlockView = emitTextBlock(
                 block,
                 textOptions: textOptions,
                 ignoreMarginTop: ignoreMarginTop,
+                ignoreMarginBottom: ignoreMarginBottom,
                 previousMarginBottom: previousMarginBottom,
                 darkMode: darkMode
             )
@@ -82,16 +86,6 @@ extension BibleTextView {
         func draw(layout: Text.Layout, in context: inout GraphicsContext) {
             let footnoteImage = context.resolve(footnoteIcon)
 
-            func footnoteIconRect(for runRect: CGRect) -> CGRect {
-                let height = runRect.height
-                return CGRect(
-                    x: runRect.origin.x,
-                    y: runRect.origin.y - (height / 4),
-                    width: height,
-                    height: height
-                )
-            }
-
             func drawFootnoteIcon(in context: inout GraphicsContext, iconRect: CGRect, color: Color) {
                 context.drawLayer { layer in
                     layer.clipToLayer { mask in
@@ -130,7 +124,7 @@ extension BibleTextView {
                     }
                     let textColor = attrs?.textColor
                     if attrs?.footnoteImage == true {
-                        let iconRect = footnoteIconRect(for: runRect)
+                        let iconRect = FootnoteTarget.iconBounds(for: runRect)
                         if attrs?.isDimmed == true && dimProgress > 0 {
                             if dimProgress < 1 {
                                 var fullColorContext = context
@@ -182,6 +176,7 @@ extension BibleTextView {
     struct RenderHowAttribute: TextAttribute {
         var underlined = false
         var footnoteImage = false
+        var footnoteLink: URL?
         var isDimmed = false
         var highlightColor: Color?
         var isIndent = false
@@ -242,11 +237,11 @@ extension BibleTextView {
             rendererPaintsHighlight = false
         }
         let resolvedTextColor = textOptions.textColor ?? .primary
-        let runs = string.runs[\.bibleTextCategory, \.bibleReference]
+        let runs = string.runs[\.bibleTextCategory, \.bibleReference, \.link]
         for (runIndex, run) in runs.enumerated() {
             let category = run.0 // as? BibleTextCategory
             let reference: BibleReference? = run.1 // as? BibleReference
-            let range = run.2
+            let range = run.3
             var t = AttributedString(string[range])
             var isUnderlined = false
             var highlightColor: Color?
@@ -306,6 +301,7 @@ extension BibleTextView {
                     RenderHowAttribute(
                         underlined: isUnderlined,
                         footnoteImage: category == .footnoteImage,
+                        footnoteLink: category == .footnoteImage && !segment.isWhitespace ? segmentText.link : nil,
                         isDimmed: isDimmed,
                         highlightColor: isHighlightCategory ? highlightColor : nil,
                         isWhitespace: segment.isWhitespace,
@@ -410,7 +406,10 @@ extension BibleTextView {
 
     /// ignoreMarginTop is used so that the topmost block won't have a top margin applied.
     /// previousMarginBottom is provided so that it and the current marginTop can be merged together, mirroring how CSS works.
-    private func emitTextBlock(_ block: BibleTextBlock, textOptions: BibleTextOptions, ignoreMarginTop: Bool, previousMarginBottom: CGFloat, darkMode: Bool) -> some View {
+    private func emitTextBlock(
+        _ block: BibleTextBlock, textOptions: BibleTextOptions, ignoreMarginTop: Bool, ignoreMarginBottom: Bool,
+        previousMarginBottom: CGFloat, darkMode: Bool
+    ) -> some View {
         textView(
             for: block.text,
             firstLineHeadIndent: block.firstLineHeadIndent,
@@ -421,7 +420,7 @@ extension BibleTextView {
         .multilineTextAlignment(block.alignment)
         .padding(.leading, CGFloat(8 * block.headIndent))
         .padding(.top, ignoreMarginTop ? 0 : max(0, block.marginTop - previousMarginBottom))
-        .padding(.bottom, block.marginBottom + fontRelativeLineSpacing(textOptions: textOptions) + (textOptions.paragraphSpacing ?? 0.0))
+        .padding(.bottom, ignoreMarginBottom ? 0 : block.marginBottom + fontRelativeLineSpacing(textOptions: textOptions) + (textOptions.paragraphSpacing ?? 0))
     }
 
     private func emitTableRows(_ doubleRows: [[BibleAttributedString]], textOptions: BibleTextOptions, darkMode: Bool) -> some View {

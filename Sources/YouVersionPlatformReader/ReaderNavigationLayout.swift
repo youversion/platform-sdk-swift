@@ -72,6 +72,7 @@ struct ReaderNavigationLayout: Equatable {
 extension EnvironmentValues {
     @Entry var readerTabLocation = ReaderTabLocation.none
     @Entry var readerHasVerticalToolbar = false
+    @Entry var readerAudioDrawerUXEnabled = false
 }
 
 /// Reads host container preferences without creating a navigation stack.

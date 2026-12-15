@@ -69,10 +69,13 @@ final class BibleReaderNoteDraft: Identifiable {
         guard !isBusy && !isInvalidated && account == currentAccount() else {
             return false
         }
-        if editingNote != nil {
-            return hasChanges && (!hasTextChanges || !content.isEmpty)
+        if editingNote != nil && !hasTextChanges {
+            return hasVisibilityChanges || hasColorChanges
         }
-        return hasValidReferences
+        guard !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return false
+        }
+        return editingNote != nil || hasValidReferences
     }
 
     /// Binds a signed-out selection to the account that completed its authorization.
@@ -83,6 +86,11 @@ final class BibleReaderNoteDraft: Identifiable {
         }
         self.account = account
         return true
+    }
+
+    /// Replaces the previously saved notes while keeping the selection, for when they changed before the composer opened.
+    func replaceSavedNotes(with notes: [YouVersionNote]) {
+        savedNotes = notes
     }
 
     /// Clears account-owned content and cancels any pending authorization or mutation.

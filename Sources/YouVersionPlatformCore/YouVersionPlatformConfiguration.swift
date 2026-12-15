@@ -14,6 +14,8 @@ public struct YouVersionPlatformConfiguration {
     /// Defaults to `true`.
     nonisolated(unsafe) public private(set) static var isSignInEnabled = true
 
+    @MainActor package private(set) static var shouldAutomaticallyConfigureBibleAudioSession = true
+
     /// When set, only Bible versions whose `languageTag` is in this set are made available
     /// in the version picker UI and other version listings. When `nil` (the default), versions
     /// in all languages are available. Tags follow BCP 47 (e.g. `"en"` for English).
@@ -93,6 +95,15 @@ public struct YouVersionPlatformConfiguration {
         }
     }
     
+    /// Controls automatic audio session configuration for Bible playback. Defaults to enabled.
+    /// When enabled, Bible playback sets the category to playback if the host's session has
+    /// the system's default category, mode, and category options.
+    /// Pass `false` before starting Bible playback to leave configuration to the host app.
+    @MainActor
+    public static func automaticallyConfigureAudio(_ isEnabled: Bool) {
+        shouldAutomaticallyConfigureBibleAudioSession = isEnabled
+    }
+
     @MainActor
     public static func configureSignIn(appName: String, signInPromptMessage: String? = nil) {
         Self.appName = appName

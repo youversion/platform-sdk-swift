@@ -667,6 +667,18 @@ import Testing
         #expect(headerBlock.firstVerse == nil)
     }
 
+    @Test func sameChapterReloadWithdrawsAnchorsUntilVerseViewsReturn() async throws {
+        let reference = BibleReference(versionId: defaultVersionId, bookId: "JHN", chapter: 3)
+        let blocks = try await renderBlocks(html: """
+        <div><div class="p"><span class="yv-v" v="16"></span><span class="yv-vlbl">16</span>Text</div></div>
+        """, reference: reference)
+        let visible = try #require(ChapterScrollAnchors(blocks: blocks, loadingPhase: nil))
+        #expect(visible.blockFirstVerse(forTargetVerse: 16) == 16)
+        #expect(ChapterScrollAnchors(blocks: blocks, loadingPhase: .loading) == nil)
+        #expect(ChapterScrollAnchors(blocks: blocks, loadingPhase: .failed) == nil)
+        #expect(ChapterScrollAnchors(blocks: blocks, loadingPhase: nil) == visible)
+    }
+
     @Test func testFirstVerseOfBlockSpanningMultipleVerses() async throws {
         // A single paragraph carrying two verses reports the first, so a scroll
         // request for either verse resolves to this block's start.

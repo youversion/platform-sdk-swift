@@ -127,7 +127,7 @@ public enum BibleVersionRendering {
     }
 
     /// Fetches the data for the given reference, returns it converted to a BibleTextNode tree.
-    static func rootNode(from reference: BibleReference) async throws -> BibleTextNode? {
+    package static func rootNode(from reference: BibleReference) async throws -> BibleTextNode? {
         let book = reference.bookId
         let c = reference.chapter
         let chapterReference = BibleReference(versionId: reference.versionId, bookId: book, chapter: c)

@@ -63,6 +63,20 @@ extension ConfigurationStateTests {
             YouVersionPlatformConfiguration.configure(appKey: originalAppKey)
             #expect(YouVersionPlatformConfiguration.isSignInEnabled == true)
         }
+
+        @MainActor
+        @Test func audioSessionOptOutSurvivesSDKConfiguration() {
+            let originalAppKey = YouVersionPlatformConfiguration.appKey
+            let wasEnabled = YouVersionPlatformConfiguration.shouldAutomaticallyConfigureBibleAudioSession
+            defer {
+                YouVersionPlatformConfiguration.configure(appKey: originalAppKey)
+                YouVersionPlatformConfiguration.automaticallyConfigureAudio(wasEnabled)
+            }
+
+            YouVersionPlatformConfiguration.automaticallyConfigureAudio(false)
+            configure(appKey: "test-key")
+            #expect(!YouVersionPlatformConfiguration.shouldAutomaticallyConfigureBibleAudioSession)
+        }
         
         @Test func configureStoresSignInPromptMessage() async {
             let originalAppKey = YouVersionPlatformConfiguration.appKey

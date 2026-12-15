@@ -6,53 +6,146 @@ import YouVersionPlatformUI
 private let userScrollThreshold: CGFloat = 2
 
 extension BibleReaderViewModel {
-    func goToPreviousChapter() {
-        guard let version else {
-            return
+    var chapterMetadata: BibleChapter? {
+        version?.book(with: reference.bookId)?.chapters?.first {
+            $0.passageId == reference.chapterPassageId
+                || $0.id == reference.chapterPassageId
+                || $0.id == String(reference.chapter)
         }
-        isChangingChapter = true
-        removeVerseSelection()
-        if reference.chapter > 1 {
-            reference = BibleReference(versionId: reference.versionId, bookId: reference.bookId, chapter: reference.chapter - 1)
-        } else {
-            if let books = version.books, let bookIndex = books.firstIndex(where: { $0.id == reference.bookId }) {
-                if showBookIntro == false && books[bookIndex].intro != nil {
-                    showBookIntro = true  // and leave the reference at chapter 1
-                } else if bookIndex > 0 {
-                    let previousBook = books[bookIndex - 1]
-                    let maxChapter = previousBook.chapters?.count ?? 0
-                    reference = BibleReference(versionId: reference.versionId, bookId: previousBook.id ?? "", chapter: maxChapter)
-                    showBookIntro = false
-                }
+    }
+
+    var audioRequest: ReaderAudioViewModel.LoadRequest {
+        let reference = audioReference
+        return ReaderAudioViewModel.LoadRequest(
+            reference: reference,
+            verseNumbers: reference == nil ? [] : indexedVerseNumbers
+        )
+    }
+
+    /// Returns the complete verse index when all rows identify a verse.
+    private var indexedVerseNumbers: Set<Int> {
+        guard let verses = chapterMetadata?.verses else {
+            return []
+        }
+        let prefix = reference.chapterPassageId + "."
+        let numbers = verses.compactMap { verse -> Int? in
+            if let id = verse.id, let number = Int(id), number > 0 {
+                return number
             }
+            guard let passageID = verse.passageId ?? verse.id, passageID.hasPrefix(prefix),
+                  let number = Int(passageID.dropFirst(prefix.count)), number > 0 else {
+                return nil
+            }
+            return number
+        }
+        return numbers.count == verses.count ? Set(numbers) : []
+    }
+
+    var audioReference: BibleReference? {
+        guard version?.id == reference.versionId && !showBookIntro else {
+            return nil
+        }
+        return showsFullChapter ? reference.chapterReference : reference
+    }
+
+    /// Returns the adjacent indexed chapter. Book introductions are a text-only stop.
+    func adjacentChapter(isNext: Bool) -> BibleReference? {
+        guard let books = version?.books, let index = books.firstIndex(where: { $0.id == reference.bookId }) else {
+            return nil
+        }
+        let chapters = chapterNumbers(in: books[index])
+        let chapter = if isNext {
+            chapters.filter { $0 > reference.chapter }.min()
+        } else {
+            chapters.filter { $0 < reference.chapter }.max()
+        }
+        if let chapter {
+            return BibleReference(versionId: reference.versionId, bookId: reference.bookId, chapter: chapter)
         }
 
+        let step = isNext ? 1 : -1
+        for bookIndex in stride(from: index + step, to: isNext ? books.count : -1, by: step) {
+            let book = books[bookIndex]
+            let chapters = chapterNumbers(in: book)
+            if let bookID = book.id, let chapter = isNext ? chapters.min() : chapters.max() {
+                return BibleReference(versionId: reference.versionId, bookId: bookID, chapter: chapter)
+            }
+        }
+        return nil
+    }
+
+    private func chapterNumbers(in book: BibleBook) -> [Int] {
+        guard let bookID = book.id, let chapters = book.chapters else {
+            return []
+        }
+        let prefix = bookID + "."
+        return chapters.compactMap { chapter in
+            for id in [chapter.passageId, chapter.id, chapter.title].compactMap({ $0 }) {
+                let number = id.hasPrefix(prefix) ? String(id.dropFirst(prefix.count)) : id
+                if let chapterNumber = Int(number), chapterNumber > 0 {
+                    return chapterNumber
+                }
+            }
+            return nil
+        }
+    }
+
+    private var chapterWithBookIntro: Int? {
+        guard let book = version?.book(with: reference.bookId), book.intro != nil else {
+            return nil
+        }
+        return chapterNumbers(in: book).min() ?? 1
+    }
+
+    /// Indicates whether the existing reader arrow can navigate, including book introductions.
+    func canNavigateChapter(isNext: Bool) -> Bool {
+        guard version != nil else {
+            return false
+        }
+        if isNext && showBookIntro {
+            return true
+        }
+        if !isNext && !showBookIntro && reference.chapter == chapterWithBookIntro {
+            return true
+        }
+        return adjacentChapter(isNext: isNext) != nil
+    }
+
+    /// Moves the reader to a chapter chosen by its audio controls.
+    func goToAudioChapter(_ destination: BibleReference) {
+        isChangingChapter = true
+        removeVerseSelection()
+        clearFocus()
+        reference = destination
+        showBookIntro = false
         resetScrollStateForNewChapter()
     }
 
+    func goToPreviousChapter() {
+        navigateChapter(isNext: false)
+    }
+
     func goToNextChapter() {
-        guard let version else {
+        navigateChapter(isNext: true)
+    }
+
+    private func navigateChapter(isNext: Bool) {
+        guard version != nil else {
             return
         }
         isChangingChapter = true
         removeVerseSelection()
-        if let books = version.books, let index = books.firstIndex(where: { $0.id == reference.bookId }) {
-            let currentBook = books[index]
-            let maxChapter = currentBook.chapters?.count ?? 0
-            if showBookIntro {
-                reference = BibleReference(versionId: reference.versionId, bookId: currentBook.id ?? "", chapter: 1)
-                showBookIntro = false
-            } else if reference.chapter < maxChapter {
-                reference = BibleReference(versionId: reference.versionId, bookId: currentBook.id ?? "", chapter: reference.chapter + 1)
-            } else if index < books.count - 1 {
-                let nextBook = books[index + 1]
-                reference = BibleReference(versionId: reference.versionId, bookId: nextBook.id ?? "", chapter: 1)
-                if nextBook.intro != nil {
-                    showBookIntro = true
-                }
-            }
+        if showBookIntro && isNext {
+            let chapter = chapterWithBookIntro ?? 1
+            reference = BibleReference(versionId: reference.versionId, bookId: reference.bookId, chapter: chapter)
+            showBookIntro = false
+        } else if !isNext && !showBookIntro && reference.chapter == chapterWithBookIntro {
+            showBookIntro = true
+        } else if let destination = adjacentChapter(isNext: isNext) {
+            let crossesBook = destination.bookId != reference.bookId
+            reference = destination
+            showBookIntro = isNext && crossesBook && version?.book(with: destination.bookId)?.intro != nil
         }
-
         resetScrollStateForNewChapter()
     }
 
@@ -89,10 +182,11 @@ extension BibleReaderViewModel {
         }
     }
 
-    func handleScroll(offset: CGFloat) {
+    /// Tracks the scroll position while keeping layout changes out of scroll direction and focus decisions.
+    func handleScroll(offset: CGFloat, isLayoutChange: Bool = false) {
         let previousOffset = lastScrollOffset
         lastScrollOffset = offset
-        guard !isChangingChapter else {
+        guard !isChangingChapter && !isLayoutChange else {
             return
         }
 

@@ -20,7 +20,7 @@ struct BibleReaderDrawer: View {
                         case .highlight:
                             highlightColorButtons
                         case .save:
-                            drawerButton(image: Image(decorative: "bookmark", bundle: .YouVersionUIBundle), text: NoteStrings.save) { viewModel.startNote() }
+                            SaveButton()
                         case .copy:
 #if !os(tvOS)
                             drawerButton(image: Image(systemName: "square.on.square"), text: .localized("copy")) {
@@ -31,7 +31,7 @@ struct BibleReaderDrawer: View {
 #if !os(tvOS)
                             if let (url, title) = viewModel.shareableURLAndTitleForSelection {
                                 ShareLink(item: url, message: Text(title)) {
-                                    VerseActionLabel(image: Image(systemName: "square.and.arrow.up"), title: Text(String.localized("share")))
+                                    VerseActionLabel(image: VerseActionIcon(image: Image(systemName: "square.and.arrow.up")), title: Text(String.localized("share")))
                                 }
                             }
 #endif
@@ -72,14 +72,32 @@ struct BibleReaderDrawer: View {
 
     private func drawerButton(image: Image, text: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VerseActionLabel(image: image, title: Text(text))
+            VerseActionLabel(image: VerseActionIcon(image: image), title: Text(text))
         }
     }
 }
 
-private struct VerseActionLabel: View {
+private struct SaveButton: View {
     @Environment(BibleReaderViewModel.self) private var viewModel
-    let image: Image
+
+    var body: some View {
+        let count = viewModel.savedNotesOnSelectedVerses.count
+        Button {
+            viewModel.startNote()
+        } label: {
+            VerseActionLabel(
+                image: VerseActionIcon(image: Image(decorative: "bookmark", bundle: .YouVersionUIBundle), badgeCount: count),
+                title: Text(NoteStrings.save)
+            )
+        }
+        .accessibilityLabel(NoteStrings.save)
+        .accessibilityValue(count > 0 ? "\(NoteStrings.previouslySaved) \(count.formatted())" : "")
+    }
+}
+
+private struct VerseActionLabel<Icon: View>: View {
+    @Environment(BibleReaderViewModel.self) private var viewModel
+    let image: Icon
     let title: Text
 
     var body: some View {
@@ -94,6 +112,40 @@ private struct VerseActionLabel: View {
         .foregroundStyle(viewModel.readerTextPrimaryColor)
         .font(YouVersionFonts.labelMedium)
         .contentShape(Rectangle())
+    }
+}
+
+struct VerseActionIcon: View {
+    @Environment(BibleReaderViewModel.self) private var viewModel
+    let image: Image
+    var badgeCount = 0
+
+    var body: some View {
+        image
+            .resizable()
+            .scaledToFit()
+            .frame(width: 20, height: 20)
+            .overlay(alignment: .top) {
+                if badgeCount > 0 {
+                    HStack(spacing: 0) {
+                        badge.hidden()
+                        badge
+                    }
+                    .offset(y: -7.5)
+                }
+            }
+    }
+
+    private var badge: some View {
+        Text(badgeCount.formatted())
+            .font(YouVersionFonts.labelSmall.monospacedDigit())
+            .padding(.horizontal, 4)
+            .frame(minWidth: 16, minHeight: 16)
+            .foregroundStyle(viewModel.readerTextInvertedColor)
+            .background(viewModel.readerButtonContrastColor, in: Capsule())
+            .padding(1.5)
+            .background(viewModel.readerSurfaceTertiaryColor, in: Capsule())
+            .fixedSize()
     }
 }
 

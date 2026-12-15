@@ -1,6 +1,7 @@
 import Testing
 @testable import YouVersionPlatformCore
 @testable import YouVersionPlatformReader
+import YouVersionPlatformUI
 
 @MainActor
 @Suite(.serialized) struct BibleReaderViewModelVerseScrollTests {
@@ -9,6 +10,33 @@ import Testing
     private func makeViewModel(verse: Int?, showsFullChapter: Bool = true) -> BibleReaderViewModel {
         let reference = BibleReference(versionId: Support.versionId, bookId: "JHN", chapter: 1, verse: verse)
         return Support.makeViewModel(reference: reference, showsFullChapter: showsFullChapter)
+    }
+
+    /// A reload cancels the old destination and focuses the verse after scrolling to its replacement.
+    @Test
+    func sameChapterReloadCancelsStaleScrollAndFocusesReplacementBlock() async throws {
+        let viewModel = makeViewModel(verse: 16)
+        let coordinator = VerseScrollCoordinator(viewModel: viewModel, waitForNextFrame: { await Task.yield() })
+        var destinations: [Int] = []
+        func scrollTo(_ blockID: Int) {
+            destinations.append(blockID)
+        }
+
+        coordinator.handleAnchors(ChapterScrollAnchors(chapter: 1, blockFirstVerses: [1, 12]), scrollTo: scrollTo)
+        viewModel.setScrollTarget(shouldFocus: true)
+        coordinator.handleScrollTarget(scrollTo: scrollTo)
+        let staleScroll = try #require(coordinator.scrollTask)
+        coordinator.handleAnchors(nil, scrollTo: scrollTo)
+        #expect(staleScroll.isCancelled)
+        #expect(coordinator.isScrollPending)
+        coordinator.handleAnchors(ChapterScrollAnchors(chapter: 1, blockFirstVerses: [1, 16]), scrollTo: scrollTo)
+        let replacementScroll = try #require(coordinator.scrollTask)
+        await staleScroll.value
+        await replacementScroll.value
+        #expect(destinations == [16])
+        #expect(viewModel.focusedReference == viewModel.reference)
+        #expect(!coordinator.isScrollPending)
+        #expect(viewModel.scrollAction == .none)
     }
 
     @Test

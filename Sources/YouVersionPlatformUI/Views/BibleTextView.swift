@@ -18,6 +18,7 @@ public struct BibleTextView: View {
     private let placeholder: ((BibleTextLoadingPhase) -> AnyView)?
     private let providedBlocks: [BibleTextBlock]?
     private let sourceHTML: String?
+    private let trimsTrailingParagraphSpacing: Bool
     @State private var isVersionRightToLeft = false
     @State private var blocks: [BibleTextBlock]
     @State private var loadingPhase: BibleTextLoadingPhase?
@@ -45,6 +46,7 @@ public struct BibleTextView: View {
         self.blocks = []
         self.providedBlocks = nil
         self.sourceHTML = nil
+        self.trimsTrailingParagraphSpacing = false
     }
 
     public init(
@@ -64,6 +66,7 @@ public struct BibleTextView: View {
         self.blocks = []
         self.providedBlocks = nil
         self.sourceHTML = nil
+        self.trimsTrailingParagraphSpacing = false
     }
 
     /// Renders Bible text from a pre-parsed HTML string.
@@ -80,12 +83,21 @@ public struct BibleTextView: View {
         self.init(reference, blocks: blocks, textOptions: textOptions, onVerseTap: onVerseTap, sourceHTML: html)
     }
 
+    /// Renders a range from an already loaded chapter without padding after the final paragraph.
+    package init(chapter: BibleTextNode, reference: BibleReference, textOptions: BibleTextOptions) {
+        let blocks = Self.blocks(
+            parsedFrom: chapter, reference: reference, textOptions: textOptions, renderVerseNumbers: textOptions.renderVerseNumbers
+        )
+        self.init(reference, blocks: Self.blocksForDisplay(blocks), textOptions: textOptions, trimsTrailingParagraphSpacing: true)
+    }
+
     private init(
         _ reference: BibleReference,
         blocks: [BibleTextBlock] = [],
         textOptions: BibleTextOptions? = nil,
         onVerseTap: VerseTapAction? = nil,
-        sourceHTML: String? = nil
+        sourceHTML: String? = nil,
+        trimsTrailingParagraphSpacing: Bool = false
     ) {
         self.reference = reference
         self.textOptions = textOptions ?? BibleTextOptions()
@@ -96,6 +108,7 @@ public struct BibleTextView: View {
         self.blocks = blocks
         self.providedBlocks = blocks
         self.sourceHTML = sourceHTML
+        self.trimsTrailingParagraphSpacing = trimsTrailingParagraphSpacing
     }
 
     var suppliedBlocks: [BibleTextBlock]? {
@@ -147,7 +160,16 @@ public struct BibleTextView: View {
         guard let node = try? BibleTextNode(html: html), !node.children.isEmpty else {
             return []
         }
-        return BibleVersionRendering.textBlocks(
+        return blocks(parsedFrom: node, reference: reference, textOptions: textOptions, renderVerseNumbers: renderVerseNumbers)
+    }
+
+    private static func blocks(
+        parsedFrom node: BibleTextNode,
+        reference: BibleReference,
+        textOptions: BibleTextOptions,
+        renderVerseNumbers: Bool
+    ) -> [BibleTextBlock] {
+        BibleVersionRendering.textBlocks(
             parsedFrom: node,
             reference: reference,
             renderHeadlines: false,
@@ -170,8 +192,11 @@ public struct BibleTextView: View {
             hasIndicators: verseIndicatorStyle != nil,
             hasDecorations: verseDecorationStyle != nil
         )
+#if !os(tvOS)
+        .modifier(FootnoteHitTargets(hasFootnotes: blocks.contains { !$0.footnotes.isEmpty }))
+#endif
         .modifier(IndicatorHitTargets(onSelected: onVerseIndicatorSelected))
-        .preference(key: ChapterScrollAnchorsKey.self, value: chapterScrollAnchors)
+        .preference(key: ChapterScrollAnchorsKey.self, value: ChapterScrollAnchors(blocks: blocks, loadingPhase: loadingPhase))
         .environment(\.layoutDirection, versionLayoutDirection)
         .environment(\.openURL, OpenURLAction(handler: { url in
             if url.scheme == Self.indicatorLinkScheme,
@@ -219,21 +244,15 @@ public struct BibleTextView: View {
             } else {
                 ForEach(Array(blocks.enumerated()), id: \.element.id) { index, block in
                     let previousMarginBottom = index == 0 ? 0.0 : blocks[index - 1].marginBottom
-                    view(for: block, textOptions: textOptions, ignoreMarginTop: index == 0, previousMarginBottom: previousMarginBottom, darkMode: colorScheme == .dark)
+                    view(
+                        for: block, textOptions: textOptions,
+                        ignoreMarginTop: index == 0,
+                        ignoreMarginBottom: trimsTrailingParagraphSpacing && index == blocks.count - 1,
+                        previousMarginBottom: previousMarginBottom, darkMode: colorScheme == .dark
+                    )
                 }
             }
         }
-    }
-
-    /// The scroll anchors for the rendered chapter, or nil until blocks exist.
-    private var chapterScrollAnchors: ChapterScrollAnchors? {
-        guard let firstBlock = blocks.first else {
-            return nil
-        }
-        return ChapterScrollAnchors(
-            chapter: firstBlock.chapter,
-            blockFirstVerses: blocks.compactMap(\.firstVerse)
-        )
     }
 
     private func footnotesFor(reference: BibleReference) -> [BibleFootnote] {

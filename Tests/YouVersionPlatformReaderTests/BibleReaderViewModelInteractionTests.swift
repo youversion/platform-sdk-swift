@@ -30,6 +30,26 @@ import Testing
     }
 
     @Test
+    func handleScrollRebasesAfterToolbarLayoutChanges() {
+        let viewModel = Support.makeViewModel()
+
+        viewModel.handleScroll(offset: -90)
+        #expect(!viewModel.showChrome)
+
+        viewModel.handleScroll(offset: -26, isLayoutChange: true)
+        #expect(viewModel.lastScrollOffset == -26)
+        #expect(!viewModel.showChrome)
+
+        viewModel.handleScroll(offset: -35)
+        #expect(!viewModel.showChrome)
+        viewModel.handleScroll(offset: -10)
+        #expect(viewModel.showChrome)
+
+        viewModel.handleScroll(offset: -74, isLayoutChange: true)
+        #expect(viewModel.showChrome)
+    }
+
+    @Test
     func handleScrollTracksOffsetButLeavesChromeWhileChangingChapter() {
         let viewModel = Support.makeViewModel()
         viewModel.isChangingChapter = true
@@ -40,6 +60,64 @@ import Testing
 
         #expect(viewModel.lastScrollOffset == -100)
         #expect(viewModel.showChrome)
+    }
+
+    @Test
+    func audioRequestUsesIndexedVerseIDsFromTheMatchingChapter() throws {
+        let index = """
+            {
+              "id": 3034,
+              "BibleBooks": [{"id": "MAT", "chapters": [
+                {"id": "18", "verses": [{"id": "1"}]},
+                {"passage_id": "MAT.17", "verses": [{"id": "20"}, {"passage_id": "MAT.17.22"}, {"id": "MAT.17.23"}]},
+                {"id": "16", "verses": [{"id": "20"}, {"id": "unknown"}]}
+              ]}]
+            }
+            """
+        let version = try JSONDecoder().decode(BibleVersion.self, from: Data(index.utf8))
+        let chapter = BibleReference(versionId: version.id, bookId: "MAT", chapter: 17)
+        let viewModel = Support.makeViewModel(reference: chapter)
+        viewModel.versionsViewModel.switchToVersion(version)
+
+        #expect(viewModel.audioRequest.reference == chapter)
+        #expect(viewModel.audioRequest.verseNumbers == [20, 22, 23])
+
+        viewModel.goToAudioChapter(BibleReference(versionId: version.id, bookId: "MAT", chapter: 16))
+        #expect(viewModel.audioRequest.verseNumbers.isEmpty)
+    }
+
+    @Test
+    func chapterNavigationFollowsIndexedNumbersAcrossGapsAndBooks() throws {
+        let index = """
+            {
+              "id": 3034,
+              "BibleBooks": [
+                {"id": "MAT", "chapters": [{"id": "MAT.20"}, {"id": "17"}]},
+                {"id": "MRK", "chapters": []},
+                {"id": "LUK", "intro": {"id": "INTRO"}, "chapters": [{"passage_id": "LUK.3"}]}
+              ]
+            }
+            """
+        let version = try JSONDecoder().decode(BibleVersion.self, from: Data(index.utf8))
+        let first = BibleReference(versionId: version.id, bookId: "MAT", chapter: 17)
+        let second = BibleReference(versionId: version.id, bookId: "MAT", chapter: 20)
+        let third = BibleReference(versionId: version.id, bookId: "LUK", chapter: 3)
+        let viewModel = Support.makeViewModel(reference: first)
+        viewModel.versionsViewModel.switchToVersion(version)
+
+        #expect(viewModel.adjacentChapter(isNext: false) == nil)
+        #expect(viewModel.adjacentChapter(isNext: true) == second)
+        viewModel.goToAudioChapter(second)
+        #expect(viewModel.adjacentChapter(isNext: false) == first)
+        #expect(viewModel.adjacentChapter(isNext: true) == third)
+
+        viewModel.goToNextChapter()
+        #expect(viewModel.showBookIntro)
+        viewModel.goToNextChapter()
+        #expect(viewModel.reference == third)
+        #expect(!viewModel.showBookIntro)
+        #expect(viewModel.adjacentChapter(isNext: false) == second)
+        #expect(viewModel.adjacentChapter(isNext: true) == nil)
     }
 
     @Test

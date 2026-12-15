@@ -73,6 +73,7 @@ final class BibleReaderViewModel: ReaderThemeProviding {
     }
     let highlightsViewModel: BibleHighlightsViewModel
     let versionsViewModel: BibleVersionsViewModel
+    let noteIndicators: BibleNoteIndicatorsModel
     var version: BibleVersion? { versionsViewModel.currentVersion }
     let onVerseTap: ((BibleReference) -> Void)?
     let verseSelectionStyle: VerseSelectionStyle
@@ -187,7 +188,8 @@ final class BibleReaderViewModel: ReaderThemeProviding {
         verseSelectionStyle: VerseSelectionStyle = .solid,
         versionsViewModel: BibleVersionsViewModel? = nil,
         onVerseTap: ((BibleReference) -> Void)? = nil,
-        authentication: BibleReaderAuthentication? = nil
+        authentication: BibleReaderAuthentication? = nil,
+        noteIndicators: BibleNoteIndicatorsModel? = nil
     ) {
         self.init(
             initialReference: reference,
@@ -196,7 +198,8 @@ final class BibleReaderViewModel: ReaderThemeProviding {
             verseSelectionStyle: verseSelectionStyle,
             versionsViewModel: versionsViewModel,
             onVerseTap: onVerseTap,
-            authentication: authentication
+            authentication: authentication,
+            noteIndicators: noteIndicators
         )
     }
 
@@ -218,7 +221,8 @@ final class BibleReaderViewModel: ReaderThemeProviding {
             verseSelectionStyle: verseSelectionStyle,
             versionsViewModel: versionsViewModel,
             onVerseTap: onVerseTap,
-            authentication: authentication
+            authentication: authentication,
+            noteIndicators: nil
         )
     }
 
@@ -229,7 +233,8 @@ final class BibleReaderViewModel: ReaderThemeProviding {
         verseSelectionStyle: VerseSelectionStyle,
         versionsViewModel: BibleVersionsViewModel?,
         onVerseTap: ((BibleReference) -> Void)?,
-        authentication: BibleReaderAuthentication?
+        authentication: BibleReaderAuthentication?,
+        noteIndicators: BibleNoteIndicatorsModel?
     ) {
         let authentication = authentication ?? .default
         if let initialReference {
@@ -254,6 +259,7 @@ final class BibleReaderViewModel: ReaderThemeProviding {
         self.verseSelectionStyle = verseSelectionStyle
         self.authentication = authentication
         self.highlightsViewModel = highlightsViewModel ?? .shared
+        self.noteIndicators = noteIndicators ?? BibleNoteIndicatorsModel()
         let shouldLoadVersionsViewModel = versionsViewModel == nil
         self.versionsViewModel = versionsViewModel ?? BibleVersionsViewModel()
         self.versionsViewModel.onSignInRequired = { [weak self] in
