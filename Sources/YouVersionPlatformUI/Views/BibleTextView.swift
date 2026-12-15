@@ -178,6 +178,9 @@ public struct BibleTextView: View {
             focusedReference: focusedReference,
             hasIndicators: verseIndicatorStyle != nil
         )
+#if !os(tvOS)
+        .modifier(FootnoteHitTargets(hasFootnotes: blocks.contains { !$0.footnotes.isEmpty }))
+#endif
         .modifier(IndicatorHitTargets(onSelected: onVerseIndicatorSelected))
         .preference(key: ChapterScrollAnchorsKey.self, value: ChapterScrollAnchors(blocks: blocks, loadingPhase: loadingPhase))
         .environment(\.layoutDirection, versionLayoutDirection)

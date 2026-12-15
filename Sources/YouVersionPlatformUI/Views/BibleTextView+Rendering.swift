@@ -86,16 +86,6 @@ extension BibleTextView {
         func draw(layout: Text.Layout, in context: inout GraphicsContext) {
             let footnoteImage = context.resolve(footnoteIcon)
 
-            func footnoteIconRect(for runRect: CGRect) -> CGRect {
-                let height = runRect.height
-                return CGRect(
-                    x: runRect.origin.x,
-                    y: runRect.origin.y - (height / 4),
-                    width: height,
-                    height: height
-                )
-            }
-
             func drawFootnoteIcon(in context: inout GraphicsContext, iconRect: CGRect, color: Color) {
                 context.drawLayer { layer in
                     layer.clipToLayer { mask in
@@ -134,7 +124,7 @@ extension BibleTextView {
                     }
                     let textColor = attrs?.textColor
                     if attrs?.footnoteImage == true {
-                        let iconRect = footnoteIconRect(for: runRect)
+                        let iconRect = FootnoteTarget.iconBounds(for: runRect)
                         if attrs?.isDimmed == true && dimProgress > 0 {
                             if dimProgress < 1 {
                                 var fullColorContext = context
@@ -186,6 +176,7 @@ extension BibleTextView {
     struct RenderHowAttribute: TextAttribute {
         var underlined = false
         var footnoteImage = false
+        var footnoteLink: URL?
         var isDimmed = false
         var highlightColor: Color?
         var isIndent = false
@@ -246,11 +237,11 @@ extension BibleTextView {
             rendererPaintsHighlight = false
         }
         let resolvedTextColor = textOptions.textColor ?? .primary
-        let runs = string.runs[\.bibleTextCategory, \.bibleReference]
+        let runs = string.runs[\.bibleTextCategory, \.bibleReference, \.link]
         for (runIndex, run) in runs.enumerated() {
             let category = run.0 // as? BibleTextCategory
             let reference: BibleReference? = run.1 // as? BibleReference
-            let range = run.2
+            let range = run.3
             var t = AttributedString(string[range])
             var isUnderlined = false
             var highlightColor: Color?
@@ -309,6 +300,7 @@ extension BibleTextView {
                     RenderHowAttribute(
                         underlined: isUnderlined,
                         footnoteImage: category == .footnoteImage,
+                        footnoteLink: category == .footnoteImage && !segment.isWhitespace ? segmentText.link : nil,
                         isDimmed: isDimmed,
                         highlightColor: isHighlightCategory ? highlightColor : nil,
                         isWhitespace: segment.isWhitespace,
