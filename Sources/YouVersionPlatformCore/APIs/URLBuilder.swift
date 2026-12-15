@@ -280,8 +280,6 @@ public enum URLBuilder {
         pageSize: Int?,
         pageToken: String?
     ) -> URL? {
-        var components = baseURLComponents
-        components.path = "/v1/search-verses"
         var queryItems = [
             URLQueryItem(name: "query", value: query),
             URLQueryItem(name: "bible_id", value: String(bibleID)),
@@ -293,8 +291,7 @@ public enum URLBuilder {
         if let pageToken {
             queryItems.append(URLQueryItem(name: "page_token", value: pageToken))
         }
-        components.queryItems = queryItems
-        return components.url
+        return url(pathSegments: ["v1", "search-verses"], queryItems: queryItems)
     }
 
     static func searchQueriesURL(
@@ -318,9 +315,6 @@ public enum URLBuilder {
     }
 
     public static func versionsURL(languageRanges: [String] = [], fields: [String] = [], pageSize: Int? = 99, pageToken: String? = nil) -> URL? {
-        var components = baseURLComponents
-        components.path = "/v1/bibles"
-
         let val = languageRanges.isEmpty ? "*" : languageRanges.joined(separator: ",")
         var queryItems = [
             URLQueryItem(name: "language_ranges[]", value: val),
@@ -332,8 +326,7 @@ public enum URLBuilder {
         if let pageToken {
             queryItems.append(URLQueryItem(name: "page_token", value: pageToken))
         }
-        components.queryItems = queryItems
-        return components.url
+        return url(pathSegments: ["v1", "bibles"], queryItems: queryItems)
     }
 
     public static var highlightsURL: URL? {
@@ -344,13 +337,18 @@ public enum URLBuilder {
 
     /// Returns a URL for getting highlights (GET) with query parameters, and create/update with POST
     public static func highlightsURL(bibleId: Int, passageId: String) -> URL? {
-        var components = baseURLComponents
-        components.path = "/v1/highlights"
-        components.queryItems = [
+        highlightsURL(bibleId: bibleId, passageId: passageId, pageToken: nil)
+    }
+
+    static func highlightsURL(bibleId: Int, passageId: String, pageToken: String?) -> URL? {
+        var queryItems = [
             URLQueryItem(name: "bible_id", value: String(bibleId)),
             URLQueryItem(name: "passage_id", value: passageId)
         ]
-        return components.url
+        if let pageToken {
+            queryItems.append(URLQueryItem(name: "page_token", value: pageToken))
+        }
+        return url(pathSegments: ["v1", "highlights"], queryItems: queryItems)
     }
 
     public static func highlightsDeleteURL(bibleId: Int, passageId: String) -> URL? {
@@ -363,9 +361,6 @@ public enum URLBuilder {
     }
 
     public static func languagesURL(country: String?, fields: [String] = [], pageSize: Int? = 99, pageToken: String? = nil) -> URL? {
-        var components = baseURLComponents
-        components.path = "/v1/languages"
-
         var queryItems: [URLQueryItem] = []
         queryItems.append(URLQueryItem(name: "page_size", value: pageSize == nil ? "*" : String(pageSize!)))
         if let country {
@@ -377,8 +372,7 @@ public enum URLBuilder {
         if let pageToken {
             queryItems.append(URLQueryItem(name: "page_token", value: pageToken))
         }
-        components.queryItems = queryItems
-        return components.url
+        return url(pathSegments: ["v1", "languages"], queryItems: queryItems)
     }
 
 }
