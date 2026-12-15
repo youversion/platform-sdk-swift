@@ -210,7 +210,7 @@ extension BibleReaderViewModel {
         }
     }
 
-    func handleVerseTap(reference: BibleReference, actionType: String, footnotes: [BibleFootnote]) {
+    func handleVerseTap(reference: BibleReference, actionType: String, footnotes: [BibleFootnote], allowsVerseSelection: Bool = true) {
         if actionType == BibleVersionRendering.LinkSchemes.footnote.rawValue {
             showingFootnotes = true
             footnotesToDisplay = footnotes
@@ -223,7 +223,9 @@ extension BibleReaderViewModel {
             onVerseTap(reference)
             return
         }
-        
+        guard allowsVerseSelection else {
+            return
+        }
         if selectedVerses.contains(reference) {
             selectedVerses.remove(reference)
         } else {

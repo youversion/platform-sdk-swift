@@ -8,7 +8,7 @@ import Testing
     private typealias Support = BibleReaderViewModelTestSupport
 
     @Test
-    func handleVerseTapShowsDrawerWhenUnsignedOutAndSignInEnabled() {
+    func handleVerseTapShowsDrawerWhenSignedOut() {
         Support.clearReaderDefaults()
         let viewModel = Support.makeViewModel(isSignedIn: false)
 
@@ -25,20 +25,16 @@ import Testing
     }
 
     @Test
-    func handleVerseTapDoesNothingWhenUnsignedOutAndSignInDisabled() {
-        Support.clearReaderDefaults()
+    func disabledSignInWithOnlyAccountActionsSkipsSelection() {
         let viewModel = Support.makeViewModel(isSignedIn: false)
-
+        let actions = [BibleReaderVerseAction.highlight, .save].visibleActions(isSignInEnabled: false)
         viewModel.handleVerseTap(
             reference: BibleReference(versionId: Support.versionId, bookId: "JHN", chapter: 3, verse: 16),
-            actionType: "",
-            footnotes: []
+            actionType: "", footnotes: [], allowsVerseSelection: !actions.isEmpty
         )
-
-        #expect(viewModel.showingSignInSheet == false)
-        #expect(viewModel.showingVerseActionsDrawer)
-        #expect(viewModel.selectedVerses.count == 1)
-        #expect(viewModel.selectedVerses.first?.passageId == "JHN.3.16")
+        #expect(!viewModel.showingSignInSheet)
+        #expect(!viewModel.showingVerseActionsDrawer)
+        #expect(viewModel.selectedVerses.isEmpty)
     }
 
     @Test

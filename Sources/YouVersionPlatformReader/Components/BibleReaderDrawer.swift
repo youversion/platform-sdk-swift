@@ -13,7 +13,7 @@ struct BibleReaderDrawer: View {
                 .frame(width: 30, height: 2)
                 .padding(.top, 4)
                 .padding(.bottom, 8)
-            ScrollView(.horizontal, showsIndicators: false) {
+            DrawerActionRow {
                 HStack {
                     ForEach(actions) { action in
                         switch action.kind {
@@ -73,6 +73,19 @@ struct BibleReaderDrawer: View {
     private func drawerButton(image: Image, text: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VerseActionLabel(image: VerseActionIcon(image: image), title: Text(text))
+        }
+    }
+}
+
+private struct DrawerActionRow<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            content
+            ScrollView(.horizontal, showsIndicators: false) {
+                content
+            }
         }
     }
 }
