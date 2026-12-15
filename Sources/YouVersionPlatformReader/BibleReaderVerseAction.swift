@@ -14,6 +14,9 @@ public struct BibleReaderVerseAction: Identifiable, Sendable {
     /// Shares selected verses on supported platforms.
     public static let share = Self(id: "share", kind: .share)
 
+    /// The reader's default actions in display order, before sign-in and platform filtering.
+    public static let defaults: [Self] = [.highlight, .save, .copy, .share]
+
     /// Stable identity, unique within the configured action list.
     public let id: String
     let kind: Kind

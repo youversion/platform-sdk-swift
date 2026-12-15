@@ -4,7 +4,7 @@ import YouVersionPlatformUI
 
 struct BibleReaderDrawer: View {
     @Environment(BibleReaderViewModel.self) private var viewModel
-    var actions: [BibleReaderVerseAction] = [.highlight, .save, .copy, .share]
+    var actions = BibleReaderVerseAction.defaults
 
     var body: some View {
         VStack {
