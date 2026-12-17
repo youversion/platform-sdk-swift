@@ -25,6 +25,9 @@ final class BibleReaderNoteDraft: Identifiable {
     var colorHex: String? {
         didSet { if colorHex != oldValue { requestID = UUID() } }
     }
+    private(set) var tags: [String] = [] {
+        didSet { if tags != oldValue { requestID = UUID() } }
+    }
     private(set) var isSaving = false
     private(set) var isDeleting = false
     var showingSaveError = false
@@ -64,13 +67,14 @@ final class BibleReaderNoteDraft: Identifiable {
     var hasTextChanges: Bool { content != (editingNote?.content ?? "") }
     private var hasVisibilityChanges: Bool { isPublic != (editingNote?.status == .public) }
     private var hasColorChanges: Bool { colorHex != editingNote?.color }
-    var hasChanges: Bool { hasTextChanges || hasVisibilityChanges || hasColorChanges }
+    private var hasTagChanges: Bool { Set(tags) != Set(editingNote?.tags ?? []) }
+    var hasChanges: Bool { hasTextChanges || hasVisibilityChanges || hasColorChanges || hasTagChanges }
     var canSave: Bool {
         guard !isBusy && !isInvalidated && account == currentAccount() else {
             return false
         }
         if editingNote != nil && !hasTextChanges {
-            return hasVisibilityChanges || hasColorChanges
+            return hasChanges
         }
         guard !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return false
@@ -101,6 +105,7 @@ final class BibleReaderNoteDraft: Identifiable {
         content = ""
         isPublic = false
         colorHex = nil
+        tags = []
         editingNote = nil
         showingSaveError = false
         showingDiscardConfirmation = false
@@ -116,6 +121,19 @@ final class BibleReaderNoteDraft: Identifiable {
         content = note.content
         isPublic = note.status == .public
         colorHex = note.color
+        tags = note.tags ?? []
+    }
+
+    /// Toggles an existing label without changing its spelling.
+    func toggleTag(_ label: String) {
+        guard !isBusy && validateAccount() else {
+            return
+        }
+        if tags.contains(label) {
+            tags.removeAll { $0 == label }
+        } else {
+            tags.append(label)
+        }
     }
 
     /// Reselecting the saved swatch restores its original encoding and opacity.
@@ -164,6 +182,7 @@ final class BibleReaderNoteDraft: Identifiable {
                 content = ""
                 isPublic = false
                 colorHex = nil
+                tags = []
             }
             editingNote = nil
         }
@@ -185,12 +204,14 @@ final class BibleReaderNoteDraft: Identifiable {
             let update = YouVersionNoteUpdate(
                 content: hasTextChanges ? content : nil,
                 color: hasColorChanges ? (colorHex.map { .value($0) } ?? .clear) : nil,
+                tags: hasTagChanges ? (tags.isEmpty ? .clear : .value(tags)) : nil,
                 status: hasVisibilityChanges ? status : nil
             )
             isSaved = await perform(authorize: authorize) { try await self.updateNote(editingNote.id, update) }
         } else {
             let request = YouVersionNoteCreateRequest(
-                content: content, status: status, requestID: requestID, color: colorHex, references: references
+                content: content, status: status, requestID: requestID, color: colorHex, references: references,
+                tags: tags.isEmpty ? nil : tags
             )
             isSaved = await perform(authorize: authorize) { try await self.createNote(request) }
         }
@@ -201,15 +222,17 @@ final class BibleReaderNoteDraft: Identifiable {
         return true
     }
 
-    // Validation also invalidates and cancels account-owned state on failure.
-    // swiftlint:disable:next var_over_func
-    private func validateAccount() -> Bool {
+    // swiftlint:disable var_over_func
+    /// Invalidates the draft and cancels account-owned work when the account changes.
+    func validateAccount() -> Bool {
         guard !isInvalidated && account == currentAccount() else {
             invalidate()
             return false
         }
         return true
     }
+
+    // swiftlint:enable var_over_func
 
     private func perform(
         authorize: @escaping @MainActor () async throws -> Void,
