@@ -29,11 +29,23 @@ public struct YouVersionTag: Decodable, Equatable, Identifiable, Sendable {
 public struct YouVersionTagCollection: Decodable, Equatable, Sendable {
     public let tags: [YouVersionTag]
     public let totalSize: Int?
+    /// Pass this opaque token unchanged to the next request. Nil means there are no more pages.
     public let nextPageToken: String?
 
     private enum CodingKeys: String, CodingKey {
         case tags = "data"
         case totalSize = "total_size"
         case nextPageToken = "next_page_token"
+    }
+}
+
+extension YouVersionTagCollection {
+    /// Treats missing, null and empty continuation tokens as the end of pagination.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        tags = try container.decode([YouVersionTag].self, forKey: .tags)
+        totalSize = try container.decodeIfPresent(Int.self, forKey: .totalSize)
+        let token = try container.decodeIfPresent(String.self, forKey: .nextPageToken)
+        nextPageToken = token == "" ? nil : token
     }
 }

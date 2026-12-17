@@ -13,6 +13,13 @@ struct TagsAPITests {
       {"bible_id":111,"passage_id":"JHN.3.16"},{"bible_id":59,"passage_id":"JHN.3.17-19"}]}
     """
 
+    @Test(arguments: ["", " ", "a+b/c=="])
+    func onlyEmptyContinuationTokensBecomeNil(token: String) throws {
+        let data = Data(#"{"data":[],"next_page_token":"\#(token)"}"#.utf8)
+        let page = try JSONDecoder().decode(YouVersionTagCollection.self, from: data)
+        #expect(page.nextPageToken == (token.isEmpty ? nil : token))
+    }
+
     @Test
     func filteredCollectionPreservesPageTokenAndPassages() async throws {
         let (session, token) = HTTPMocking.makeSession()
