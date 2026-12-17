@@ -296,7 +296,7 @@ final class BibleReaderViewModel: ReaderThemeProviding {
     static var signInPermissions: [String] {
         Set(YouVersionPlatformConfiguration.authData?.permissionValues ?? [])
             .union(dataExchangePermissions)
-            .union([YouVersionAPI.Users.readNotesPermission, YouVersionAPI.Users.writeNotesPermission])
+            .union([YouVersionAPI.Users.readNotesPermission, YouVersionAPI.Users.writeNotesPermission, YouVersionAPI.Users.readTagsPermission])
             .union(["profile"])
             .sorted()
     }

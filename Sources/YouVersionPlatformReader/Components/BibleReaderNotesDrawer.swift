@@ -40,6 +40,10 @@ struct BibleReaderNotesDrawer: View {
                     .focused($isEditing)
                     .accessibilityIdentifier("notes.content")
                     .disabled(draft.isBusy)
+                NoteTagRow(draft: draft) {
+                    try await authorize(permission: YouVersionAPI.Users.readTagsPermission)
+                }
+                .disabled(draft.isBusy)
                 ScrollView(.horizontal, showsIndicators: false) {
                     let selectedRGB = draft.colorHex.flatMap(Color.rgbValue(fromHex:))
                     BibleReaderHighlightColors(
@@ -193,7 +197,11 @@ struct BibleReaderNotesDrawer: View {
     }
 
     private func authorize() async throws {
-        if YouVersionAPI.hasPermission(BibleReaderViewModel.notesPermission), await YouVersionAPI.hasValidToken() {
+        try await authorize(permission: BibleReaderViewModel.notesPermission)
+    }
+
+    private func authorize(permission: String) async throws {
+        if YouVersionAPI.hasPermission(permission), await YouVersionAPI.hasValidToken() {
             return
         }
         guard YouVersionPlatformConfiguration.isSignInEnabled else {
@@ -205,7 +213,7 @@ struct BibleReaderNotesDrawer: View {
 #else
         let result = try await YouVersionAPI.Users.signIn(permissions: permissions)
 #endif
-        guard result.permissionValues.contains(BibleReaderViewModel.notesPermission) else {
+        guard result.permissionValues.contains(permission) else {
             throw YouVersionAPIError.notPermitted
         }
     }
@@ -287,6 +295,9 @@ private struct SavedNoteCard: View {
                 SavedNoteText(text: note.content, cardTitle: titleText)
             }
             HStack(spacing: 4) {
+                if let tags = note.tags, !tags.isEmpty {
+                    SavedNoteTags(tags: tags)
+                }
                 Spacer(minLength: 8)
                 if let color = note.color {
                     Circle()

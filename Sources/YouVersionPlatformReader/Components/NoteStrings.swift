@@ -1,6 +1,9 @@
 import YouVersionPlatformUI
 
 enum NoteStrings {
+    static let tag = String(localized: "notesTag", defaultValue: "Tag", bundle: .YouVersionUIBundle)
+    static let tags = String(localized: "notesTags", defaultValue: "Tags", bundle: .YouVersionUIBundle)
+    static let addTag = String(localized: "notesAddTag", defaultValue: "Add Tag", bundle: .YouVersionUIBundle)
     static let previouslySaved = String.localized("notesPreviouslySaved")
     // TODO: Use the shared key when its placeholder and translations describe a passage.
     static let addedNote = "You added a note on %@"

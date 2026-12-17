@@ -158,5 +158,6 @@ struct BibleReaderNotesAuthenticationTests {
         #expect(BibleReaderViewModel.signInPermissions.contains("highlights"))
         #expect(BibleReaderViewModel.signInPermissions.contains(YouVersionAPI.Users.readNotesPermission))
         #expect(BibleReaderViewModel.signInPermissions.contains(YouVersionAPI.Users.writeNotesPermission))
+        #expect(BibleReaderViewModel.signInPermissions.contains(YouVersionAPI.Users.readTagsPermission))
     }
 }
