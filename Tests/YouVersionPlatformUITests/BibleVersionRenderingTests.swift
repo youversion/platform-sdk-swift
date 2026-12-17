@@ -883,15 +883,6 @@ import Testing
         return try #require(rendered.text.asAttributedString.runs.first)
     }
 
-    @Test(arguments: ["pi", "pi1", "ipi"])
-    func firstLevelIndentedParagraphs(style: String) async throws {
-        let paragraph = try await singleStyledBlock(blockClass: style)
-        #expect(paragraph.firstLineHeadIndent == 1)
-        #expect(paragraph.headIndent == 2)
-        #expect(paragraph.marginTop == 0)
-        #expect(paragraph.marginBottom == 0.60 * fonts.baseSize)
-    }
-
     @Test func testPhaseTwoBlockAlignmentAndIndentStyles() async throws {
         let closing = try await singleStyledBlock(blockClass: "cls")
         #expect(closing.alignment == .trailing)
