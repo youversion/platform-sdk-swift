@@ -63,6 +63,24 @@ public enum URLBuilder {
         url(pathSegments: ["v1", "images", id])
     }
 
+    /// Encodes a tag label as one path segment and keeps passage filters paired.
+    static func tagsURL(
+        label: String? = nil, passage: TagPassage? = nil, pageSize: Int? = nil,
+        pageToken: String? = nil, requestID: UUID? = nil
+    ) -> URL? {
+        var path = ["v1-beta", "tags"]
+        if let label { path.append(label) }
+        var queryItems: [URLQueryItem] = []
+        if let passage {
+            queryItems.append(URLQueryItem(name: "bible_id", value: String(passage.bibleID)))
+            queryItems.append(URLQueryItem(name: "passage_id", value: passage.passageID))
+        }
+        if let pageSize { queryItems.append(URLQueryItem(name: "page_size", value: String(pageSize))) }
+        if let pageToken { queryItems.append(URLQueryItem(name: "page_token", value: pageToken)) }
+        if let requestID { queryItems.append(URLQueryItem(name: "request_id", value: requestID.uuidString)) }
+        return url(pathSegments: path, queryItems: queryItems)
+    }
+
     /// Returns the Notes collection URL, preserving the opaque continuation token.
     static func notesURL(bibleID: Int?, passageID: String?, pageSize: Int?, pageToken: String?) -> URL? {
         var queryItems: [URLQueryItem] = []
