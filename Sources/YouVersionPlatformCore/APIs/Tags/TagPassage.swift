@@ -4,9 +4,6 @@ import Foundation
 struct TagPassage: Codable {
     let reference: BibleReference
 
-    var passageID: String { reference.compactPassageID }
-    var bibleID: Int { reference.versionId }
-
     /// Validates a verse or contiguous range before sending it to the Tags API.
     init(_ reference: BibleReference) throws {
         guard reference.isValidCompactPassage() else {
@@ -25,6 +22,9 @@ struct TagPassage: Codable {
         }
         self.reference = reference
     }
+
+    var passageID: String { reference.compactPassageID }
+    var bibleID: Int { reference.versionId }
 
     /// Encodes the version and passage as a pair.
     func encode(to encoder: any Encoder) throws {

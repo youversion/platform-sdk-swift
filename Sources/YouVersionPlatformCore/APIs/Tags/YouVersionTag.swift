@@ -9,9 +9,6 @@ public struct YouVersionTag: Decodable, Equatable, Identifiable, Sendable {
     public let status: Status
     public let references: [BibleReference]
 
-    /// The unescaped label identifies the tag for the signed-in user.
-    public var id: String { label }
-
     /// Decodes each passage independently, preserving the order and boundaries returned by the API.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -19,6 +16,9 @@ public struct YouVersionTag: Decodable, Equatable, Identifiable, Sendable {
         status = try container.decode(Status.self, forKey: .status)
         references = try container.decode([TagPassage].self, forKey: .passages).map(\.reference)
     }
+
+    /// The unescaped label identifies the tag for the signed-in user.
+    public var id: String { label }
 
     private enum CodingKeys: String, CodingKey {
         case label, status, passages
