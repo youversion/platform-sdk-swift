@@ -7,8 +7,10 @@ import YouVersionPlatformCore
 @Observable
 final class BibleReaderNoteTags {
     private var labels: [String] = []
-    private(set) var isLoading = false
+    private var loadingID: UUID?
     private(set) var hasLoadFailed = false
+
+    var isLoading: Bool { loadingID != nil }
 
     /// Passage tags can contain commas, but the Notes API excludes them.
     static func isValidLabel(_ label: String) -> Bool {
@@ -34,11 +36,11 @@ final class BibleReaderNoteTags {
             try await YouVersionAPI.Tags.tags(pageSize: 99, pageToken: token)
         }
     ) async {
-        guard !isLoading else {
-            return
+        let requestID = UUID()
+        loadingID = requestID
+        defer {
+            if loadingID == requestID { loadingID = nil }
         }
-        isLoading = true
-        defer { isLoading = false }
         hasLoadFailed = false
         labels = []
         var token: String?
@@ -49,6 +51,9 @@ final class BibleReaderNoteTags {
         do {
             repeat {
                 let page = try await fetch(token)
+                guard loadingID == requestID else {
+                    return
+                }
                 guard !Task.isCancelled && draft.validateAccount() && hasAccess() else {
                     labels = []
                     return
@@ -60,6 +65,9 @@ final class BibleReaderNoteTags {
                 }
             } while token != nil
         } catch {
+            guard loadingID == requestID else {
+                return
+            }
             guard !Task.isCancelled && draft.validateAccount() && hasAccess() else {
                 labels = []
                 return

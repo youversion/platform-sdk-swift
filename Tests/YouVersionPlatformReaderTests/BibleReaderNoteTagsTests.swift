@@ -113,6 +113,25 @@ struct BibleReaderNoteTagsTests {
         #expect(tags.suggestions(for: draft) == ["hope"])
     }
 
+    @Test(arguments: [false, true])
+    func supersededLoadCannotReplaceNewerSuggestions(fails: Bool) async {
+        let draft = BibleReaderNoteDraft(references: [verse], referenceTitle: "", account: nil, currentAccount: { nil })
+        let tags = BibleReaderNoteTags()
+        await tags.load(for: draft, hasAccess: { true }) { _ in
+            await tags.load(for: draft, hasAccess: { true }) { _ in
+                let json = #"{"data":[{"label":"latest","status":"private","passages":[]}]}"#
+                return try JSONDecoder().decode(YouVersionTagCollection.self, from: Data(json.utf8))
+            }
+            if fails {
+                throw YouVersionAPIError.notPermitted
+            }
+            return try page("stale")
+        }
+        #expect(tags.suggestions(for: draft) == ["latest"])
+        #expect(!tags.hasLoadFailed)
+        #expect(!tags.isLoading)
+    }
+
     private func note() throws -> YouVersionNote {
         let json = #"{"id":"original","content":"Original","status":"private","tags":["obedience","love"]}"#
         return try JSONDecoder().decode(YouVersionNote.self, from: Data(json.utf8))

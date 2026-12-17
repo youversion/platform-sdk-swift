@@ -31,10 +31,13 @@ struct NoteTagRow: View {
         .fixedSize(horizontal: false, vertical: true)
         .buttonStyle(.plain)
         .task(id: hasAccess) { await suggestions.load(for: draft) }
-        .onReceive(NotificationCenter.default.publisher(for: YouVersionPlatformConfiguration.authDataDidChangeNotification)) { _ in
-            hasAccess = YouVersionAPI.hasPermission(YouVersionAPI.Users.readTagsPermission)
-            if !hasAccess {
-                suggestions = BibleReaderNoteTags()
+        .task {
+            let changes = NotificationCenter.default.notifications(named: YouVersionPlatformConfiguration.authDataDidChangeNotification)
+            for await _ in changes {
+                hasAccess = YouVersionAPI.hasPermission(YouVersionAPI.Users.readTagsPermission)
+                if !hasAccess {
+                    suggestions = BibleReaderNoteTags()
+                }
             }
         }
         .sheet(isPresented: $showingTags) {
