@@ -81,7 +81,7 @@ private struct NoteTagPicker: View {
     @State private var input = ""
 
     private var label: String { input.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var canAdd: Bool { !label.isEmpty && !label.contains(",") && !draft.tags.contains(label) }
+    private var canAdd: Bool { BibleReaderNoteTags.isValidLabel(label) && !draft.tags.contains(label) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -124,7 +124,7 @@ private struct NoteTagPicker: View {
                     }
                     if suggestions.isLoading {
                         ProgressView()
-                    } else if suggestions.failed {
+                    } else if suggestions.hasLoadFailed {
                         Button(String.localized("retry")) {
                             Task { await suggestions.load(for: draft) }
                         }

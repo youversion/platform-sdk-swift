@@ -6,9 +6,14 @@ import YouVersionPlatformCore
 @MainActor
 @Observable
 final class BibleReaderNoteTags {
-    private(set) var labels: [String] = []
+    private var labels: [String] = []
     private(set) var isLoading = false
-    private(set) var failed = false
+    private(set) var hasLoadFailed = false
+
+    /// Passage tags can contain commas, but the Notes API excludes them.
+    static func isValidLabel(_ label: String) -> Bool {
+        !label.contains(",") && !label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
 
     /// Keeps the server's order and includes labels found only on notes.
     func suggestions(for draft: BibleReaderNoteDraft, selectedFirst: Bool = false) -> [String] {
@@ -16,7 +21,7 @@ final class BibleReaderNoteTags {
             return []
         }
         var seen = Set<String>()
-        let available = labels + draft.savedNotes.flatMap { $0.tags ?? [] }
+        let available = labels + draft.savedNotes.flatMap { $0.tags ?? [] }.filter(Self.isValidLabel)
         return (selectedFirst ? draft.tags + available : available + draft.tags)
             .filter { seen.insert($0).inserted }
     }
@@ -34,25 +39,38 @@ final class BibleReaderNoteTags {
         }
         isLoading = true
         defer { isLoading = false }
-        failed = false
+        hasLoadFailed = false
         labels = []
         var token: String?
-        var seen = Set<String>()
+        var visitedTokens = Set<String>()
+        guard !Task.isCancelled && draft.validateAccount() && hasAccess() else {
+            return
+        }
         do {
             repeat {
-                guard !Task.isCancelled, draft.validateAccount(), hasAccess() else {
-                    return
-                }
                 let page = try await fetch(token)
-                guard !Task.isCancelled, draft.validateAccount(), hasAccess() else {
+                guard !Task.isCancelled && draft.validateAccount() && hasAccess() else {
                     labels = []
                     return
                 }
-                labels.append(contentsOf: page.tags.map(\.label))
+                labels += page.tags.map(\.label).filter(Self.isValidLabel)
                 token = page.nextPageToken
-            } while token.map({ seen.insert($0).inserted }) == true
+                if let token, !visitedTokens.insert(token).inserted {
+                    throw URLError(.badServerResponse)
+                }
+            } while token != nil
         } catch {
-            failed = !Task.isCancelled && draft.validateAccount() && hasAccess()
+            guard !Task.isCancelled && draft.validateAccount() && hasAccess() else {
+                labels = []
+                return
+            }
+            switch error {
+            case YouVersionAPIError.notPermitted, YouVersionAPIError.missingAuthentication:
+                labels = []
+            default:
+                break
+            }
+            hasLoadFailed = true
         }
     }
 }

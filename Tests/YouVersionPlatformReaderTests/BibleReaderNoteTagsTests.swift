@@ -67,6 +67,7 @@ struct BibleReaderNoteTagsTests {
             tokens.append(token)
             return try page(token == nil ? "promise" : "love")
         }
+        #expect(tags.hasLoadFailed)
         #expect(tokens == [nil, "next"])
         #expect(tags.suggestions(for: draft, selectedFirst: true) == ["new", "promise", "love", "obedience"])
         #expect(tags.suggestions(for: draft) == ["promise", "love", "obedience", "new"])
@@ -81,7 +82,7 @@ struct BibleReaderNoteTagsTests {
             return try page("hidden")
         }
         await tags.load(for: draft, hasAccess: { true }) { _ in throw URLError(.timedOut) }
-        #expect(tags.failed)
+        #expect(tags.hasLoadFailed)
         draft.toggleTag("manual")
         draft.content = "Reflection"
         #expect(draft.canSave)
@@ -90,6 +91,26 @@ struct BibleReaderNoteTagsTests {
             return try page("hidden")
         }
         #expect(tags.suggestions(for: draft).isEmpty)
+    }
+
+    @Test
+    func suggestionsExcludeInvalidLabelsAndRetryAfterPermissionFailure() async {
+        let draft = BibleReaderNoteDraft(references: [verse], referenceTitle: "", account: nil, currentAccount: { nil })
+        let tags = BibleReaderNoteTags()
+        await tags.load(for: draft, hasAccess: { true }) { token in
+            guard token == nil else {
+                throw YouVersionAPIError.notPermitted
+            }
+            return try page("hidden")
+        }
+        #expect(tags.hasLoadFailed)
+        #expect(tags.suggestions(for: draft).isEmpty)
+        await tags.load(for: draft, hasAccess: { true }) { _ in
+            let json = #"{"data":[{"label":"a,b","status":"private","passages":[]},{"label":"hope","status":"private","passages":[]}]}"#
+            return try JSONDecoder().decode(YouVersionTagCollection.self, from: Data(json.utf8))
+        }
+        #expect(!tags.hasLoadFailed)
+        #expect(tags.suggestions(for: draft) == ["hope"])
     }
 
     private func note() throws -> YouVersionNote {
