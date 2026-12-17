@@ -67,7 +67,7 @@ private struct ReaderLyricsTextArea: View {
                             .padding()
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     case .success(nil), .failure:
-                        Text(String.localized("bibleText.connectionIssue"))
+                        Text(String.localized("offlineConnectionLostMessage"))
                             .padding()
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }

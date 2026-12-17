@@ -47,14 +47,9 @@ struct BibleVersionsLanguagesView: View {
                 Divider()
             } else {
                 Picker("", selection: $selectedSegment) {
-                    let allMsg = String(
-                        format: String.localized("languageList.allWithCount"),
-                        availableLanguageTags.count,
-                        String.localized("all")
-                    )
                     Text(String.localized("suggested"))
                         .tag(Segment.suggested)
-                    Text(allMsg)
+                    Text(String.localized("allLanguagesTab").replacingOccurrences(of: "{{count}}", with: String(availableLanguageTags.count)))
                         .tag(Segment.all)
                 }
                 .pickerStyle(.segmented)
