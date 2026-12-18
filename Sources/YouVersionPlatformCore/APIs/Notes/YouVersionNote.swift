@@ -91,11 +91,21 @@ public struct YouVersionNote: Codable, Equatable, Identifiable, Sendable {
 /// One page of notes, newest first. The API does not return a total count.
 public struct YouVersionNoteCollection: Codable, Equatable, Sendable {
     public let notes: [YouVersionNote]
-    /// Pass this opaque token unchanged to the next collection request.
+    /// Pass this opaque token unchanged to the next request. Nil means there are no more pages.
     public let nextPageToken: String?
 
     private enum CodingKeys: String, CodingKey {
         case notes = "data"
         case nextPageToken = "next_page_token"
+    }
+}
+
+extension YouVersionNoteCollection {
+    /// Treats missing, null and empty continuation tokens as the end of pagination.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        notes = try container.decode([YouVersionNote].self, forKey: .notes)
+        let token = try container.decodeIfPresent(String.self, forKey: .nextPageToken)
+        nextPageToken = token == "" ? nil : token
     }
 }
