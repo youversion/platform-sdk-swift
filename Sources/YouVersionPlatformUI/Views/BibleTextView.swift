@@ -375,7 +375,7 @@ public struct BibleTextView: View {
                 HStack {
                     Image(systemName: "wifi.slash")
                         .padding()
-                    Text(String.localized("bibleText.connectionIssue"))
+                    Text(String.localized("offlineConnectionLostMessage"))
                 }
             }
         }
