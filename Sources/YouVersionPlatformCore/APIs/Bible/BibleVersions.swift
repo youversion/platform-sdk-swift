@@ -25,37 +25,20 @@ public extension YouVersionAPI.Bible {
         let range = languageTag == nil ? [] : [languageTag!]
 
         var allResults: [BibleVersion] = []
-        var pageToken: String?
+        var pagination = Pagination()
 
         repeat {
-            guard let url = URLBuilder.versionsURL(languageRanges: range, pageSize: 99, pageToken: pageToken) else {
+            guard let url = URLBuilder.versionsURL(languageRanges: range, pageSize: 99, pageToken: pagination.pageToken) else {
                 throw URLError(.badURL)
             }
 
-            let request = YouVersionAPI.urlRequest(with: url, accessToken: accessToken, session: session)
-            let (data, response) = try await YouVersionAPI.response(for: request, session: session)
-
-            guard let httpResponse = response as? HTTPURLResponse else {
-                YouVersionPlatformLogger.error("unexpected response type", category: "BibleVersions")
-                throw YouVersionAPIError.invalidResponse
+            guard let data = try await YouVersionAPI.dataIfPresent(at: url, accessToken: accessToken, session: session) else {
+                break
             }
-
-            guard httpResponse.statusCode == 200 || httpResponse.statusCode == 204 else {
-                YouVersionPlatformLogger.error("error in findVersions: \(httpResponse.statusCode)", category: "BibleVersions")
-                throw YouVersionAPI.error(for: httpResponse, data: data)
-            }
-
-            if httpResponse.statusCode == 204 {
-                pageToken = nil
-            } else {
-                let responseObject = try JSONDecoder().decode(BibleVersionsResponse.self, from: data)
-                allResults.append(contentsOf: responseObject.data)
-                pageToken = responseObject.nextPageToken
-                if responseObject.data.isEmpty {
-                    pageToken = nil
-                }
-            }
-        } while pageToken != nil
+            let page = try JSONDecoder().decode(BibleVersionsResponse.self, from: data)
+            allResults.append(contentsOf: page.data)
+            try pagination.advance(to: page.nextPageToken)
+        } while pagination.pageToken != nil
 
         return allResults
     }

@@ -73,36 +73,43 @@ public extension YouVersionAPI {
                 throw YouVersionAPIError.missingAuthentication
             }
 
-            guard let url = URLBuilder.highlightsURL(bibleId: bibleId, passageId: passageId) else {
-                throw URLError(.badURL)
-            }
+            var highlights: [HighlightResponse] = []
+            var pagination = Pagination()
+            repeat {
+                guard let url = URLBuilder.highlightsURL(bibleId: bibleId, passageId: passageId, pageToken: pagination.pageToken) else {
+                    throw URLError(.badURL)
+                }
 
-            let request = YouVersionAPI.urlRequest(
-                with: url,
-                accessToken: accessToken,
-                session: session,
-                cachePolicy: .reloadIgnoringLocalCacheData
-            )
-            let (data, response) = try await YouVersionAPI.response(for: request, session: session)
+                let request = YouVersionAPI.urlRequest(
+                    with: url,
+                    accessToken: accessToken,
+                    session: session,
+                    cachePolicy: .reloadIgnoringLocalCacheData
+                )
+                let (data, response) = try await YouVersionAPI.response(for: request, session: session)
 
-            guard let httpResponse = response as? HTTPURLResponse else {
-                throw URLError(.badServerResponse)
-            }
+                guard let httpResponse = response as? HTTPURLResponse else {
+                    throw URLError(.badServerResponse)
+                }
 
-            if httpResponse.statusCode == 204 {
-                return []
-            }
+                if httpResponse.statusCode == 204 {
+                    break
+                }
 
-            guard httpResponse.statusCode >= 200 && httpResponse.statusCode < 300 else {
-                YouVersionPlatformLogger.error("highlights: unexpected status code \(httpResponse.statusCode)", category: "Highlights")
-                return nil
-            }
+                guard httpResponse.statusCode >= 200 && httpResponse.statusCode < 300 else {
+                    YouVersionPlatformLogger.error("highlights: unexpected status code \(httpResponse.statusCode)", category: "Highlights")
+                    return nil
+                }
 
-            guard let decodedResponse = try? JSONDecoder().decode(HighlightPaginatedResponse.self, from: data) else {
-                throw URLError(.badServerResponse)
-            }
+                guard let decodedResponse = try? JSONDecoder().decode(HighlightPaginatedResponse.self, from: data) else {
+                    throw URLError(.badServerResponse)
+                }
 
-            return decodedResponse.data
+                highlights.append(contentsOf: decodedResponse.data)
+                try pagination.advance(to: decodedResponse.nextPageToken)
+            } while pagination.pageToken != nil
+
+            return highlights
         }
 
         @available(*, deprecated, renamed: "highlights(bibleId:passageId:accessToken:session:)")

@@ -91,39 +91,29 @@ public extension YouVersionAPI {
             let accessToken = providedToken ?? YouVersionPlatformConfiguration.accessToken
 
             var allResults: [LanguageOverview] = []
-            var pageToken: String?
+            var pagination = Pagination()
 
             repeat {
                 guard let url = URLBuilder.languagesURL(
                     country: country,
                     fields: fields,
                     pageSize: (1...3).contains(fields.count) ? nil : 99,
-                    pageToken: pageToken
+                    pageToken: pagination.pageToken
                 )
                 else {
                     throw URLError(.badURL)
                 }
 
-                var request = YouVersionAPI.urlRequest(with: url, accessToken: accessToken, session: session)
-                if let preferredLanguage {
-                    request.setValue(preferredLanguage, forHTTPHeaderField: "Accept-Language")
+                guard let data = try await YouVersionAPI.dataIfPresent(
+                    at: url, accessToken: accessToken, session: session,
+                    headers: preferredLanguage.map { ["Accept-Language": $0] } ?? [:]
+                ) else {
+                    break
                 }
-                let (data, response) = try await YouVersionAPI.response(for: request, session: session)
-
-                guard let httpResponse = response as? HTTPURLResponse else {
-                    YouVersionPlatformLogger.error("unexpected response type", category: "Languages")
-                    throw YouVersionAPIError.invalidResponse
-                }
-
-                guard httpResponse.statusCode == 200 else {
-                    YouVersionPlatformLogger.error("error in languages: \(httpResponse.statusCode)", category: "Languages")
-                    throw YouVersionAPI.error(for: httpResponse, data: data)
-                }
-
-                let responseObject = try JSONDecoder().decode(LanguagesResponse.self, from: data)
-                allResults.append(contentsOf: responseObject.data)
-                pageToken = responseObject.nextPageToken
-            } while pageToken != nil
+                let page = try JSONDecoder().decode(LanguagesResponse.self, from: data)
+                allResults.append(contentsOf: page.data)
+                try pagination.advance(to: page.nextPageToken)
+            } while pagination.pageToken != nil
 
             return allResults
         }
