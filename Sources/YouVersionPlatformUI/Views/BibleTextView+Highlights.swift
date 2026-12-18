@@ -2,7 +2,7 @@ import SwiftUI
 import YouVersionPlatformCore
 
 extension View {
-    /// Draws Bible highlights and verse indicator backgrounds using the same line-height bands.
+    /// Draws Bible highlights, verse indicator backgrounds, and verse decorations using the same line-height bands.
     /// Highlights outside the focused verse are dimmed.
     ///
     /// On iOS 17 and earlier, this returns the view unchanged.
@@ -11,12 +11,20 @@ extension View {
     ///   - lineSpacing: The space between lines, half of which a highlight extends above its first line and below its last.
     ///   - focusedReference: The focused verse, or `nil` to show every highlight at full strength.
     ///   - hasIndicators: Whether to collect customized verse-number backgrounds from the layout.
-    func highlightLayer(textOptions: BibleTextOptions, lineSpacing: CGFloat, focusedReference: BibleReference?, hasIndicators: Bool = false) -> some View {
+    ///   - hasDecorations: Whether to collect verse decorations from the layout.
+    func highlightLayer(
+        textOptions: BibleTextOptions,
+        lineSpacing: CGFloat,
+        focusedReference: BibleReference?,
+        hasIndicators: Bool = false,
+        hasDecorations: Bool = false
+    ) -> some View {
         modifier(BibleTextView.HighlightLayerModifier(
             textOptions: textOptions,
             lineSpacing: lineSpacing,
             focusedReference: focusedReference,
-            hasIndicators: hasIndicators
+            hasIndicators: hasIndicators,
+            hasDecorations: hasDecorations
         ))
     }
 }
@@ -27,18 +35,24 @@ extension BibleTextView {
         let lineSpacing: CGFloat
         let focusedReference: BibleReference?
         let hasIndicators: Bool
+        let hasDecorations: Bool
 
         func body(content: Content) -> some View {
             if #available(iOS 18.0, *) {
+                let padding = textOptions.fontSize * 0.2
+                let cornerRadius = textOptions.fontSize * 0.25
                 content.backgroundPreferenceValue(Text.LayoutKey.self) { layouts in
                     HighlightLayer(
                         layouts: layouts,
                         lineSpacing: lineSpacing,
-                        padding: textOptions.fontSize * 0.2,
-                        cornerRadius: textOptions.fontSize * 0.25,
+                        padding: padding,
+                        cornerRadius: cornerRadius,
                         dimmedHighlightOpacity: BibleTextView.dimmedTextOpacity,
                         dimProgress: focusedReference == nil ? 0 : 1,
-                        hasIndicators: hasIndicators
+                        hasIndicators: hasIndicators,
+                        decorationMetrics: hasDecorations ? DecorationMetrics(
+                            fontSize: textOptions.fontSize, lineSpacing: lineSpacing, padding: padding, cornerRadius: cornerRadius
+                        ) : nil
                     )
                     .animation(BibleTextView.focusAnimation, value: focusedReference)
                 }
@@ -57,6 +71,7 @@ extension BibleTextView {
         let dimmedHighlightOpacity: CGFloat
         let dimProgress: CGFloat
         let hasIndicators: Bool
+        let decorationMetrics: DecorationMetrics?
         @Environment(\.layoutDirection) private var layoutDirection
         @Environment(\.displayScale) private var displayScale
 
@@ -84,12 +99,23 @@ extension BibleTextView {
                         }
                     }
                 } : []
-                let overflow = max(padding, indicators.lazy.map { $0.indicator.style.backgroundPadding }.max() ?? 0) + lineSpacing
+                let decorations = decorationMetrics.map { metrics in
+                    BibleTextView.decorationPaths(
+                        for: blocks.map { $0.compactMap(\.decoration) }, metrics: metrics, layoutDirection: layoutDirection
+                    )
+                } ?? []
+                let overflow = max(
+                    padding,
+                    indicators.lazy.map { $0.indicator.style.backgroundPadding }.max() ?? 0,
+                    decorationMetrics?.overflow ?? 0
+                ) + lineSpacing
                 BackgroundCanvas(
                     highlights: highlights,
                     indicators: indicators.map { indicator in
                         (background: indicator, path: RoundedRectangle(cornerRadius: cornerRadius).path(in: indicator.bounds))
                     },
+                    decorations: decorations,
+                    decorationLineWidth: decorationMetrics?.lineWidth ?? 0,
                     overflow: overflow,
                     dimmedHighlightOpacity: dimmedHighlightOpacity, dimProgress: dimProgress
                 )
@@ -103,6 +129,7 @@ extension BibleTextView {
         private struct BackgroundLine {
             let highlight: HighlightLine<Color>
             let indicators: [IndicatorBackground]
+            let decoration: DecoratedLine?
         }
 
         private func blocks(in proxy: GeometryProxy) -> [[BackgroundLine]] {
@@ -117,8 +144,11 @@ extension BibleTextView {
                             }
                             return IndicatorBackground(indicator: indicator, bounds: run.typographicBounds.rect.offsetBy(dx: origin.x, dy: origin.y))
                         }) : []
+                        let decoration = decorationMetrics == nil ? nil : BibleTextView.decoratedLine(line, origin: origin)
                         guard line.contains(where: { $0[RenderHowAttribute.self]?.highlightColor != nil }) else {
-                            return BackgroundLine(highlight: HighlightLine<Color>(bounds: bounds, runs: []), indicators: indicators)
+                            return BackgroundLine(
+                                highlight: HighlightLine<Color>(bounds: bounds, runs: []), indicators: indicators, decoration: decoration
+                            )
                         }
                         let contentRects = line.lazy
                             .filter { $0[RenderHowAttribute.self]?.isIndent != true }
@@ -147,7 +177,7 @@ extension BibleTextView {
                                 )
                             }
                         )
-                        return BackgroundLine(highlight: highlight, indicators: indicators)
+                        return BackgroundLine(highlight: highlight, indicators: indicators, decoration: decoration)
                     }
                 }
                 .filter { !$0.isEmpty }
@@ -161,6 +191,8 @@ extension BibleTextView {
     private struct BackgroundCanvas: View, Animatable {
         let highlights: [(style: Color, path: Path, dimmedArea: Path)]
         let indicators: [(background: IndicatorBackground, path: Path)]
+        let decorations: [(decoration: VerseDecoration, path: Path)]
+        let decorationLineWidth: CGFloat
         let overflow: CGFloat
         let dimmedHighlightOpacity: CGFloat
         var dimProgress: CGFloat
@@ -173,6 +205,7 @@ extension BibleTextView {
         var body: some View {
             let dimProgress = dimProgress
             let dimmedHighlightOpacity = dimmedHighlightOpacity
+            let dimmedOpacity = 1 - dimProgress * (1 - dimmedHighlightOpacity)
             Canvas { context, _ in
                 context.translateBy(x: overflow, y: overflow)
                 for highlight in highlights {
@@ -187,8 +220,15 @@ extension BibleTextView {
                 }
                 for painted in indicators {
                     let indicator = painted.background.indicator
-                    let opacity = indicator.isDimmed ? 1 - dimProgress * (1 - dimmedHighlightOpacity) : 1
-                    context.fill(painted.path, with: .color(indicator.style.backgroundColor.opacity(opacity)))
+                    context.fill(painted.path, with: .color(indicator.style.backgroundColor.opacity(indicator.isDimmed ? dimmedOpacity : 1)))
+                }
+                for painted in decorations {
+                    let decoration = painted.decoration
+                    context.stroke(
+                        painted.path,
+                        with: .color(decoration.style.color.opacity(decoration.isDimmed ? dimmedOpacity : 1)),
+                        style: StrokeStyle(lineWidth: decorationLineWidth, lineCap: .round, lineJoin: .round)
+                    )
                 }
             }
         }
