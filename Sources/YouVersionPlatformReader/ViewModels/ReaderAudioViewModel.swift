@@ -23,6 +23,8 @@ final class ReaderAudioViewModel {
 
     static let sleepTimerOptions = [5, 10, 15, 30, 60, 120].map { Duration.seconds($0 * 60) }
 
+    private static let preferredRecordingKey = "bible-reader-view--audio-bible-stable-id"
+    private let userDefaults: UserDefaults
     @ObservationIgnored private let ownerID = UUID()
     @ObservationIgnored private let playback: BibleAudioPlayback
     private var chapterTransition: ChapterTransition?
@@ -31,8 +33,13 @@ final class ReaderAudioViewModel {
     @ObservationIgnored private let sleepTimer: ReaderAudioSleepTimer
     private var idlePosition: TimeInterval?
 
-    /// Allows tests to control transport and timer expiry independently of the SDK UI.
-    init(playback: BibleAudioPlayback = .shared, sleepTimer: ReaderAudioSleepTimer = ReaderAudioSleepTimer()) {
+    /// Shares playback and remembers explicit narrator choices across Reader sessions.
+    init(
+        playback: BibleAudioPlayback = .shared,
+        sleepTimer: ReaderAudioSleepTimer = ReaderAudioSleepTimer(),
+        userDefaults: UserDefaults = .standard
+    ) {
+        self.userDefaults = userDefaults
         self.playback = playback
         self.sleepTimer = sleepTimer
     }
@@ -120,14 +127,16 @@ final class ReaderAudioViewModel {
                 catalog = try await BibleAudioSource.catalog(for: reference.versionId, session: session)
                 try Task.checkCancellation()
                 self.catalog = catalog
-                preferredRecordingID = nil
+                preferredRecordingID = userDefaults.string(forKey: Self.preferredRecordingKey).flatMap { stableID in
+                    catalog.recordings.first { $0.stableID == stableID }?.id
+                }
             }
             let sources = try await BibleAudioSource.recordings(
                 for: reference,
                 catalog: catalog,
                 selection: selection,
                 session: session,
-                preferredRecordingID: currentRecordingID ?? preferredRecordingID
+                preferredRecordingID: preferredRecordingID ?? currentRecordingID
             ) { source in
                 guard let passage = source.passage(for: reference, verseNumbers: requestedVerses) else {
                     return false
@@ -209,13 +218,19 @@ final class ReaderAudioViewModel {
 
     /// Changes narrator, keeping the current verse when the new recording has a cue for it.
     func selectRecording(id: String) {
-        guard recording?.id != id, let replacement = recordings.first(where: { $0.id == id }) else {
+        guard let replacement = recordings.first(where: { $0.id == id }) else {
+            return
+        }
+        preferredRecordingID = id
+        if let stableID = catalog?.recordings.first(where: { $0.id == id })?.stableID {
+            userDefaults.set(stableID, forKey: Self.preferredRecordingKey)
+        }
+        guard recording?.id != id else {
             return
         }
         let shouldResume = isPlaying
         let verse = displayedVerse?.textReferences.first?.verseStart
         playback.stop(ownerID: ownerID)
-        preferredRecordingID = id
         recording = replacement
         idlePosition = verse.flatMap { number in
             replacement.verses.first { $0.contains(number) }?.startSeconds
