@@ -3,6 +3,23 @@ import Observation
 import YouVersionPlatformCore
 import YouVersionPlatformUI
 
+/// Playback state and commands used by the Reader.
+@MainActor
+protocol ReaderAudioPlaying: AnyObject {
+    var activeOwnerID: UUID? { get }
+    var completedOwnerID: UUID? { get }
+    var isPlaybackRequested: Bool { get }
+    var position: TimeInterval? { get }
+
+    func play(clip: BibleAudioClip, ownerID: UUID, at position: TimeInterval?, rate: Float)
+    func pause(ownerID: UUID)
+    func stop(ownerID: UUID)
+    func seek(clip: BibleAudioClip, ownerID: UUID, to position: TimeInterval)
+    func setRate(_ rate: Float, ownerID: UUID)
+}
+
+extension BibleAudioPlayback: ReaderAudioPlaying {}
+
 /// Owns Reader presentation and narrator selection while sharing the transport with BibleCard.
 @MainActor
 @Observable
@@ -26,7 +43,7 @@ final class ReaderAudioViewModel {
     private static let preferredRecordingKey = "bible-reader-view--audio-bible-stable-id"
     private let userDefaults: UserDefaults
     @ObservationIgnored private let ownerID = UUID()
-    @ObservationIgnored private let playback: BibleAudioPlayback
+    @ObservationIgnored private let playback: any ReaderAudioPlaying
     private var chapterTransition: ChapterTransition?
     @ObservationIgnored private var preferredRecordingID: String?
     @ObservationIgnored private var catalog: BibleAudioSource.Catalog?
@@ -35,7 +52,7 @@ final class ReaderAudioViewModel {
 
     /// Shares playback and remembers explicit narrator choices across Reader sessions.
     init(
-        playback: BibleAudioPlayback = .shared,
+        playback: any ReaderAudioPlaying = BibleAudioPlayback.shared,
         sleepTimer: ReaderAudioSleepTimer = ReaderAudioSleepTimer(),
         userDefaults: UserDefaults = .standard
     ) {
@@ -82,7 +99,8 @@ final class ReaderAudioViewModel {
 
     /// Loads audio for the visible text, requiring verse timings for ranges.
     func update(
-        for request: LoadRequest, selection: YouVersionAudioBibleSelection? = nil, session: URLSession = .shared
+        for request: LoadRequest, selection: YouVersionAudioBibleSelection? = nil,
+        provider: BibleAudioSource.Provider = .live()
     ) async {
         guard !Task.isCancelled else {
             return
@@ -124,7 +142,7 @@ final class ReaderAudioViewModel {
             if let existing = self.catalog, existing.versionID == reference.versionId {
                 catalog = existing
             } else {
-                catalog = try await BibleAudioSource.catalog(for: reference.versionId, session: session)
+                catalog = try await provider.loadCatalog(reference.versionId)
                 try Task.checkCancellation()
                 self.catalog = catalog
                 preferredRecordingID = userDefaults.string(forKey: Self.preferredRecordingKey).flatMap { stableID in
@@ -135,7 +153,7 @@ final class ReaderAudioViewModel {
                 for: reference,
                 catalog: catalog,
                 selection: selection,
-                session: session,
+                provider: provider,
                 preferredRecordingID: preferredRecordingID ?? currentRecordingID
             ) { source in
                 guard let passage = source.passage(for: reference, verseNumbers: requestedVerses) else {

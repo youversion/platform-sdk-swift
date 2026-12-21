@@ -10,6 +10,20 @@ package enum BibleAudioSource {
         package let recordings: [YouVersionAudioBible]
     }
 
+    /// Supplies individual recordings while the source handles selection and concurrent loading.
+    package struct Provider: Sendable {
+        package let loadCatalog: @MainActor @Sendable (Int) async throws -> Catalog
+        let loadRecording: @MainActor @Sendable (BibleReference, YouVersionAudioBible) async throws -> BibleAudioRecording?
+
+        /// Uses the same session for the catalog and its chapter requests.
+        package static func live(session: URLSession = .shared) -> Provider {
+            Provider(
+                loadCatalog: { try await catalog(for: $0, session: session) },
+                loadRecording: { try await recording(for: $0, entry: $1, session: session) }
+            )
+        }
+    }
+
     /// Fetches the first playable recording in catalog or host preference order.
     static func clip(
         for reference: BibleReference,
@@ -73,7 +87,7 @@ package enum BibleAudioSource {
     }
 
     /// Lists recordings in server rank order and preserves the IDs from this listing.
-    package static func catalog(for versionID: Int, session: URLSession = .shared) async throws -> Catalog {
+    private static func catalog(for versionID: Int, session: URLSession = .shared) async throws -> Catalog {
         var entries: [YouVersionAudioBible] = []
         var nextPageToken: String?
         var usedPageTokens: Set<String> = []
@@ -97,7 +111,7 @@ package enum BibleAudioSource {
         for reference: BibleReference,
         catalog: Catalog,
         selection: YouVersionAudioBibleSelection? = nil,
-        session: URLSession = .shared,
+        provider: Provider,
         preferredRecordingID: String? = nil,
         onCandidate: ((BibleAudioRecording) -> Bool)? = nil
     ) async throws -> [BibleAudioRecording] {
@@ -114,7 +128,7 @@ package enum BibleAudioSource {
         let results = await withTaskGroup(of: (Int, BibleAudioRecording?).self) { group in
             for (index, entry) in entries.enumerated() {
                 group.addTask {
-                    (index, try? await recording(for: reference, entry: entry, session: session))
+                    (index, try? await provider.loadRecording(reference, entry))
                 }
             }
             var recordings = [BibleAudioRecording?](repeating: nil, count: entries.count)
