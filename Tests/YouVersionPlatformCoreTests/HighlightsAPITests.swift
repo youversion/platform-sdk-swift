@@ -132,6 +132,34 @@ extension URLRequest {
         #expect(highlights.first?.passageId == "GEN.9.1")
     }
     
+    /// A highlights request never sends a page token, even if the response includes one.
+    @MainActor
+    @Test func highlightsFetchPassageWithoutPagination() async throws {
+        let (session, token) = HTTPMocking.makeSession()
+        defer { HTTPMocking.clear(token: token) }
+
+        var requests: [URLRequest] = []
+        HTTPMocking.setHandler(token: token) { request in
+            requests.append(request)
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            let json = requests.count == 1
+                ? #"{"data":[{"bible_id":1,"passage_id":"GEN.1.1","color":"ff00ff"}],"next_page_token":"unexpected"}"#
+                : #"{"data":[]}"#
+            return (Data(json.utf8), response)
+        }
+
+        let highlights = try await YouVersionAPI.Highlights.highlights(
+            bibleId: 1, passageId: "GEN.1", accessToken: "swift-test-suite", session: session
+        )
+        #expect(requests.count == 1)
+        for request in requests {
+            let url = try #require(request.url)
+            let items = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)
+            #expect(!items.contains { $0.name == "page_token" })
+        }
+        #expect(highlights.map(\.passageId) == ["GEN.1.1"])
+    }
+
     @MainActor
     @Test func testGetHighlightsUnauthorizedReturnsEmpty() async throws {
         let (session, token) = HTTPMocking.makeSession()

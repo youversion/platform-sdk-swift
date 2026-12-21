@@ -279,6 +279,9 @@ private struct HighlightDeleteRequest: Codable {
 
 public struct HighlightPaginatedResponse: Codable, Sendable {
     public let data: [HighlightResponse]
+
+    /// Retained for compatibility. The highlights endpoint returns all highlights for a passage in one response.
+    @available(*, deprecated, message: "Highlights are not paginated. Use data directly.")
     public let nextPageToken: String?
 
     enum CodingKeys: String, CodingKey {
