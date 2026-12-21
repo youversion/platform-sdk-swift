@@ -7,7 +7,7 @@ package enum BibleAudioSource {
     /// The recordings and opaque IDs from a catalog listing for one Bible version.
     package struct Catalog: Sendable {
         package let versionID: Int
-        let recordings: [YouVersionAudioBible]
+        package let recordings: [YouVersionAudioBible]
     }
 
     /// Fetches the first playable recording in catalog or host preference order.
