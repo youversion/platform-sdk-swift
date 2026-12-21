@@ -329,13 +329,14 @@ public enum URLBuilder {
         return url(pathSegments: ["v1", "bibles"], queryItems: queryItems)
     }
 
+    /// Returns the URL for creating or updating highlights with POST or PUT.
     public static var highlightsURL: URL? {
         var components = baseURLComponents
         components.path = "/v1/highlights"
         return components.url
     }
 
-    /// Returns a URL for getting highlights (GET) with query parameters, and create/update with POST
+    /// Returns the URL for fetching all highlights for a passage with GET.
     public static func highlightsURL(bibleId: Int, passageId: String) -> URL? {
         var components = baseURLComponents
         components.path = "/v1/highlights"
