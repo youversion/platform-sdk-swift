@@ -359,7 +359,8 @@ struct ReaderAudioViewModelTests {
         defer { loading.cancel() }
         try await pending.arrival.wait()
         try await started.wait()
-        #expect(playback.playedClips.last == audio.recording?.clip)
+        let playingClip = try #require(audio.recording?.clip)
+        #expect(playback.playedClips.last == playingClip)
         #expect(audio.isAvailable(for: next.reference))
         #expect(audio.isPlaying)
         #expect(!audio.isChangingChapter)
@@ -370,6 +371,9 @@ struct ReaderAudioViewModelTests {
         await loading.value
         #expect(audio.recordings.map(\.id) == ["recording", "alternate", "untimed"])
         #expect(audio.recording?.id == selectedID)
+        #expect(audio.recording?.clip == playingClip)
+        #expect(audio.isPlaying)
+        #expect(playback.playedClips.count == 2)
     }
 
     private func chapter(_ number: Int, versionID: Int = 111) -> ReaderAudioViewModel.LoadRequest {
