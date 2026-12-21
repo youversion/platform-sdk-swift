@@ -7,7 +7,7 @@ import YouVersionPlatformCore
 
 struct AudioBiblesAPITests {
     private let recordingJSON = """
-    {"id":"opaque.recording","title":"Example Audio Bible","dramatized":true,"has_timings":true,
+    {"id":"opaque.recording","stable_id":"saved+id","title":"Example Audio Bible","dramatized":true,"has_timings":true,
     "copyright":"Example Audio Credit","organization_id":"84069737-b409-40cc-95d5-c819edbe9a05",
     "bible_ids":[111,222],"language_tag":"en"}
     """
@@ -50,6 +50,7 @@ struct AudioBiblesAPITests {
         #expect(page.totalSize == 5)
         #expect(page.nextPageToken == "following+page/=")
         let first = try #require(page.data.first)
+        #expect(first.stableID == "saved+id")
         #expect(first.title == "Example Audio Bible")
         #expect(first.isDramatized)
         #expect(first.hasTimings)
@@ -58,15 +59,17 @@ struct AudioBiblesAPITests {
         #expect(first.bibleIDs == [111, 222])
         #expect(first.languageTag == "en")
         let last = try #require(page.data.last)
+        #expect(last.stableID == nil)
         #expect(!last.hasTimings)
         #expect(last.copyright == nil)
         #expect(last.organizationID == nil)
     }
 
     @Test
-    func catalogPreservesLanguageRangesAcrossPages() async throws {
+    func catalogPreservesCombinedFiltersAcrossPages() async throws {
         let (session, token) = HTTPMocking.makeSession()
         defer { HTTPMocking.clear(token: token) }
+        let stableIDs = ["saved+id", "other&key/%= ?"]
         let languageRanges = ["es-MX", "en", "*"]
         let pageToken = "next+opaque/="
         HTTPMocking.setHandler(token: token) { request in
@@ -74,6 +77,8 @@ struct AudioBiblesAPITests {
             let components = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
             let items = try #require(components.queryItems)
             #expect(components.path == "/v1/audio-bibles")
+            #expect(items.filter { $0.name == "stable_ids[]" }.compactMap(\.value) == stableIDs)
+            #expect(components.percentEncodedQuery?.contains("saved%2Bid") == true)
             #expect(items.filter { $0.name == "language_ranges[]" }.compactMap(\.value) == languageRanges)
             #expect(items.first { $0.name == "bible_id" }?.value == "111")
             let requestedToken = items.first { $0.name == "page_token" }?.value
@@ -90,11 +95,14 @@ struct AudioBiblesAPITests {
         }
 
         let firstPage = try await YouVersionAPI.AudioBibles.recordings(
-            bibleID: 111, languageRanges: languageRanges, pageSize: 1, accessToken: "audio-tests", session: session
+            bibleID: 111, languageRanges: languageRanges, stableIDs: stableIDs,
+            pageSize: 1, accessToken: "audio-tests", session: session
         )
         #expect(firstPage.data.map(\.languageTag) == ["en"])
+        let continuation = try #require(firstPage.nextPageToken)
         let nextPage = try await YouVersionAPI.AudioBibles.recordings(
-            bibleID: 111, languageRanges: languageRanges, pageSize: 2, pageToken: #require(firstPage.nextPageToken),
+            bibleID: 111, languageRanges: languageRanges, stableIDs: stableIDs,
+            pageSize: 2, pageToken: continuation,
             accessToken: "audio-tests", session: session
         )
         #expect(nextPage.data.isEmpty)
@@ -116,6 +124,36 @@ struct AudioBiblesAPITests {
         #expect(page.data.isEmpty)
         #expect(page.nextPageToken == nil)
         #expect(page.totalSize == nil)
+    }
+
+    @Test
+    func nullStableIDDoesNotPreventDecoding() throws {
+        let json = recordingJSON.replacingOccurrences(of: #""saved+id""#, with: "null")
+        let recording = try JSONDecoder().decode(YouVersionAudioBible.self, from: Data(json.utf8))
+        #expect(recording.stableID == nil)
+        #expect(recording.id == "opaque.recording")
+    }
+
+    @Test(arguments: [204, 400, 422])
+    func singleStableIDUsesServerValidation(status: Int) async throws {
+        let (session, token) = HTTPMocking.makeSession()
+        defer { HTTPMocking.clear(token: token) }
+        HTTPMocking.setHandler(token: token) { request in
+            let url = try #require(request.url)
+            let components = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
+            #expect(components.queryItems == [URLQueryItem(name: "stable_ids[]", value: "future-format")])
+            return try response(url, status: status)
+        }
+        do {
+            let page = try await YouVersionAPI.AudioBibles.recordings(
+                stableIDs: ["future-format"], accessToken: "audio-tests", session: session
+            )
+            #expect(status == 204)
+            #expect(page.data.isEmpty && page.nextPageToken == nil && page.totalSize == nil)
+        } catch {
+            #expect(status != 204)
+            #expect(error as? YouVersionAPIError == .cannotDownload)
+        }
     }
 
     @Test(arguments: [0, -1, 100])
@@ -146,6 +184,7 @@ struct AudioBiblesAPITests {
             audioBibleID: id, accessToken: "audio-tests", session: session
         )
         #expect(recording.id == "opaque.recording")
+        #expect(recording.stableID == "saved+id")
     }
 
     @Test
