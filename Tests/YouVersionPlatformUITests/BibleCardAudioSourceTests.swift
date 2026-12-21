@@ -21,8 +21,9 @@ struct BibleCardAudioSourceTests {
         defer { session.invalidateAndCancel() }
 
         let reference = BibleReference(versionId: 111, bookId: "GEN", chapter: 1)
-        let catalog = try await BibleAudioSource.catalog(for: reference.versionId, session: session)
-        let recordings = try await BibleAudioSource.recordings(for: reference, catalog: catalog, session: session)
+        let provider = BibleAudioSource.Provider.live(session: session)
+        let catalog = try await provider.loadCatalog(reference.versionId)
+        let recordings = try await BibleAudioSource.recordings(for: reference, catalog: catalog, provider: provider)
 
         #expect(recordings.map(\.id) == ["combined", "untimed", "exact"])
         #expect(recordings.last?.copyright == "Audio copyright")
@@ -41,8 +42,9 @@ struct BibleCardAudioSourceTests {
         defer { session.invalidateAndCancel() }
         let reference = BibleReference(versionId: 111, bookId: "GEN", chapter: chapterNumber)
 
-        let catalog = try await BibleAudioSource.catalog(for: reference.versionId, session: session)
-        let recordings = try await BibleAudioSource.recordings(for: reference, catalog: catalog, session: session)
+        let provider = BibleAudioSource.Provider.live(session: session)
+        let catalog = try await provider.loadCatalog(reference.versionId)
+        let recordings = try await BibleAudioSource.recordings(for: reference, catalog: catalog, provider: provider)
         let passage = try #require(recordings.first).passage(for: reference, verseNumbers: [1, 2])
 
         #expect(passage?.clip.endSeconds == expectedEnd)
