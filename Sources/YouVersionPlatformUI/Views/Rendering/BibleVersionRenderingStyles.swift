@@ -246,13 +246,7 @@ final class BibleVersionRenderingStyles {
                 stateDown.smallcaps = true
                 stateDown.textCategory = .header
 
-            case "pi":
-                stateDown.marginBottom = 0.50 * fontSize
-                stateDown.marginTop = 0.50 * fontSize
-                stateUp.firstLineHeadIndent = 0
-                stateUp.headIndent = 0
-
-            case "pi1", "ipi":
+            case "pi", "pi1", "ipi":
                 stateDown.marginBottom = 0.60 * fontSize
                 stateUp.firstLineHeadIndent = 1
                 stateUp.headIndent = 2
