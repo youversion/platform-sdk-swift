@@ -335,22 +335,15 @@ public enum URLBuilder {
         return components.url
     }
 
-    /// Returns the URL for fetching the first page of highlights for a passage.
+    /// Returns a URL for getting highlights (GET) with query parameters, and create/update with POST
     public static func highlightsURL(bibleId: Int, passageId: String) -> URL? {
-        highlightsURL(bibleId: bibleId, passageId: passageId, pageToken: nil)
-    }
-
-    /// Returns the URL for fetching a page of highlights for a passage.
-    /// Pass `nil` for the first page or the previous response’s `nextPageToken` for the next page.
-    static func highlightsURL(bibleId: Int, passageId: String, pageToken: String?) -> URL? {
-        var queryItems = [
+        var components = baseURLComponents
+        components.path = "/v1/highlights"
+        components.queryItems = [
             URLQueryItem(name: "bible_id", value: String(bibleId)),
             URLQueryItem(name: "passage_id", value: passageId)
         ]
-        if let pageToken {
-            queryItems.append(URLQueryItem(name: "page_token", value: pageToken))
-        }
-        return url(pathSegments: ["v1", "highlights"], queryItems: queryItems)
+        return components.url
     }
 
     public static func highlightsDeleteURL(bibleId: Int, passageId: String) -> URL? {

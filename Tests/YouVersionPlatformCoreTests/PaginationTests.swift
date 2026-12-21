@@ -7,57 +7,7 @@ import Testing
 
 @MainActor
 struct PaginationTests {
-    @Test func highlightsFollowOpaqueTokensAcrossEmptyPages() async throws {
-        let (session, token) = HTTPMocking.makeSession()
-        defer { HTTPMocking.clear(token: token) }
-        let pages = [
-            #"{"data":[{"bible_id":1,"passage_id":"GEN.1.1","color":"ffffff"}],"next_page_token":"a+b/c=="}"#,
-            #"{"data":[],"next_page_token":"last"}"#,
-            #"{"data":[{"bible_id":1,"passage_id":"GEN.1.3","color":"ffffff"}],"next_page_token":""}"#
-        ]
-        var requests: [URLRequest] = []
-        HTTPMocking.setHandler(token: token) { request in
-            let index = requests.count
-            requests.append(request)
-            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
-            return (Data((pages.indices.contains(index) ? pages[index] : "{}").utf8), response)
-        }
-
-        let highlights = try await YouVersionAPI.Highlights.highlights(
-            bibleId: 1, passageId: "GEN.1", accessToken: "test", session: session
-        )
-        #expect(highlights.map(\.passageId) == ["GEN.1.1", "GEN.1.3"])
-        #expect(requests.count == 3)
-        let tokens = requests.map { request -> String? in
-            #expect(request.cachePolicy == .reloadIgnoringLocalCacheData)
-            #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer test")
-            let items = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems ?? []
-            #expect(items.contains(URLQueryItem(name: "bible_id", value: "1")))
-            #expect(items.contains(URLQueryItem(name: "passage_id", value: "GEN.1")))
-            return items.first { $0.name == "page_token" }?.value
-        }
-        #expect(tokens == [nil, "a+b/c==", "last"])
-        #expect(requests.contains { $0.url?.query?.contains("a%2Bb") == true })
-    }
-
-    @Test(arguments: [204, 503])
-    func laterHighlightPagePreservesSnapshotSemantics(status: Int) async throws {
-        let (session, token) = HTTPMocking.makeSession()
-        defer { HTTPMocking.clear(token: token) }
-        let page = #"{"data":[{"bible_id":1,"passage_id":"GEN.1.1","color":"ffffff"}],"next_page_token":"next"}"#
-        var count = 0
-        HTTPMocking.setHandler(token: token) { request in
-            count += 1
-            let response = HTTPURLResponse(url: request.url!, statusCode: count == 1 ? 200 : status, httpVersion: nil, headerFields: nil)!
-            return (Data(page.utf8), response)
-        }
-        let snapshot = try await YouVersionAPI.Highlights.chapterHighlights(
-            bibleId: 1, passageId: "GEN.1", accessToken: "test", session: session
-        )
-        #expect(count == 2)
-        #expect(snapshot?.count == (status == 204 ? 1 : nil))
-    }
-
+    /// A continuation token advances past an empty page, while an empty token ends the list.
     @Test func versionsFollowEmptyPagesUntilTokenIsEmpty() async throws {
         let (session, token) = HTTPMocking.makeSession()
         defer { HTTPMocking.clear(token: token) }
@@ -77,6 +27,7 @@ struct PaginationTests {
         #expect(count == 2)
     }
 
+    /// A 204 response represents an empty language list.
     @Test func languagesAcceptNoContent() async throws {
         let (session, token) = HTTPMocking.makeSession()
         defer { HTTPMocking.clear(token: token) }
@@ -87,6 +38,7 @@ struct PaginationTests {
         #expect(languages.isEmpty)
     }
 
+    /// A literal plus must survive URL encoding and decoding in all three page-token builders.
     @Test func opaqueTokensEncodeLiteralPlus() throws {
         let token = "a+b/c=="
         let urls = [
