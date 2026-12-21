@@ -30,6 +30,12 @@ package final class BibleAudioPlayback {
     @ObservationIgnored private var onStarted: (() -> Void)?
     @ObservationIgnored private var onStopped: (() -> Void)?
 
+    private let assetDuration: @MainActor (AVURLAsset) async throws -> CMTime
+
+    init(assetDuration: @escaping @MainActor (AVURLAsset) async throws -> CMTime = { try await $0.load(.duration) }) {
+        self.assetDuration = assetDuration
+    }
+
     /// Starts a new clip, pauses active playback, or resumes its clip from the current position.
     func toggle(
         clip: BibleAudioClip,
@@ -138,7 +144,7 @@ package final class BibleAudioPlayback {
             try Task.checkCancellation()
             if !isReady {
                 let asset = AVURLAsset(url: clip.url)
-                let duration = try await asset.load(.duration)
+                let duration = try await assetDuration(asset)
                 try Task.checkCancellation()
                 let durationSeconds = duration.seconds
                 let durationTolerance = Double(BibleAudioClip.durationToleranceMilliseconds) / 1000

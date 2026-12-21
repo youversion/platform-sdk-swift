@@ -19,7 +19,7 @@ struct ReaderAudioViewModelTests {
     @Test func untimedChapterCanPlayWithoutAnIndexedVerseList() async throws {
         let session = session(hasTimings: false)
         defer { session.finishTasksAndInvalidate() }
-        let audio = ReaderAudioViewModel(playback: BibleAudioPlayback())
+        let audio = ReaderAudioViewModel(playback: makePlayback())
         let reference = BibleReference(versionId: 111, bookId: "GEN", chapter: 1)
         let request = ReaderAudioViewModel.LoadRequest(reference: reference, verseNumbers: [])
 
@@ -36,7 +36,7 @@ struct ReaderAudioViewModelTests {
     func returningFromLyricsKeepsPlaybackOnlyWithReaderControls(keepsPlaying: Bool) async throws {
         let session = session()
         defer { session.finishTasksAndInvalidate() }
-        let playback = BibleAudioPlayback()
+        let playback = makePlayback()
         let audio = ReaderAudioViewModel(playback: playback)
         defer { audio.close() }
 
@@ -66,7 +66,7 @@ struct ReaderAudioViewModelTests {
     func changingChapterPreservesPlayIntent(wasPlaying: Bool) async throws {
         let session = session()
         defer { session.finishTasksAndInvalidate() }
-        let audio = ReaderAudioViewModel(playback: BibleAudioPlayback())
+        let audio = ReaderAudioViewModel(playback: makePlayback())
         defer { audio.close() }
 
         await audio.update(for: chapter(1), session: session)
@@ -90,7 +90,7 @@ struct ReaderAudioViewModelTests {
     @Test func collapsedLyricsCanResumeAndReopenAtThePausedVerse() async throws {
         let session = session()
         defer { session.finishTasksAndInvalidate() }
-        let audio = ReaderAudioViewModel(playback: BibleAudioPlayback())
+        let audio = ReaderAudioViewModel(playback: makePlayback())
         defer { audio.close() }
 
         await audio.update(for: chapter(1), session: session)
@@ -115,7 +115,7 @@ struct ReaderAudioViewModelTests {
     @Test func advancingToAChapterWithoutEligibleAudioClosesLyricsAndStopsPlayback() async throws {
         let session = session()
         defer { session.finishTasksAndInvalidate() }
-        let audio = ReaderAudioViewModel(playback: BibleAudioPlayback())
+        let audio = ReaderAudioViewModel(playback: makePlayback())
         defer { audio.close() }
 
         await audio.update(for: chapter(2), session: session)
@@ -136,7 +136,7 @@ struct ReaderAudioViewModelTests {
     func narratorSwitchUsesDisplayedVerseInPreambleAndFallsBackToClipStart(wasPlaying: Bool) async throws {
         let session = session()
         defer { session.finishTasksAndInvalidate() }
-        let audio = ReaderAudioViewModel(playback: BibleAudioPlayback())
+        let audio = ReaderAudioViewModel(playback: makePlayback())
         defer { audio.close() }
 
         await audio.update(for: chapter(1), session: session)
@@ -164,7 +164,7 @@ struct ReaderAudioViewModelTests {
     @Test func selectionReceivesServerOrderAndKeepsOnlyPlayableRecordingsInHostOrder() async throws {
         let session = session()
         defer { session.finishTasksAndInvalidate() }
-        let audio = ReaderAudioViewModel(playback: BibleAudioPlayback())
+        let audio = ReaderAudioViewModel(playback: makePlayback())
         let reference = BibleReference(versionId: 111, bookId: "GEN", chapter: 1, verse: 1)
         let request = ReaderAudioViewModel.LoadRequest(reference: reference, verseNumbers: [1])
 
@@ -185,7 +185,7 @@ struct ReaderAudioViewModelTests {
     @Test func selectionKeepsTheCurrentNarratorUntilItIsExcluded() async {
         let session = session()
         defer { session.finishTasksAndInvalidate() }
-        let audio = ReaderAudioViewModel(playback: BibleAudioPlayback())
+        let audio = ReaderAudioViewModel(playback: makePlayback())
 
         await audio.update(for: chapter(1), selection: { _, catalog in
             catalog.reversed().filter { $0.id != "untimed" }
@@ -211,7 +211,7 @@ struct ReaderAudioViewModelTests {
     @Test func emptySelectionMakesChapterAudioUnavailableAndClosesLyrics() async throws {
         let session = session()
         defer { session.finishTasksAndInvalidate() }
-        let audio = ReaderAudioViewModel(playback: BibleAudioPlayback())
+        let audio = ReaderAudioViewModel(playback: makePlayback())
         defer { audio.close() }
 
         await audio.update(for: chapter(1), session: session)
@@ -231,7 +231,7 @@ struct ReaderAudioViewModelTests {
     @Test func preferredRecordingIDDoesNotCarryOverToAnotherCatalog() async throws {
         let session = session()
         defer { session.finishTasksAndInvalidate() }
-        let audio = ReaderAudioViewModel(playback: BibleAudioPlayback())
+        let audio = ReaderAudioViewModel(playback: makePlayback())
 
         await audio.update(for: chapter(1), session: session)
         audio.selectRecording(id: "alternate")
@@ -244,6 +244,12 @@ struct ReaderAudioViewModelTests {
     }
 
     @Test func sleepTimerPreventsPlaybackFromRestartingAfterAChapterLoad() async throws {
+        try await withAudioTimeout {
+            try await verifySleepTimerDuringChapterLoad()
+        }
+    }
+
+    private func verifySleepTimerDuringChapterLoad() async throws {
         let pendingChapter = PendingChapter()
         let requestID = UUID().uuidString
         await ReaderAudioURLProtocol.pendingChapters.register(pendingChapter, for: requestID)
@@ -253,7 +259,7 @@ struct ReaderAudioViewModelTests {
             var sleeper = deadline.makeAsyncIterator()
             _ = await sleeper.next()
         }
-        let audio = ReaderAudioViewModel(playback: BibleAudioPlayback(), sleepTimer: timer)
+        let audio = ReaderAudioViewModel(playback: makePlayback(), sleepTimer: timer)
         defer {
             audio.close()
             expiry.finish()
@@ -270,8 +276,9 @@ struct ReaderAudioViewModelTests {
         let next = chapter(2)
         audio.prepareChapterChange(to: try #require(next.reference))
         #expect(audio.isChangingChapter)
-        let loading = Task { await audio.update(for: next, session: session) }
-        try await waitUntil { await pendingChapter.isLoading }
+        let loading = try await pendingChapter.startLoading {
+            await audio.update(for: next, session: session)
+        }
         #expect(audio.isChangingChapter)
         #expect(audio.loadedReference == nil)
         #expect(audio.sleepTimerDuration != nil)
@@ -290,13 +297,20 @@ struct ReaderAudioViewModelTests {
 
     @Test(arguments: [false, true])
     func chapterBecomesPlayableBeforeOtherNarratorsFinishLoading(usesAlternateNarrator: Bool) async throws {
+        try await withAudioTimeout {
+            try await verifyEarlyPlayback(usesAlternateNarrator: usesAlternateNarrator)
+        }
+    }
+
+    private func verifyEarlyPlayback(usesAlternateNarrator: Bool) async throws {
         let pendingChapter = PendingChapter()
         let requestID = UUID().uuidString
         let selectedID = usesAlternateNarrator ? "alternate" : "recording"
         let delayedID = usesAlternateNarrator ? "recording" : "alternate"
         await ReaderAudioURLProtocol.pendingChapters.register(pendingChapter, for: requestID)
         let session = session(holdingChapterFor: requestID, holdingRecording: delayedID)
-        let audio = ReaderAudioViewModel(playback: BibleAudioPlayback())
+        let (preparations, signal) = AsyncStream<Void>.makeStream()
+        let audio = ReaderAudioViewModel(playback: makePlayback { signal.yield() })
         defer {
             audio.close()
             session.finishTasksAndInvalidate()
@@ -305,13 +319,18 @@ struct ReaderAudioViewModelTests {
 
         await audio.update(for: chapter(1), session: session)
         audio.selectRecording(id: selectedID)
+        try #require(audio.recording?.id == selectedID)
+        var playback = preparations.makeAsyncIterator()
         audio.openLyrics()
+        try #require(await playback.next() != nil)
         let next = chapter(2)
         audio.prepareChapterChange(to: try #require(next.reference), shouldPlay: true)
-        let loading = Task { await audio.update(for: next, session: session) }
-
-        try await waitUntil { await pendingChapter.isLoading }
-        try await waitUntil { audio.isAvailable(for: next.reference) }
+        let loading = try await pendingChapter.startLoading {
+            await audio.update(for: next, session: session)
+        }
+        try #require(await playback.next() != nil)
+        #expect(audio.isAvailable(for: next.reference))
+        #expect(audio.isPlaying)
         #expect(!audio.isChangingChapter)
         #expect(audio.recording?.id == selectedID)
         #expect(audio.recordings.map(\.id) == [selectedID])
@@ -320,6 +339,29 @@ struct ReaderAudioViewModelTests {
         await loading.value
         #expect(audio.recordings.map(\.id) == ["recording", "alternate", "untimed"])
         #expect(audio.recording?.id == selectedID)
+    }
+
+    /// Swift Testing's timeLimit trait only accepts whole minutes.
+    private func withAudioTimeout(_ operation: @escaping @MainActor @Sendable () async throws -> Void) async throws {
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            defer { group.cancelAll() }
+            group.addTask { try await operation() }
+            group.addTask {
+                try await Task.sleep(for: .seconds(10))
+                Issue.record("Reader audio test timed out after 10 seconds")
+            }
+            try await group.next()
+        }
+    }
+
+    /// Keep the transport preparing until stopped so AVFoundation never fetches the fixture URLs.
+    private func makePlayback(onPreparing: @escaping () -> Void = {}) -> BibleAudioPlayback {
+        BibleAudioPlayback { _ in
+            onPreparing()
+            var cancellation = AsyncStream<Void> { _ in }.makeAsyncIterator()
+            _ = await cancellation.next()
+            throw CancellationError()
+        }
     }
 
     private func chapter(_ number: Int, versionID: Int = 111) -> ReaderAudioViewModel.LoadRequest {
@@ -344,14 +386,6 @@ struct ReaderAudioViewModelTests {
         }
         configuration.httpAdditionalHeaders = headers
         return URLSession(configuration: configuration)
-    }
-
-    private func waitUntil(_ condition: () async -> Bool) async throws {
-        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
-        while !(await condition()) {
-            try #require(ContinuousClock.now < deadline)
-            try await Task.sleep(for: .milliseconds(5))
-        }
     }
 }
 
@@ -447,29 +481,37 @@ private actor PendingChapters {
         await chapters[requestID]?.hold()
     }
 
-    func release(for requestID: String) async {
-        await chapters.removeValue(forKey: requestID)?.release()
+    func release(for requestID: String) {
+        chapters.removeValue(forKey: requestID)?.release()
     }
 }
 
 /// Holds a second chapter response until the test releases it.
-private actor PendingChapter {
-    private(set) var isLoading = false
-    private var isReleased = false
-    private var continuation: CheckedContinuation<Void, Never>?
+private final class PendingChapter: Sendable {
+    private let arrival = AsyncStream<Void>.makeStream()
+    private let releaseSignal = AsyncStream<Void>.makeStream()
 
-    /// Suspends the mock response until the test releases it.
-    func hold() async {
-        isLoading = true
-        if !isReleased {
-            await withCheckedContinuation { continuation = $0 }
+    /// Return the running update once the mock has withheld its response.
+    @MainActor
+    func startLoading(_ update: @escaping @MainActor () async -> Void) async throws -> Task<Void, Never> {
+        let loading = Task {
+            defer { arrival.continuation.finish() }
+            await update()
         }
+        var arrivals = arrival.stream.makeAsyncIterator()
+        try #require(await arrivals.next() != nil, "Chapter load finished without the expected held request")
+        return loading
     }
 
-    /// Resumes the response, including when the wait failed before the request arrived.
+    /// Suspend the response until the test releases it.
+    func hold() async {
+        arrival.continuation.yield()
+        var release = releaseSignal.stream.makeAsyncIterator()
+        _ = await release.next()
+    }
+
+    /// Unblock the response even if the test failed before the request arrived.
     func release() {
-        isReleased = true
-        continuation?.resume()
-        continuation = nil
+        releaseSignal.continuation.finish()
     }
 }
