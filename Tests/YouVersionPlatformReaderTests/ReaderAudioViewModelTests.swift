@@ -247,9 +247,12 @@ struct ReaderAudioViewModelTests {
         audio.selectRecording(id: "alternate")
         #expect(defaults.string(forKey: preferenceKey) == "saved-alternate")
 
+        let freshSession = self.session(alternateID: "fresh-route")
+        defer { freshSession.finishTasksAndInvalidate() }
         let restored = ReaderAudioViewModel(playback: BibleAudioPlayback(), userDefaults: defaults)
-        await restored.update(for: chapter(1), session: session)
-        #expect(restored.recording?.id == "alternate")
+        await restored.update(for: chapter(1), session: freshSession)
+        #expect(restored.recording?.id == "fresh-route")
+        #expect(restored.recording?.clip.url.lastPathComponent == "fresh-route.mp3")
         #expect(restored.recordings.count == 3)
         await restored.update(for: chapter(2, versionID: 222), session: session)
         #expect(restored.recording?.id == "recording")
@@ -384,11 +387,12 @@ struct ReaderAudioViewModelTests {
     }
 
     private func session(
-        holdingChapterFor requestID: String? = nil, holdingRecording: String = "recording", hasTimings: Bool = true
+        holdingChapterFor requestID: String? = nil, holdingRecording: String = "recording",
+        hasTimings: Bool = true, alternateID: String = "alternate"
     ) -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [ReaderAudioURLProtocol.self]
-        var headers: [String: String] = [:]
+        var headers = [ReaderAudioURLProtocol.alternateIDHeader: alternateID]
         if let requestID {
             headers[ReaderAudioURLProtocol.holdHeader] = requestID
             headers[ReaderAudioURLProtocol.heldRecordingHeader] = holdingRecording
@@ -412,6 +416,7 @@ struct ReaderAudioViewModelTests {
 private final class ReaderAudioURLProtocol: URLProtocol, @unchecked Sendable {
     static let holdHeader = "X-Hold-Next-Chapter"
     static let heldRecordingHeader = "X-Held-Recording"
+    static let alternateIDHeader = "X-Alternate-Recording-ID"
     static let untimedHeader = "X-Untimed-Recording"
     static let pendingChapters = PendingChapters()
 
@@ -424,12 +429,13 @@ private final class ReaderAudioURLProtocol: URLProtocol, @unchecked Sendable {
             client?.urlProtocol(self, didFailWithError: URLError(.badURL))
             return
         }
+        let alternateID = request.value(forHTTPHeaderField: Self.alternateIDHeader) ?? "alternate"
         let hasTimings = request.value(forHTTPHeaderField: Self.untimedHeader) != "true"
         if url.path == "/v1/audio-bibles" {
             let versionID = url.query()?.contains("bible_id=222") == true ? 222 : 111
             let recordings = [
                 catalogEntry(id: "recording", versionID: versionID, hasTimings: hasTimings),
-                catalogEntry(id: "alternate", versionID: versionID, hasTimings: true),
+                catalogEntry(id: alternateID, versionID: versionID, hasTimings: true, stableID: "saved-alternate"),
                 catalogEntry(id: "untimed", versionID: versionID, hasTimings: false)
             ]
             respond(url: url, json: """
@@ -439,7 +445,7 @@ private final class ReaderAudioURLProtocol: URLProtocol, @unchecked Sendable {
         }
         let chapter = url.lastPathComponent
         let recording = url.pathComponents.dropFirst(3).first
-        guard let recording, ["recording", "alternate", "untimed"].contains(recording),
+        guard let recording, ["recording", alternateID, "untimed"].contains(recording),
               url.path == "/v1/audio-bibles/\(recording)/books/GEN/chapters/\(chapter)" else {
             client?.urlProtocol(self, didFailWithError: URLError(.badURL))
             return
@@ -448,8 +454,8 @@ private final class ReaderAudioURLProtocol: URLProtocol, @unchecked Sendable {
             respond(url: url, json: "", status: 404)
             return
         }
-        let start = recording == "alternate" ? 750 : 250
-        let includesTimings = recording == "alternate" || (recording == "recording" && hasTimings)
+        let start = recording == alternateID ? 750 : 250
+        let includesTimings = recording == alternateID || (recording == "recording" && hasTimings)
         let timings = includesTimings ? """
             [{"passage_id":"GEN.\(chapter).1","start_ms":\(start),"end_ms":3000}]
             """ : "null"
@@ -471,8 +477,8 @@ private final class ReaderAudioURLProtocol: URLProtocol, @unchecked Sendable {
 
     override func stopLoading() {}
 
-    private func catalogEntry(id: String, versionID: Int, hasTimings: Bool) -> String {
-        let stableID = versionID == 222 ? "null" : "\"saved-\(id)\""
+    private func catalogEntry(id: String, versionID: Int, hasTimings: Bool, stableID: String? = nil) -> String {
+        let stableID = versionID == 222 ? "null" : "\"\(stableID ?? "saved-\(id)")\""
         return """
         {"id":"\(id)","stable_id":\(stableID),"title":"\(id)","dramatized":false,"has_timings":\(hasTimings),
         "copyright":null,"organization_id":null,"bible_ids":[\(versionID)],"language_tag":"en"}
