@@ -4,6 +4,9 @@ import Foundation
 public struct YouVersionAudioBible: Codable, Equatable, Sendable {
     /// An opaque ID to use as-is on Audio Bible routes. It can change between catalog responses.
     public let id: String
+    /// Durable recording key within this environment. Save it for comparison or filtering.
+    /// Use the current `id` for playback and other recording routes.
+    public let stableID: String?
     public let title: String
     public let isDramatized: Bool
     /// Whether the recording provides verse timings. Consult each chapter for the timings it contains.
@@ -15,6 +18,7 @@ public struct YouVersionAudioBible: Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case id, title, copyright
+        case stableID = "stable_id"
         case isDramatized = "dramatized"
         case hasTimings = "has_timings"
         case organizationID = "organization_id"

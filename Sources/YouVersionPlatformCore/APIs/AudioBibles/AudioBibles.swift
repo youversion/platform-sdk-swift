@@ -16,13 +16,36 @@ public extension YouVersionAPI {
         /// `es` and tags such as `es-MX`. Use `*` to match all languages or omit the filter
         /// with an empty array. You can combine `languageRanges` with `bibleID`.
         ///
-        /// Pass the returned continuation token as `pageToken`. Keep `bibleID` and
-        /// `languageRanges` (including order) unchanged across pages to avoid HTTP 400.
+        /// Pass the returned continuation token as `pageToken` with the same `bibleID` and ordered
+        /// `languageRanges`. You may change `pageSize` (1...99, default 25) between pages.
+        /// HTTP 204 returns an empty final page.
+        public static func recordings(
+            bibleID: Int? = nil,
+            languageRanges: [String] = [],
+            pageSize: Int? = nil,
+            pageToken: String? = nil,
+            accessToken: String? = nil,
+            session: URLSession = .shared
+        ) async throws -> YouVersionAudioBibleCollection {
+            try await recordings(
+                bibleID: bibleID, languageRanges: languageRanges, stableIDs: [], pageSize: pageSize,
+                pageToken: pageToken, accessToken: accessToken, session: session
+            )
+        }
+
+        /// Returns accessible recordings matching any of up to 50 opaque stable IDs, in server order.
+        /// An empty array omits the filter. Inaccessible or unknown IDs match nothing.
+        /// Combine with `bibleID` and ordered `languageRanges`. Use each result's current `id` for playback.
+        /// The server rejects malformed IDs or more than 50 values with HTTP 422.
+        ///
+        /// Pass the returned continuation token as `pageToken`. Keep `bibleID`,
+        /// `languageRanges` (including order) and the set of `stableIDs` unchanged across pages to avoid HTTP 400.
         /// You can change `pageSize` between requests.
         /// `pageSize` must be 1...99. Omit it to use the server default of 25. HTTP 204 returns an empty final page.
         public static func recordings(
             bibleID: Int? = nil,
             languageRanges: [String] = [],
+            stableIDs: [String],
             pageSize: Int? = nil,
             pageToken: String? = nil,
             accessToken providedToken: String? = nil,
@@ -32,7 +55,8 @@ public extension YouVersionAPI {
                 throw YouVersionAPIRequestError(code: .invalidParameter)
             }
             guard let url = URLBuilder.audioBiblesURL(
-                bibleID: bibleID, languageRanges: languageRanges, pageSize: pageSize, pageToken: pageToken
+                bibleID: bibleID, languageRanges: languageRanges, stableIDs: stableIDs,
+                pageSize: pageSize, pageToken: pageToken
             ) else {
                 throw URLError(.badURL)
             }
