@@ -91,14 +91,14 @@ public extension YouVersionAPI {
             let accessToken = providedToken ?? YouVersionPlatformConfiguration.accessToken
 
             var allResults: [LanguageOverview] = []
-            var pagination = Pagination()
+            var pageToken: String?
 
             repeat {
                 guard let url = URLBuilder.languagesURL(
                     country: country,
                     fields: fields,
                     pageSize: (1...3).contains(fields.count) ? nil : 99,
-                    pageToken: pagination.pageToken
+                    pageToken: pageToken
                 )
                 else {
                     throw URLError(.badURL)
@@ -112,8 +112,8 @@ public extension YouVersionAPI {
                 }
                 let page = try JSONDecoder().decode(LanguagesResponse.self, from: data)
                 allResults.append(contentsOf: page.data)
-                try pagination.advance(to: page.nextPageToken)
-            } while pagination.pageToken != nil
+                pageToken = page.nextPageToken
+            } while pageToken?.isEmpty == false
 
             return allResults
         }

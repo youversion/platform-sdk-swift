@@ -58,19 +58,23 @@ struct PaginationTests {
         #expect(snapshot?.count == (status == 204 ? 1 : nil))
     }
 
-    @Test func versionsFollowEmptyPagesAndRejectCycles() async throws {
+    @Test func versionsFollowEmptyPagesUntilTokenIsEmpty() async throws {
         let (session, token) = HTTPMocking.makeSession()
         defer { HTTPMocking.clear(token: token) }
-        var tokens = ["a", "b", "a"]
+        let pages = [
+            #"{"data":[],"next_page_token":"next"}"#,
+            #"{"data":[{"id":1,"title":"Version One","language_tag":"en"}],"next_page_token":""}"#
+        ]
+        var count = 0
         HTTPMocking.setHandler(token: token) { request in
+            let page = try #require(pages.indices.contains(count) ? pages[count] : nil)
+            count += 1
             let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
-            let next = tokens.isEmpty ? "" : tokens.removeFirst()
-            return (Data(#"{"data":[],"next_page_token":"\#(next)"}"#.utf8), response)
+            return (Data(page.utf8), response)
         }
-        await #expect(throws: YouVersionAPIError.invalidResponse) {
-            try await YouVersionAPI.Bible.versions(session: session)
-        }
-        #expect(tokens.isEmpty)
+        let versions = try await YouVersionAPI.Bible.versions(session: session)
+        #expect(versions.map(\.id) == [1])
+        #expect(count == 2)
     }
 
     @Test func languagesAcceptNoContent() async throws {

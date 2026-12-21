@@ -74,9 +74,9 @@ public extension YouVersionAPI {
             }
 
             var highlights: [HighlightResponse] = []
-            var pagination = Pagination()
+            var pageToken: String?
             repeat {
-                guard let url = URLBuilder.highlightsURL(bibleId: bibleId, passageId: passageId, pageToken: pagination.pageToken) else {
+                guard let url = URLBuilder.highlightsURL(bibleId: bibleId, passageId: passageId, pageToken: pageToken) else {
                     throw URLError(.badURL)
                 }
 
@@ -106,8 +106,8 @@ public extension YouVersionAPI {
                 }
 
                 highlights.append(contentsOf: decodedResponse.data)
-                try pagination.advance(to: decodedResponse.nextPageToken)
-            } while pagination.pageToken != nil
+                pageToken = decodedResponse.nextPageToken
+            } while pageToken?.isEmpty == false
 
             return highlights
         }

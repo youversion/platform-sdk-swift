@@ -25,10 +25,10 @@ public extension YouVersionAPI.Bible {
         let range = languageTag == nil ? [] : [languageTag!]
 
         var allResults: [BibleVersion] = []
-        var pagination = Pagination()
+        var pageToken: String?
 
         repeat {
-            guard let url = URLBuilder.versionsURL(languageRanges: range, pageSize: 99, pageToken: pagination.pageToken) else {
+            guard let url = URLBuilder.versionsURL(languageRanges: range, pageSize: 99, pageToken: pageToken) else {
                 throw URLError(.badURL)
             }
 
@@ -37,8 +37,8 @@ public extension YouVersionAPI.Bible {
             }
             let page = try JSONDecoder().decode(BibleVersionsResponse.self, from: data)
             allResults.append(contentsOf: page.data)
-            try pagination.advance(to: page.nextPageToken)
-        } while pagination.pageToken != nil
+            pageToken = page.nextPageToken
+        } while pageToken?.isEmpty == false
 
         return allResults
     }
