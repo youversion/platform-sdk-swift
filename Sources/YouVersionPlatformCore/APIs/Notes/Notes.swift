@@ -48,11 +48,11 @@ public extension YouVersionAPI {
             guard pageSize.map({ (1...99).contains($0) }) ?? true else {
                 throw YouVersionAPIRequestError(code: .invalidParameter)
             }
-            let response = try await responseData(
+            let response = try await YouVersionAPI.authenticatedResponse(
                 url: URLBuilder.notesURL(bibleID: bibleID, passageID: passageID, pageSize: pageSize, pageToken: pageToken),
                 accessToken: providedToken,
                 session: session,
-                allowsNoContent: true
+                successStatuses: [200, 204]
             )
             if response.statusCode == 204 {
                 return YouVersionNoteCollection(notes: [], nextPageToken: nil)
@@ -70,7 +70,7 @@ public extension YouVersionAPI {
             guard !id.isEmpty else {
                 throw YouVersionAPIRequestError(code: .invalidParameter)
             }
-            let response = try await responseData(
+            let response = try await YouVersionAPI.authenticatedResponse(
                 url: URLBuilder.noteURL(id: id), accessToken: providedToken, session: session
             )
             return try JSONDecoder().decode(YouVersionNote.self, from: response.data)
@@ -86,13 +86,13 @@ public extension YouVersionAPI {
             accessToken providedToken: String? = nil,
             session: URLSession = .shared
         ) async throws -> YouVersionNote {
-            let response = try await responseData(
+            let response = try await YouVersionAPI.authenticatedResponse(
                 url: URLBuilder.notesURL(bibleID: nil, passageID: nil, pageSize: nil, pageToken: nil),
                 accessToken: providedToken,
                 session: session,
                 method: "POST",
                 body: try JSONEncoder().encode(note),
-                successStatus: 201
+                successStatuses: [201]
             )
             return try JSONDecoder().decode(YouVersionNote.self, from: response.data)
         }
@@ -111,7 +111,7 @@ public extension YouVersionAPI {
             guard !id.isEmpty && !update.isEmpty && update.content?.isEmpty != true else {
                 throw YouVersionAPIRequestError(code: .invalidParameter)
             }
-            let response = try await responseData(
+            let response = try await YouVersionAPI.authenticatedResponse(
                 url: URLBuilder.noteURL(id: id),
                 accessToken: providedToken,
                 session: session,
@@ -131,49 +131,10 @@ public extension YouVersionAPI {
             guard !id.isEmpty else {
                 throw YouVersionAPIRequestError(code: .invalidParameter)
             }
-            _ = try await responseData(
+            _ = try await YouVersionAPI.authenticatedResponse(
                 url: URLBuilder.noteURL(id: id), accessToken: providedToken, session: session,
-                method: "DELETE", successStatus: 204
+                method: "DELETE", successStatuses: [204]
             )
-        }
-
-        private static func responseData(
-            url: URL?,
-            accessToken providedToken: String?,
-            session: URLSession,
-            method: String = "GET",
-            body: Data? = nil,
-            successStatus: Int = 200,
-            allowsNoContent: Bool = false
-        ) async throws -> (data: Data, statusCode: Int) {
-            guard let accessToken = await YouVersionAPI.accessToken(providedToken: providedToken, session: session) else {
-                throw YouVersionAPIError.missingAuthentication
-            }
-            guard let url else {
-                throw URLError(.badURL)
-            }
-            var request = YouVersionAPI.urlRequest(
-                with: url, accessToken: accessToken, session: session, cachePolicy: .reloadIgnoringLocalCacheData
-            )
-            request.httpMethod = method
-            request.httpBody = body
-            if body != nil {
-                request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            }
-            let (data, response) = try await YouVersionAPI.response(for: request, session: session)
-            guard let httpResponse = response as? HTTPURLResponse else {
-                throw YouVersionAPIError.invalidResponse
-            }
-            if httpResponse.statusCode == 401 || httpResponse.statusCode == 403 {
-                throw YouVersionAPIError.notPermitted
-            }
-            if allowsNoContent && httpResponse.statusCode == 204 {
-                return (data, httpResponse.statusCode)
-            }
-            guard httpResponse.statusCode == successStatus else {
-                throw YouVersionAPIError.cannotDownload
-            }
-            return (data, httpResponse.statusCode)
         }
     }
 }

@@ -16,6 +16,13 @@ struct NotesAPITests {
         try #require(BibleReference.unvalidatedReference(with: passageID, versionId: bibleID))
     }
 
+    @Test(arguments: ["", " ", "a+b/c=="])
+    func onlyEmptyContinuationTokensBecomeNil(token: String) throws {
+        let data = Data(#"{"data":[],"next_page_token":"\#(token)"}"#.utf8)
+        let page = try JSONDecoder().decode(YouVersionNoteCollection.self, from: data)
+        #expect(page.nextPageToken == (token.isEmpty ? nil : token))
+    }
+
     @Test
     func collectionPreservesPaginationAndDecodesMetadata() async throws {
         let (session, token) = HTTPMocking.makeSession()
