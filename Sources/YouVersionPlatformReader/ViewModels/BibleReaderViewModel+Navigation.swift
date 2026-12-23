@@ -19,7 +19,7 @@ extension BibleReaderViewModel {
         return ReaderAudioViewModel.LoadRequest(
             reference: reference,
             verseNumbers: reference == nil ? [] : indexedVerseNumbers,
-            isWaitingForVersion: !showBookIntro && version?.id != self.reference.versionId
+            isWaitingForVersion: !showBookIntro && version != nil && reference == nil
         )
     }
 

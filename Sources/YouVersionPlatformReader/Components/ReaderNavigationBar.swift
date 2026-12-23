@@ -69,7 +69,7 @@ struct ReaderNavigationBar: View {
                 let pickerWidth = width - leading - trailing - (stacksActions ? 0 : actionsWidth) - audioWidth - 8
                 VStack(alignment: .trailing, spacing: 4) {
                     HStack(spacing: 8) {
-                        if !layout.replacesSearch && !layout.usesSystemToolbar {
+                        if layout.showsPlayBesidePicker {
                             audioButton
                         }
                         ReaderNavigationPickers(
@@ -117,16 +117,14 @@ struct ReaderNavigationBar: View {
     }
 
     private var audioWidth: CGFloat {
-        if isUpperBar && (layout.replacesSearch || layout.usesSystemToolbar) {
-            return 0
-        }
-        return laysOutExpandedChrome && layout.showsPlayButton ? 52 : 0
+        laysOutExpandedChrome && layout.showsPlayBesidePicker ? 52 : 0
     }
 
     @ViewBuilder
     private var audioButton: some View {
         if laysOutExpandedChrome && layout.showsPlayButton {
             ReaderAudioToolbarButton()
+                .modifier(ReaderNavigationCapsule())
                 .modifier(ChromeVisibility(isVisible: viewModel.showChrome))
         }
     }

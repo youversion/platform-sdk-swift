@@ -7,9 +7,9 @@ struct ReadAlongTrackingTests {
     /// Visible cues and ordinary viewport updates must leave the scroll position unchanged.
     @Test func onlyNewOffscreenCuesTriggerAutomaticScrolling() {
         let tracking = ReadAlongTracking()
-        #expect(!tracking.shouldReveal(isVisible: true, changedCue: true, didSeek: false))
-        #expect(!tracking.shouldReveal(isVisible: false, changedCue: false, didSeek: false))
-        #expect(tracking.shouldReveal(isVisible: false, changedCue: true, didSeek: false))
+        #expect(!tracking.shouldReveal(isVisible: true, changedCue: true, seekCount: 0))
+        #expect(!tracking.shouldReveal(isVisible: false, changedCue: false, seekCount: 0))
+        #expect(tracking.shouldReveal(isVisible: false, changedCue: true, seekCount: 0))
     }
 
     /// Following resumes after a deliberate seek or a manual return to the narrated verse.
@@ -17,11 +17,21 @@ struct ReadAlongTrackingTests {
     func scrollingAwaySuspendsFollowingUntilReturningOrSeeking(seeks: Bool) {
         let tracking = ReadAlongTracking()
         tracking.isScrolling = true
-        #expect(!tracking.shouldReveal(isVisible: false, changedCue: false, didSeek: false))
+        #expect(!tracking.shouldReveal(isVisible: false, changedCue: false, seekCount: 0))
         tracking.isScrolling = false
-        #expect(!tracking.shouldReveal(isVisible: false, changedCue: true, didSeek: false))
-        #expect(tracking.shouldReveal(isVisible: !seeks, changedCue: false, didSeek: seeks) == seeks)
-        #expect(tracking.shouldReveal(isVisible: false, changedCue: true, didSeek: false))
+        #expect(!tracking.shouldReveal(isVisible: false, changedCue: true, seekCount: 0))
+        #expect(tracking.shouldReveal(isVisible: !seeks, changedCue: false, seekCount: seeks ? 1 : 0) == seeks)
+        #expect(tracking.shouldReveal(isVisible: false, changedCue: true, seekCount: seeks ? 1 : 0))
+    }
+
+    /// Creating or rebuilding the marker cannot interrupt a manual scroll.
+    @Test func initialSampleDoesNotImplySeek() {
+        let tracking = ReadAlongTracking()
+        tracking.isScrolling = true
+        #expect(!tracking.shouldReveal(isVisible: false, changedCue: true, seekCount: 3))
+        tracking.isScrolling = false
+        #expect(!tracking.shouldReveal(isVisible: false, changedCue: true, seekCount: 3))
+        #expect(tracking.shouldReveal(isVisible: false, changedCue: false, seekCount: 4))
     }
 
     /// Oversized paragraphs should not jump to the top while the reader is inside them.
@@ -36,21 +46,23 @@ struct ReadAlongTrackingTests {
     /// A swipe may move the current marker offscreen after the finger has lifted.
     @Test func decelerationSuspendsFollowingUntilSeek() {
         let tracking = ReadAlongTracking()
-        #expect(!tracking.shouldReveal(isVisible: true, changedCue: true, didSeek: false))
+        #expect(!tracking.shouldReveal(isVisible: true, changedCue: true, seekCount: 0))
         tracking.isScrolling = true
-        tracking.endDrag()
-        tracking.trackDeceleration()
-        #expect(!tracking.shouldReveal(isVisible: false, changedCue: false, didSeek: false))
-        #expect(!tracking.shouldReveal(isVisible: false, changedCue: true, didSeek: false))
-        #expect(tracking.shouldReveal(isVisible: false, changedCue: false, didSeek: true))
+        let start = ContinuousClock.now
+        tracking.endDrag(at: start)
+        tracking.trackDeceleration(at: start.advanced(by: .milliseconds(90)))
+        let coasting = start.advanced(by: .milliseconds(180))
+        #expect(!tracking.shouldReveal(isVisible: false, changedCue: false, seekCount: 0, at: coasting))
+        #expect(!tracking.shouldReveal(isVisible: false, changedCue: true, seekCount: 0, at: start.advanced(by: .seconds(1))))
+        #expect(tracking.shouldReveal(isVisible: false, changedCue: false, seekCount: 1))
     }
 
     /// Beginning a drag suspends following even if offscreen geometry does not change.
     @Test func dragWhileAlreadyOffscreenSuspendsFollowing() {
         let tracking = ReadAlongTracking()
-        #expect(!tracking.shouldReveal(isVisible: false, changedCue: false, didSeek: false))
+        #expect(!tracking.shouldReveal(isVisible: false, changedCue: false, seekCount: 0))
         tracking.isScrolling = true
         tracking.isScrolling = false
-        #expect(!tracking.shouldReveal(isVisible: false, changedCue: true, didSeek: false))
+        #expect(!tracking.shouldReveal(isVisible: false, changedCue: true, seekCount: 0))
     }
 }

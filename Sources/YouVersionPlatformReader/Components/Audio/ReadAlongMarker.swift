@@ -14,26 +14,27 @@ final class ReadAlongTracking {
         }
     }
     @ObservationIgnored private var lastMovement: ContinuousClock.Instant?
+    @ObservationIgnored private var previousSeekCount: Int?
     private var isMarkerVisible = false
     private var isSuspended = false
 
-    private var isDecelerating: Bool {
+    private func isDecelerating(at instant: ContinuousClock.Instant) -> Bool {
         guard let lastMovement else {
             return false
         }
-        return lastMovement.duration(to: .now) < .milliseconds(120)
+        return lastMovement.duration(to: instant) < .milliseconds(120)
     }
 
     /// On iOS 17, drag completion precedes the final scroll offset updates.
-    func endDrag() {
+    func endDrag(at instant: ContinuousClock.Instant = .now) {
         isScrolling = false
-        lastMovement = .now
+        lastMovement = instant
     }
 
     /// Keep the swipe active while consecutive scroll samples are arriving.
-    func trackDeceleration() {
+    func trackDeceleration(at instant: ContinuousClock.Instant = .now) {
         if lastMovement != nil {
-            lastMovement = isDecelerating ? .now : nil
+            lastMovement = isDecelerating(at: instant) ? instant : nil
         }
     }
 
@@ -46,14 +47,16 @@ final class ReadAlongTracking {
     }
 
     /// Returns true only for a new destination that needs revealing.
-    func shouldReveal(isVisible: Bool, changedCue: Bool, didSeek: Bool) -> Bool {
+    func shouldReveal(isVisible: Bool, changedCue: Bool, seekCount: Int, at instant: ContinuousClock.Instant = .now) -> Bool {
+        let didSeek = previousSeekCount.map { $0 != seekCount } ?? false
+        previousSeekCount = seekCount
         isMarkerVisible = isVisible
         if didSeek {
             lastMovement = nil
         }
         if didSeek || isVisible {
             isSuspended = false
-        } else if isScrolling || isDecelerating {
+        } else if isScrolling || isDecelerating(at: instant) {
             isSuspended = true
         }
         return !isVisible && !isSuspended && (didSeek || changedCue)
@@ -174,7 +177,7 @@ private struct ReadAlongBar: View {
                     let old = previousSample
                     previousSample = new
                     let hasChangedCue = old?.verse != new.verse || old?.showsDrawer != new.showsDrawer
-                    if tracking.shouldReveal(isVisible: new.isVisible, changedCue: hasChangedCue, didSeek: old?.seekCount != new.seekCount) {
+                    if tracking.shouldReveal(isVisible: new.isVisible, changedCue: hasChangedCue, seekCount: new.seekCount) {
                         withAnimation(animation) {
                             scrollProxy.scrollTo(Target.verse, anchor: .top)
                         }

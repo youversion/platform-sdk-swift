@@ -334,7 +334,7 @@ private struct ReaderContent: View {
                 tabLocation: tabLocation,
                 hasVerticalToolbar: hasVerticalToolbar,
                 showsPlayButton: audio.showsPlayButton,
-                isCompact: geometry.size.width < 600
+                isCompact: geometry.size.width < ReaderNavigationLayout.compactWidth
             )
             let sharesTopTabRow = tabLocation == .top && !layout.usesSystemToolbar
             mainScroller
@@ -674,6 +674,10 @@ private struct ReaderContent: View {
         )
     }
 
+    private var keepsAudioControlsVisible: Bool {
+        usesAudioDrawer && audio.hasOpenedAudio
+    }
+
     private var mainScroller: some View {
         ScrollViewReader { scrollProxy in
             ScrollView {
@@ -728,7 +732,7 @@ private struct ReaderContent: View {
                                     proxy.frame(in: .named("scrollView")).minY
                                 } action: { newOffset in
                                     readAlong.trackDeceleration()
-                                    viewModel.handleScroll(offset: newOffset, keepsChromeVisible: usesAudioDrawer && audio.hasOpenedAudio)
+                                    viewModel.handleScroll(offset: newOffset, keepsChromeVisible: keepsAudioControlsVisible)
                                 }
                         }
                     }
@@ -744,7 +748,7 @@ private struct ReaderContent: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .modifier(ReadAlongViewport(tracking: readAlong))
-            .modifier(ReaderScrollTracking(viewModel: viewModel, keepsChromeVisible: usesAudioDrawer && audio.hasOpenedAudio))
+            .modifier(ReaderScrollTracking(viewModel: viewModel, keepsChromeVisible: keepsAudioControlsVisible))
             .onPreferenceChange(ChapterScrollAnchorsKey.self) { anchors in
                 verseScrollCoordinator.handleAnchors(anchors) { scrollProxy.scrollTo($0, anchor: .top) }
             }

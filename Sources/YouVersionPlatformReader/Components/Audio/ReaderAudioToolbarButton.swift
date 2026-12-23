@@ -15,7 +15,7 @@ struct ReaderAudioToolbarButton: View {
             guard audio.isAvailable(for: reader.audioReference) else {
                 return
             }
-            if usesAudioDrawer && audio.showsDrawer {
+            if usesAudioDrawer && audio.readerChrome.showsDrawer {
                 audio.toggleDrawer()
             } else if usesAudioDrawer {
                 audio.openDrawer()
@@ -37,7 +37,7 @@ struct ReaderAudioToolbarButton: View {
                     if reduceMotion {
                         levels(at: 0)
                     } else {
-                        TimelineView(.animation(minimumInterval: 1 / 30)) { context in
+                        TimelineView(.animation(minimumInterval: 1 / 15)) { context in
                             levels(at: context.date.timeIntervalSinceReferenceDate)
                         }
                     }
@@ -49,15 +49,27 @@ struct ReaderAudioToolbarButton: View {
             .readerIconButton()
         }
         .buttonStyle(.plain)
-        .modifier(ReaderNavigationCapsule())
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.45)
         .accessibilityLabel(String.localized(showsProgress ? drawerActionKey : "audio.play"))
+        .accessibilityValue(Text(verbatim: accessibilityValue(isEnabled: isEnabled, showsProgress: showsProgress)))
+        .accessibilityActions {
+            if showsProgress && isEnabled {
+                Button(String.localized(audio.isPlaying ? "audio.pause" : "audio.play"), action: audio.togglePlayback)
+            }
+        }
         .accessibilityIdentifier(usesAudioDrawer ? "readerAudioOpenDrawer" : "readerAudioOpenLyrics")
     }
 
+    private func accessibilityValue(isEnabled: Bool, showsProgress: Bool) -> String {
+        guard isEnabled else {
+            return String.localized("loading")
+        }
+        return showsProgress ? audio.progress.formatted(.percent.precision(.fractionLength(0))) : ""
+    }
+
     private var drawerActionKey: String {
-        audio.showsDrawer ? "audio.collapseControls" : "audio.expandControls"
+        audio.readerChrome.showsDrawer ? "audio.collapseControls" : "audio.expandControls"
     }
 
     private func levels(at time: TimeInterval) -> some View {
