@@ -31,6 +31,11 @@ func testUnvalidatedReference_fullRangeWithBook() throws {
     #expect(ref == expected)
 }
 
+@Test(arguments: ["GEN.1.3-GEN.2.5", "GEN.1.3-2.5", "GEN.1-2", "GEN.2.3-1.5", "GEN.2-1"])
+func testUnvalidatedReference_crossChapterRange(passageID: String) {
+    #expect(BibleReference.unvalidatedReference(with: passageID, versionId: 1) == nil)
+}
+
 @Test
 func testUnvalidatedReference_invalidBookMismatch() {
     let ref = BibleReference.unvalidatedReference(with: "GEN.1.3-EXO.1.5", versionId: 1)
