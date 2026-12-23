@@ -33,6 +33,19 @@ struct ReadAlongTrackingTests {
         #expect(tracking.shouldReveal(isVisible: false, changedCue: true, seekCount: 0, at: start))
     }
 
+    /// Backgrounding closes audio without necessarily rebuilding the reader.
+    @Test func newSessionFollowsAfterSuspendedPlayback() {
+        let tracking = ReadAlongTracking()
+        let viewport = CGRect(x: 0, y: 0, width: 400, height: 200)
+        tracking.viewport = viewport
+        #expect(!tracking.shouldReveal(isVisible: false, changedCue: false, seekCount: 1))
+        tracking.isScrolling = true
+        tracking.endDrag()
+        tracking.resetSession()
+        #expect(tracking.viewport == viewport)
+        #expect(tracking.shouldReveal(isVisible: false, changedCue: true, seekCount: 1))
+    }
+
     /// Creating or rebuilding the marker cannot interrupt a manual scroll.
     @Test func initialSampleDoesNotImplySeek() {
         let tracking = ReadAlongTracking()

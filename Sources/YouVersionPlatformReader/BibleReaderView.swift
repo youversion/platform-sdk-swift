@@ -426,10 +426,10 @@ private struct ReaderContent: View {
                 moveAudio(to: next, shouldPlay: true)
             }
         }
-        .onDisappear(perform: audio.close)
+        .onDisappear(perform: closeAudio)
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
-                audio.close()
+                closeAudio()
             }
         }
         .environment(audio)
@@ -676,6 +676,11 @@ private struct ReaderContent: View {
 
     private var keepsAudioControlsVisible: Bool {
         usesAudioDrawer && audio.hasOpenedAudio
+    }
+
+    private func closeAudio() {
+        audio.close()
+        readAlong.resetSession()
     }
 
     private var mainScroller: some View {

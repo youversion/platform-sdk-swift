@@ -25,6 +25,15 @@ final class ReadAlongTracking {
         return lastMovement.duration(to: instant) < .milliseconds(120)
     }
 
+    /// The viewport survives backgrounding, but a new audio session should follow its first cue.
+    func resetSession() {
+        isScrolling = false
+        lastMovement = nil
+        previousSeekCount = nil
+        isMarkerVisible = false
+        isSuspended = false
+    }
+
     /// On iOS 17, drag completion precedes the final scroll offset updates.
     func endDrag(at instant: ContinuousClock.Instant = .now) {
         isScrolling = false
