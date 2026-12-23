@@ -290,7 +290,7 @@ private struct SavedNoteCard: View {
                 Spacer(minLength: 8)
                 if let color = note.color {
                     Circle()
-                        .fill(Color(hex: color).highlightFill(isDarkTheme: colorScheme == .dark))
+                        .fill(Color(hex: color).highlightFill(isDarkTheme: colorScheme == .dark, background: viewModel.readerCanvasPrimaryColor))
                         .frame(width: 12, height: 12)
                         .accessibilityHidden(true)
                 }
