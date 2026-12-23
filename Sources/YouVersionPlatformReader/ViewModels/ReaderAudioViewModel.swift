@@ -91,6 +91,13 @@ final class ReaderAudioViewModel {
         return idlePosition ?? recording?.clip.startSeconds ?? 0
     }
 
+    var progress: Double {
+        guard let clip = recording?.clip, clip.duration > 0 else {
+            return 0
+        }
+        return min(1, max(0, (position - clip.startSeconds) / clip.duration))
+    }
+
     var displayedVerse: BibleAudioRecording.Verse? {
         recording?.displayedVerse(at: position)
     }
@@ -196,6 +203,18 @@ final class ReaderAudioViewModel {
             if !Task.isCancelled {
                 close()
             }
+        }
+    }
+
+    /// Expands the Reader controls, starting playback only on first presentation.
+    func openDrawer() {
+        guard recording != nil && !showsLyrics && !isChangingChapter else {
+            return
+        }
+        showsDrawer = true
+        if !hasOpenedAudio {
+            hasOpenedAudio = true
+            play()
         }
     }
 

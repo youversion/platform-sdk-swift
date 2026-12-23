@@ -18,6 +18,7 @@ struct ReaderAudioDrawer: View {
     @State private var showsSpeedOptions = false
     @State private var showsAttribution = false
     @State private var attributionContentHeight = Self.attributionMaximumHeight
+    @State private var scrubberBounds = CGRect.zero
     @State private var scrubPosition: TimeInterval?
     @State private var verseLabelExpiry: ContinuousClock.Instant?
     @State private var expandedHeight: CGFloat?
@@ -90,7 +91,7 @@ struct ReaderAudioDrawer: View {
         }
         .frame(height: loadingHeight, alignment: .top)
         .padding(.horizontal, isInLyrics ? 18 : 12)
-        .padding(.top, isInLyrics && showsDrawer ? 12 : 0)
+        .padding(.top, showsDrawer ? 12 : 0)
         .padding(.bottom, isCompactLyrics ? 2 : (isInLyrics ? 14 : 12))
         .background {
             let shape = RoundedRectangle(cornerRadius: 20)
@@ -104,6 +105,16 @@ struct ReaderAudioDrawer: View {
                     .shadow(color: reader.readerDropShadowColor.opacity(0.18), radius: 6)
             }
         }
+#if !os(tvOS)
+        .coordinateSpace(name: "readerAudioDrawer")
+        .simultaneousGesture(isInLyrics ? nil : DragGesture(minimumDistance: 16).onEnded { value in
+            if showsDrawer && scrubPosition == nil && Self.shouldCollapse(
+                startLocation: value.startLocation, translation: value.translation, scrubberBounds: scrubberBounds
+            ) {
+                audio.toggleDrawer()
+            }
+        })
+#endif
         .frame(maxWidth: 600)
         .frame(maxWidth: .infinity)
         .padding(.horizontal, isInLyrics ? 16 : 12)
@@ -126,6 +137,11 @@ struct ReaderAudioDrawer: View {
                 verseLabelExpiry = nil
             }
         }
+    }
+
+    /// Excludes scrubbing even if the slider ends editing before the drag gesture finishes.
+    static func shouldCollapse(startLocation: CGPoint, translation: CGSize, scrubberBounds: CGRect) -> Bool {
+        !scrubberBounds.contains(startLocation) && translation.height > max(40, abs(translation.width))
     }
 
     private var showsDrawer: Bool {
@@ -189,19 +205,10 @@ struct ReaderAudioDrawer: View {
                             .readerIconButton()
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(String.localized(audio.isPlaying ? "audio.pause" : "audio.play"))
                     .accessibilityIdentifier("readerAudioCollapsedPlayPause")
                     .padding(.trailing, Self.compactPlaybackOffset)
                     .offset(y: Self.compactPlaybackOffset)
-                } else if !showsDrawer && audio.recording != nil {
-                    audioButton(
-                        audio.isPlaying ? "pause.fill" : "play.fill",
-                        identifier: "readerAudioCollapsedPlayPause",
-                        action: audio.togglePlayback
-                    )
-                } else if !isInLyrics && audio.recording != nil {
-                    audioButton("text.alignleft", identifier: "readerAudioShowLyrics", action: audio.openLyrics)
-                    .accessibilityLabel(String.localized("versionInfo.readButton"))
-                    .disabled(audio.isChangingChapter)
                 }
             }
             .padding(.horizontal, isCompactLyrics ? -18 : 0)
@@ -220,6 +227,7 @@ struct ReaderAudioDrawer: View {
                     .background(reader.readerTextPrimaryColor, in: .circle)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(String.localized(audio.isPlaying ? "audio.pause" : "audio.play"))
             .accessibilityIdentifier("readerAudioPlayPause")
             verseButton(isNext: true)
             chapterButton(isNext: true)
@@ -376,6 +384,13 @@ struct ReaderAudioDrawer: View {
             Text(verbatim: timestamp(elapsed))
                 .accessibilityHidden(true)
             slider(clip: clip)
+#if !os(tvOS)
+                .onGeometryChange(for: CGRect.self) { geometry in
+                    geometry.frame(in: .named("readerAudioDrawer"))
+                } action: { bounds in
+                    scrubberBounds = bounds
+                }
+#endif
                 .overlay {
                     if scrubPosition != nil || verseLabelExpiry != nil,
                        let verse = recording.displayedVerse(at: position) {
@@ -433,6 +448,7 @@ struct ReaderAudioDrawer: View {
             ProgressView(value: position.wrappedValue - clip.startSeconds, total: clip.duration)
             Button { audio.seek(to: audio.position + 5) } label: { Image(systemName: "goforward.5") }
         }
+        .accessibilityLabel(String.localized("audio.progress"))
         .accessibilityIdentifier("readerAudioPosition")
 #else
         return Slider(value: position, in: clip.startSeconds...clip.endSeconds) { isEditing in
@@ -446,6 +462,7 @@ struct ReaderAudioDrawer: View {
         }
         .tint(reader.readerTextPrimaryColor)
         .accessibilityValue(Text(verbatim: timestamp(position.wrappedValue - clip.startSeconds)))
+        .accessibilityLabel(String.localized("audio.progress"))
         .accessibilityIdentifier("readerAudioPosition")
 #endif
     }
@@ -465,19 +482,8 @@ struct ReaderAudioDrawer: View {
     private func recordingDetails(_ recording: BibleAudioRecording.Passage) -> some View {
         if audio.recordings.count > 1 {
             narratorMenu(recording: recording)
-        } else if !isInLyrics {
-            Text(verbatim: narratorTitle(for: recording)).font(.caption)
         }
-
-        if isInLyrics {
-            attribution(title: recording.title, copyright: recording.copyright)
-        } else if let copyright = recording.copyright {
-            Text(verbatim: copyright.split(whereSeparator: \.isWhitespace).joined(separator: " "))
-                .font(.caption2)
-                .foregroundStyle(reader.readerTextMutedColor)
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-        }
+        attribution(title: recording.title, copyright: recording.copyright)
     }
 
     private func narratorMenu(recording: BibleAudioRecording.Passage) -> some View {
@@ -500,11 +506,7 @@ struct ReaderAudioDrawer: View {
             }
         } label: {
             HStack(spacing: 6) {
-                if isInLyrics {
-                    Text(String.localized("audio.switchNarrator"))
-                } else {
-                    Text(verbatim: selectedTitle)
-                }
+                Text(String.localized("audio.switchNarrator"))
                 Image(systemName: "chevron.down")
                     .accessibilityHidden(true)
             }

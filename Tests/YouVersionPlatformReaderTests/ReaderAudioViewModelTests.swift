@@ -50,6 +50,73 @@ struct ReaderAudioViewModelTests {
         #expect(audio.isAvailable(for: next.reference) == hasAudio)
     }
 
+    /// Scrubbing and predominantly horizontal or short gestures must leave the controls available.
+    @Test func drawerIgnoresScrubberDrags() {
+        let slider = CGRect(x: 20, y: 80, width: 200, height: 44)
+        let down = CGSize(width: 5, height: 50)
+        let thumb = CGPoint(x: 50, y: 90)
+        #expect(!ReaderAudioDrawer.shouldCollapse(startLocation: thumb, translation: down, scrubberBounds: slider))
+        #expect(ReaderAudioDrawer.shouldCollapse(startLocation: .zero, translation: down, scrubberBounds: slider))
+        for distance in [CGSize(width: 80, height: 50), CGSize(width: 0, height: 25), CGSize(width: 0, height: -80)] {
+            #expect(!ReaderAudioDrawer.shouldCollapse(startLocation: .zero, translation: distance, scrubberBounds: slider))
+        }
+    }
+
+    /// Out-of-range transport callbacks cannot overflow the playback ring.
+    @Test func drawerProgressClampsToClip() async throws {
+        let playback = TestPlayback()
+        let audio = ReaderAudioViewModel(playback: playback, userDefaults: defaults)
+        defer { audio.close() }
+        await audio.update(for: chapter(1), provider: makeProvider())
+        audio.openDrawer()
+        let clip = try #require(audio.recording?.clip)
+        let owner = try #require(playback.activeOwnerID)
+        playback.seek(clip: clip, ownerID: owner, to: clip.startSeconds - 1)
+        #expect(audio.progress == 0)
+        playback.seek(clip: clip, ownerID: owner, to: clip.endSeconds + 1)
+        #expect(audio.progress == 1)
+    }
+
+    /// The reader button cannot interfere with Lyrics or a pending chapter change.
+    @Test func drawerRespectsOtherPresentationsAndTransitions() async throws {
+        let audio = ReaderAudioViewModel(playback: TestPlayback(), userDefaults: defaults)
+        defer { audio.close() }
+        await audio.update(for: chapter(1), provider: makeProvider())
+        audio.openLyrics()
+        audio.toggleDrawer()
+        audio.openDrawer()
+        #expect(audio.showsLyrics && !audio.showsDrawer)
+        audio.close()
+        audio.prepareChapterChange(to: try #require(chapter(2).reference))
+        audio.openDrawer()
+        #expect(!audio.showsDrawer && !audio.isAvailable(for: chapter(1).reference))
+    }
+
+    /// Reopening the drawer preserves progress and respects the playback state.
+    @Test(arguments: [false, true])
+    func drawerRestoresPositionWithoutChangingPlayback(paused: Bool) async throws {
+        let playback = TestPlayback()
+        let audio = ReaderAudioViewModel(playback: playback, userDefaults: defaults)
+        defer { audio.close() }
+        audio.openDrawer()
+        #expect(!audio.showsDrawer)
+        await audio.update(for: chapter(1), provider: makeProvider())
+        audio.openDrawer()
+        try #require(audio.showsDrawer && !audio.showsLyrics && audio.isPlaying)
+        let clip = try #require(audio.recording?.clip)
+        audio.seek(to: clip.startSeconds + clip.duration / 2)
+        if paused {
+            audio.togglePlayback()
+        }
+        audio.toggleDrawer()
+        #expect(!audio.showsDrawer && audio.isPlaying == !paused)
+        #expect(audio.progress == 0.5)
+        audio.openDrawer()
+        #expect(audio.showsDrawer && audio.isPlaying == !paused)
+        #expect(audio.progress == 0.5)
+        #expect(playback.playedClips.count == 1)
+    }
+
     @Test func lyricsScrollProgressHoldsAtBothEnds() {
         let times = 10.0...30.0
         #expect(ReaderLyricsScrollTiming.fraction(at: 10, during: times) == 0)
