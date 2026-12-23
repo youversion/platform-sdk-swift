@@ -8,6 +8,17 @@ import Testing
 @Suite(.serialized) struct BibleReaderViewModelInteractionTests {
     private typealias Support = BibleReaderViewModelTestSupport
 
+    /// Chapter scrolling must leave the playback ring accessible while audio controls are active.
+    @Test
+    func readAlongScrollKeepsPlaybackControlsVisible() {
+        let viewModel = Support.makeViewModel()
+        viewModel.showChrome = true
+        viewModel.handleScroll(offset: -400, keepsChromeVisible: true)
+        #expect(viewModel.showChrome)
+        viewModel.handleScroll(offset: -600)
+        #expect(!viewModel.showChrome)
+    }
+
     @Test
     func handleScrollShowsAndHidesChromeAroundThreshold() {
         let viewModel = Support.makeViewModel()

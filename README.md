@@ -139,6 +139,15 @@ To restore the passage the user was last viewing (or open to John 1 the first ti
 BibleReaderView.restoringLastPassage()
 ```
 
+Play opens the focused Lyrics view by default. Use `.audioMode(.drawer)` to keep the chapter visible with playback controls below it. Tap the caret or swipe down on the drawer to collapse it while playback continues. Tap the toolbar icon to reopen it.
+
+```swift
+BibleReaderView.restoringLastPassage()
+    .audioMode(.drawer)
+```
+
+For timed recordings, Read Along marks the current verse in the leading margin. On iOS 17 it marks the containing text block. Scrolling away suspends following until the marker returns to view or you seek. Both modes support `.audioBibleSelection(_:)` to customize which recordings are available.
+
 To open to a specific passage:
 
 ```swift

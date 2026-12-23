@@ -184,7 +184,7 @@ extension BibleReaderViewModel {
     }
 
     /// Tracks the scroll position while keeping layout changes out of scroll direction and focus decisions.
-    func handleScroll(offset: CGFloat, isLayoutChange: Bool = false) {
+    func handleScroll(offset: CGFloat, isLayoutChange: Bool = false, keepsChromeVisible: Bool = false) {
         let previousOffset = lastScrollOffset
         lastScrollOffset = offset
         guard !isChangingChapter && !isLayoutChange else {
@@ -200,7 +200,7 @@ extension BibleReaderViewModel {
         let animation: Animation? = isReduceMotionEnabled ? nil : .easeInOut(duration: 0.1)
         // offset is the content's minY in the scroll viewport: 0 at top,
         // negative while scrolled down, positive when rubber-banding past top.
-        if offset >= 0 {
+        if offset >= 0 || keepsChromeVisible {
             withAnimation(animation) { showChrome = true }
         } else if abs(offset - previousOffset) >= threshold {
             if offset < previousOffset - threshold {

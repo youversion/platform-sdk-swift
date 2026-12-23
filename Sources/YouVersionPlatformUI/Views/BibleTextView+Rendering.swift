@@ -174,6 +174,7 @@ extension BibleTextView {
     }
 
     struct RenderHowAttribute: TextAttribute {
+        var verseNumber: Int?
         var underlined = false
         var footnoteImage = false
         var footnoteLink: URL?
@@ -298,6 +299,7 @@ extension BibleTextView {
                 }
                 var renderedSegment = Text(segmentText).customAttribute(
                     RenderHowAttribute(
+                        verseNumber: category == .scripture || category == .verseLabel ? reference?.verseStart : nil,
                         underlined: isUnderlined,
                         footnoteImage: category == .footnoteImage,
                         footnoteLink: category == .footnoteImage && !segment.isWhitespace ? segmentText.link : nil,

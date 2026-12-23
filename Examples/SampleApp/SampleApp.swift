@@ -24,6 +24,7 @@ struct SampleApp: App {
             TabView(selection: $selectedTab) {
                 NavigationStack {
                     BibleReaderView.restoringLastPassage(readerNavigation: readerNavigation)
+                        .audioMode(.drawer)
                         .usingNavigationStack(.justForReader)
                         .navigationPlacement(.topBar)
                 }
