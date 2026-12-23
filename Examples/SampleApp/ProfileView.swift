@@ -5,47 +5,137 @@ struct ProfileView: View {
 #if !os(tvOS)
     @State private var contextProvider = ContextProvider()
 #endif
-    @State private var isSignedIn = false
+    @State private var profile: Profile?
     @State private var dataExchangeStatusText: String?
-    @State private var hasHighlightsPermission = false
-    
+
+    private struct Profile {
+        let name = YouVersionAPI.Users.currentUserName ?? String(localized: "profile.no_name")
+        let email = YouVersionAPI.Users.currentUserEmail ?? String(localized: "profile.no_email")
+        let avatarURL = YouVersionAPI.Users.currentUserProfilePicture.flatMap { URL(string: $0) }
+        let permissions: [String]
+    }
+
     var body: some View {
-        VStack {
-            if isSignedIn {
-                Text("profile.signed_in_as")
-                    .padding()
-                Text(YouVersionAPI.Users.currentUserName ?? String(localized: "profile.no_name"))
-                Text(YouVersionAPI.Users.currentUserEmail ?? String(localized: "profile.no_email"))
-                    .padding(.bottom)
-                if hasHighlightsPermission {
-                    Text("profile.highlights_permission_granted")
-                } else {
-                    Button("profile.request_highlights_permission") {
-                        requestHighlightsPermission()
+        NavigationStack {
+            GeometryReader { geometry in
+                ScrollView {
+                    if let profile {
+                        accountDetails(profile)
+                    } else {
+                        signInPrompt
+                            .frame(minHeight: geometry.size.height)
                     }
+                }
+            }
+            .navigationTitle("tab.profile")
+        }
+        .onAppear(perform: refreshProfile)
+        .onReceive(NotificationCenter.default.publisher(for: YouVersionPlatformConfiguration.authStateDidChangeNotification)) { _ in
+            dataExchangeStatusText = nil
+            refreshProfile()
+        }
+    }
+
+    private var signInPrompt: some View {
+        VStack(spacing: 16) {
+            profileIcon
+                .frame(width: 96, height: 96)
+            VStack(spacing: 6) {
+                Text("Your profile")
+                    .font(.title2.bold())
+                Text("Sign in with your YouVersion account to see your profile here.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: 240)
+            }
+            SignInWithYouVersionButton(isStroked: false, onTap: doSignIn)
+                .frame(maxWidth: .infinity)
+                .background {
+                    Capsule()
+                        .fill(Color(.systemBackground))
+                        .onTapGesture(perform: doSignIn)
+                        .accessibilityHidden(true)
+                }
+                .overlay(Capsule().strokeBorder(.quaternary))
+                .accessibilityRepresentation {
+                    Button(String.localized("signIn.button.accessibility"), action: doSignIn)
+                }
+        }
+        .multilineTextAlignment(.center)
+        .padding(32)
+    }
+
+    private var profileIcon: some View {
+        Image(systemName: "person")
+            .resizable()
+            .scaledToFit()
+            .scaleEffect(0.42)
+            .background(Color(.secondarySystemBackground), in: Circle())
+            .accessibilityHidden(true)
+    }
+
+    private func accountDetails(_ profile: Profile) -> some View {
+        VStack(alignment: .leading, spacing: 24) {
+            HStack(spacing: 12) {
+                AsyncImage(url: profile.avatarURL) { image in
+                    image.resizable().scaledToFill()
+                } placeholder: {
+                    profileIcon
+                }
+                .frame(width: 64, height: 64)
+                .clipShape(Circle())
+                .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(profile.name)
+                        .font(.title3.weight(.semibold))
+                    Text(profile.email)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Granted permissions")
+                    .font(.headline)
+                ForEach(profile.permissions, id: \.self) { permission in
+                    Label(permissionLabel(permission), systemImage: "checkmark.circle")
+                }
+                if !profile.permissions.contains("highlights") {
+                    Button("profile.request_highlights_permission", action: requestHighlightsPermission)
                 }
                 if let dataExchangeStatusText {
                     Text(dataExchangeStatusText)
                         .font(.footnote)
-                        .padding(.vertical)
-                }
-                Button("profile.sign_out") {
-                    doSignOut()
-                }
-                .padding(.top)
-            } else {
-                SignInWithYouVersionButton {
-                    doSignIn()
                 }
             }
+            .padding(.horizontal, 8)
+
+            Button(action: YouVersionAPI.Users.signOut) {
+                Text("profile.sign_out")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .overlay(Capsule().strokeBorder(.quaternary))
         }
-        .onAppear {
-            isSignedIn = YouVersionAPI.isSignedIn
-            hasHighlightsPermission = YouVersionAPI.hasPermission("highlights")
-        }
+        .padding(.horizontal, 32)
+        .padding(.vertical, 16)
     }
-    
-    func doSignIn() {
+
+    private func permissionLabel(_ permission: String) -> String {
+        if permission == "openid" {
+            return "OpenID"
+        }
+        let words = permission.replacingOccurrences(of: "_", with: " ")
+        return words.prefix(1).uppercased() + words.dropFirst()
+    }
+
+    private func refreshProfile() {
+        profile = YouVersionPlatformConfiguration.authData.map { Profile(permissions: $0.permissionValues) }
+    }
+
+    private func doSignIn() {
         Task {
             do {
 #if os(tvOS)
@@ -62,18 +152,10 @@ struct ProfileView: View {
             } catch {
                 print("Sign In failed: \(error.localizedDescription)")
             }
-            isSignedIn = YouVersionAPI.isSignedIn
         }
     }
     
-    func doSignOut() {
-        YouVersionAPI.Users.signOut()
-        isSignedIn = false
-        dataExchangeStatusText = nil
-        hasHighlightsPermission = false
-    }
-    
-    func requestHighlightsPermission() {
+    private func requestHighlightsPermission() {
         dataExchangeStatusText = nil
         Task {
             do {
@@ -83,7 +165,7 @@ struct ProfileView: View {
                 let session = DataExchangeSession(contextProvider: contextProvider)
 #endif
                 _ = try await session.requestDataExchange(permissions: ["highlights"])
-                hasHighlightsPermission = YouVersionAPI.hasPermission("highlights")
+                refreshProfile()
             } catch {
                 dataExchangeStatusText = String(
                     format: String(localized: "profile.highlights_permission_failed"),
