@@ -51,6 +51,32 @@ import UIKit
         #expect(Color.rgbValue(fromHex: "12345") == nil)
     }
 
+    @Test(arguments: [
+        ("121212", "4D4924"),
+        ("2B3031", "555639"),
+        ("1C2A3B", "495141"),
+        ("000000", "332F12")
+    ])
+    func darkHighlightUsesReadingCanvas(background: String, expected: String) {
+        let fill = Color(hex: "ffec5b").highlightFill(isDarkTheme: true, background: Color(hex: background))
+        let resolved = fill.resolve(in: EnvironmentValues())
+        let rgb = [resolved.red, resolved.green, resolved.blue].map { Int(($0 * 255).rounded()) }
+        let target = Color(hex: expected).resolve(in: EnvironmentValues())
+        #expect(rgb == [target.red, target.green, target.blue].map { Int(($0 * 255).rounded()) })
+        #expect(resolved.opacity == 1)
+    }
+
+    @Test
+    func highlightPreservesSavedAlphaAndStandaloneCompositing() {
+        let color = Color(hex: "80ffec5b")
+        let environment = EnvironmentValues()
+        let alpha = color.resolve(in: environment).opacity
+        let dark = color.highlightFill(isDarkTheme: true, background: Color(hex: "121212"))
+        #expect(dark.resolve(in: environment).opacity == alpha)
+        #expect(color.highlightFill(isDarkTheme: false, background: .white) == color)
+        #expect(color.highlightFill(isDarkTheme: true, background: nil) == color.opacity(0.2))
+    }
+
     private func colorComponents(for color: Color) throws -> ColorComponents? {
 #if canImport(UIKit)
         let color = UIColor(color)

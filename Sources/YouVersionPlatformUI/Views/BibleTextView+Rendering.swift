@@ -249,7 +249,7 @@ extension BibleTextView {
             var usesWhiteHighlightText = false
             if let reference {
                 if let highlight = highlightFor(reference: reference) {
-                    highlightColor = highlight.highlightFill(isDarkTheme: darkMode)
+                    highlightColor = highlight.highlightFill(isDarkTheme: darkMode, background: highlightBackground)
                     usesWhiteHighlightText = !darkMode && highlight.isDarkHighlight
                     if usesWhiteHighlightText {
                         if category == .scripture || category == .verseLabel || category == .footnoteImage {

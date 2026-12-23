@@ -97,9 +97,28 @@ extension Color {
         }
     }
 
-    /// Returns the highlight fill to composite over the reading surface for the active theme.
-    package func highlightFill(isDarkTheme: Bool) -> Color {
-        opacity(isDarkTheme ? 0.2 : 1)
+    /// Mixes sRGB components over the reading canvas, retaining the saved highlight's alpha.
+    /// Without a known canvas, standalone text composites directly over its host surface.
+    package func highlightFill(isDarkTheme: Bool, background: Color?) -> Color {
+        guard isDarkTheme else {
+            return self
+        }
+        guard let background else {
+            return opacity(0.2)
+        }
+        let amount: Float = background == Color(hex: "121212") ? 0.25 : 0.2
+        let ink = resolve(in: EnvironmentValues())
+        let canvas = background.resolve(in: EnvironmentValues())
+        func mix(_ component: Float, with base: Float) -> Double {
+            Double(base + (component - base) * amount)
+        }
+        return Color(
+            .sRGB,
+            red: mix(ink.red, with: canvas.red),
+            green: mix(ink.green, with: canvas.green),
+            blue: mix(ink.blue, with: canvas.blue),
+            opacity: Double(ink.opacity)
+        )
     }
 
     /// Whether the color is dark enough that text over it should be white.

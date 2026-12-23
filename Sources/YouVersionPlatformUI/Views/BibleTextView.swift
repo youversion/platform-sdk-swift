@@ -1,6 +1,10 @@
 import SwiftUI
 import YouVersionPlatformCore
 
+extension EnvironmentValues {
+    @Entry package var readerHighlightBackground: Color?
+}
+
 public struct BibleTextView: View {
 
     public typealias VerseTapAction = (BibleReference, String, [BibleFootnote], String?) -> Void
@@ -23,6 +27,7 @@ public struct BibleTextView: View {
     @State private var loadingPhase: BibleTextLoadingPhase?
     @Binding var selectedVerses: Set<BibleReference>
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.readerHighlightBackground) var highlightBackground
     
     private static let longBlockCharacterThreshold = 2000
     private static let maximumVersesPerBlock = 10
