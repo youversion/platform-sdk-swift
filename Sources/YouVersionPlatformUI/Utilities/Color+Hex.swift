@@ -110,7 +110,9 @@ extension Color {
         let ink = resolve(in: EnvironmentValues())
         let canvas = background.resolve(in: EnvironmentValues())
         func mix(_ component: Float, with base: Float) -> Double {
-            Double(base + (component - base) * amount)
+            let backgroundByte = (base * 255).rounded()
+            let highlightByte = (component * 255).rounded()
+            return Double((backgroundByte + (highlightByte - backgroundByte) * amount).rounded()) / 255
         }
         return Color(
             .sRGB,
