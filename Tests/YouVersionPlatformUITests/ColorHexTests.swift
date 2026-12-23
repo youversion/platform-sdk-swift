@@ -51,9 +51,11 @@ import UIKit
         #expect(Color.rgbValue(fromHex: "12345") == nil)
     }
 
-    /// Checks the yellow highlight against each dark Reader canvas and a custom black background.
+    /// Checks the yellow highlight against the dark Reader themes and nearby colors.
     @Test(arguments: [
         ("121212", "4D4924"),
+        ("121213", "413E21"),
+        ("80121212", "4D4924"),
         ("2B3031", "555639"),
         ("1C2A3B", "495141"),
         ("000000", "332F12")
@@ -67,6 +69,16 @@ import UIKit
         #expect(resolved.opacity == 1)
     }
 
+    /// Equivalent sRGB bytes select the same mix regardless of how the canvas was initialized.
+    @Test
+    func darkHighlightUsesResolvedCanvasColor() {
+        let color = Color(hex: "ffec5b")
+        let canvas = Color(white: 18.1 / 255)
+        let fill = color.highlightFill(isDarkTheme: true, background: canvas)
+        let environment = EnvironmentValues()
+        #expect(fill.resolve(in: environment) == Color(hex: "4D4924").resolve(in: environment))
+    }
+
     /// Verifies saved alpha, unchanged light fills and the fallback when no reading canvas is known.
     @Test
     func highlightPreservesSavedAlphaAndStandaloneCompositing() {
@@ -75,8 +87,10 @@ import UIKit
         let alpha = color.resolve(in: environment).opacity
         let dark = color.highlightFill(isDarkTheme: true, background: Color(hex: "121212"))
         #expect(dark.resolve(in: environment).opacity == alpha)
-        #expect(color.highlightFill(isDarkTheme: false, background: .white) == color)
-        #expect(color.highlightFill(isDarkTheme: true, background: nil) == color.opacity(0.2))
+        let light = color.highlightFill(isDarkTheme: false, background: .white)
+        let standalone = color.highlightFill(isDarkTheme: true, background: nil)
+        #expect(light.resolve(in: environment) == color.resolve(in: environment))
+        #expect(standalone.resolve(in: environment) == color.opacity(0.2).resolve(in: environment))
     }
 
     private func colorComponents(for color: Color) throws -> ColorComponents? {

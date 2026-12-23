@@ -98,6 +98,7 @@ extension Color {
     }
 
     /// Mixes sRGB components over the reading canvas, retaining the saved highlight's alpha.
+    /// The Reader design uses 25% on #121212 and 20% on all other dark backgrounds.
     /// Without a known canvas, standalone text composites directly over its host surface.
     package func highlightFill(isDarkTheme: Bool, background: Color?) -> Color {
         guard isDarkTheme else {
@@ -106,19 +107,23 @@ extension Color {
         guard let background else {
             return opacity(0.2)
         }
-        let amount: Float = background == Color(hex: "121212") ? 0.25 : 0.2
-        let ink = resolve(in: EnvironmentValues())
-        let canvas = background.resolve(in: EnvironmentValues())
-        func mixedComponent(_ component: Float, with base: Float) -> Double {
-            let backgroundByte = (base * 255).rounded()
+        var environment = EnvironmentValues()
+        environment.colorScheme = .dark
+        let ink = resolve(in: environment)
+        let canvas = background.resolve(in: environment)
+        let red = (canvas.red * 255).rounded()
+        let green = (canvas.green * 255).rounded()
+        let blue = (canvas.blue * 255).rounded()
+        let highlightFraction: Float = (red, green, blue) == (18, 18, 18) ? 0.25 : 0.2
+        func mixedComponent(_ component: Float, with backgroundByte: Float) -> Double {
             let highlightByte = (component * 255).rounded()
-            return Double((backgroundByte + (highlightByte - backgroundByte) * amount).rounded()) / 255
+            return Double((backgroundByte + (highlightByte - backgroundByte) * highlightFraction).rounded()) / 255
         }
         return Color(
             .sRGB,
-            red: mixedComponent(ink.red, with: canvas.red),
-            green: mixedComponent(ink.green, with: canvas.green),
-            blue: mixedComponent(ink.blue, with: canvas.blue),
+            red: mixedComponent(ink.red, with: red),
+            green: mixedComponent(ink.green, with: green),
+            blue: mixedComponent(ink.blue, with: blue),
             opacity: Double(ink.opacity)
         )
     }
