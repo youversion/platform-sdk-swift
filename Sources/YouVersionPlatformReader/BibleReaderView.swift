@@ -348,10 +348,17 @@ private struct ReaderContent: View {
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     if viewModel.showingVerseActionsDrawer && !verseActions.isEmpty {
                         verseActionDrawer.frame(maxWidth: BibleReaderView.contentMaximumWidth)
-                    } else if usesAudioDrawer && audio.readerChrome.showsDrawer {
-                        ReaderAudioDrawer(navigation: audioNavigation, isInLyrics: false)
-                    } else if layout.placement == .bottomBar {
-                        ReaderNavigationBar(layout: layout, isUpperBar: false, width: geometry.size.width)
+                    } else {
+                        VStack(spacing: 0) {
+                            if usesAudioDrawer && audio.readerChrome.showsDrawer {
+                                ReaderAudioDrawer(navigation: audioNavigation, isInLyrics: false)
+                                    .transition(reduceMotion ? .opacity : .move(edge: .bottom))
+                            }
+                            if layout.placement == .bottomBar {
+                                ReaderNavigationBar(layout: layout, isUpperBar: false, width: geometry.size.width)
+                            }
+                        }
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: audio.readerChrome.showsDrawer)
                     }
                 }
                 .modifier(ReaderToolbarModifier(layout: layout, showsReaderActions: !isReaderCovered))

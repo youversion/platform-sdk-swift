@@ -90,7 +90,7 @@ struct ReaderAudioDrawer: View {
         }
         .frame(height: loadingHeight, alignment: .top)
         .padding(.horizontal, isInLyrics ? 18 : 12)
-        .padding(.top, isInLyrics && showsDrawer ? 12 : 0)
+        .padding(.top, showsDrawer ? 12 : 0)
         .padding(.bottom, isCompactLyrics ? 2 : (isInLyrics ? 14 : 12))
         .background {
             let shape = RoundedRectangle(cornerRadius: 20)
@@ -104,6 +104,14 @@ struct ReaderAudioDrawer: View {
                     .shadow(color: reader.readerDropShadowColor.opacity(0.18), radius: 6)
             }
         }
+#if !os(tvOS)
+        .simultaneousGesture(isInLyrics ? nil : DragGesture(minimumDistance: 16).onEnded { value in
+            let distance = value.translation
+            if distance.height > max(40, abs(distance.width)) && audio.showsDrawer {
+                audio.toggleDrawer()
+            }
+        })
+#endif
         .frame(maxWidth: 600)
         .frame(maxWidth: .infinity)
         .padding(.horizontal, isInLyrics ? 16 : 12)
@@ -198,10 +206,6 @@ struct ReaderAudioDrawer: View {
                         identifier: "readerAudioCollapsedPlayPause",
                         action: audio.togglePlayback
                     )
-                } else if !isInLyrics && audio.recording != nil {
-                    audioButton("text.alignleft", identifier: "readerAudioShowLyrics", action: audio.openLyrics)
-                    .accessibilityLabel(String.localized("versionInfo.readButton"))
-                    .disabled(audio.isChangingChapter)
                 }
             }
             .padding(.horizontal, isCompactLyrics ? -18 : 0)
@@ -465,19 +469,8 @@ struct ReaderAudioDrawer: View {
     private func recordingDetails(_ recording: BibleAudioRecording.Passage) -> some View {
         if audio.recordings.count > 1 {
             narratorMenu(recording: recording)
-        } else if !isInLyrics {
-            Text(verbatim: narratorTitle(for: recording)).font(.caption)
         }
-
-        if isInLyrics {
-            attribution(title: recording.title, copyright: recording.copyright)
-        } else if let copyright = recording.copyright {
-            Text(verbatim: copyright.split(whereSeparator: \.isWhitespace).joined(separator: " "))
-                .font(.caption2)
-                .foregroundStyle(reader.readerTextMutedColor)
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-        }
+        attribution(title: recording.title, copyright: recording.copyright)
     }
 
     private func narratorMenu(recording: BibleAudioRecording.Passage) -> some View {
@@ -500,11 +493,7 @@ struct ReaderAudioDrawer: View {
             }
         } label: {
             HStack(spacing: 6) {
-                if isInLyrics {
-                    Text(String.localized("audio.switchNarrator"))
-                } else {
-                    Text(verbatim: selectedTitle)
-                }
+                Text(String.localized("audio.switchNarrator"))
                 Image(systemName: "chevron.down")
                     .accessibilityHidden(true)
             }

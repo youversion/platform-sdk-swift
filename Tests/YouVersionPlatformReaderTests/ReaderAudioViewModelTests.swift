@@ -40,6 +40,30 @@ struct ReaderAudioViewModelTests {
         #expect(audio.isAvailable(for: next.reference) == hasAudio)
     }
 
+    @Test(arguments: [false, true])
+    func drawerRestoresPositionWithoutChangingPlayback(paused: Bool) async throws {
+        let playback = TestPlayback()
+        let audio = ReaderAudioViewModel(playback: playback, userDefaults: defaults)
+        defer { audio.close() }
+        audio.openDrawer()
+        #expect(!audio.showsDrawer)
+        await audio.update(for: chapter(1), provider: makeProvider())
+        audio.openDrawer()
+        try #require(audio.showsDrawer && !audio.showsLyrics && audio.isPlaying)
+        let clip = try #require(audio.recording?.clip)
+        audio.seek(to: clip.startSeconds + clip.duration / 2)
+        if paused {
+            audio.togglePlayback()
+        }
+        audio.toggleDrawer()
+        #expect(!audio.showsDrawer && audio.isPlaying == !paused)
+        #expect(audio.progress == 0.5)
+        audio.openDrawer()
+        #expect(audio.showsDrawer && audio.isPlaying == !paused)
+        #expect(audio.progress == 0.5)
+        #expect(playback.playedClips.count == 1)
+    }
+
     @Test func lyricsScrollProgressHoldsAtBothEnds() {
         let times = 10.0...30.0
         #expect(ReaderLyricsScrollTiming.fraction(at: 10, during: times) == 0)
