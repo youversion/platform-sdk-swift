@@ -2,7 +2,7 @@ import SwiftUI
 import YouVersionPlatformCore
 
 extension EnvironmentValues {
-    @Entry package var readerHighlightBackground: Color?
+    @Entry package var readerHighlightBackgroundColor: Color?
 }
 
 public struct BibleTextView: View {
@@ -27,7 +27,7 @@ public struct BibleTextView: View {
     @State private var loadingPhase: BibleTextLoadingPhase?
     @Binding var selectedVerses: Set<BibleReference>
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.readerHighlightBackground) var highlightBackground
+    @Environment(\.readerHighlightBackgroundColor) var highlightBackgroundColor
     
     private static let longBlockCharacterThreshold = 2000
     private static let maximumVersesPerBlock = 10

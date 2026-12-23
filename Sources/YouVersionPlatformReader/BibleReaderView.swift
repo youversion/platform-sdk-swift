@@ -533,7 +533,7 @@ private struct ReaderContent: View {
                 await updateSignInState()
             }
         }
-        .environment(\.readerHighlightBackground, viewModel.readerCanvasPrimaryColor)
+        .environment(\.readerHighlightBackgroundColor, viewModel.readerCanvasPrimaryColor)
         .environment(\.readerIsSignedIn, isSignedIn)
         .environment(viewModel)
         .environment(\.colorScheme, viewModel.colorTheme?.colorScheme ?? .dark)

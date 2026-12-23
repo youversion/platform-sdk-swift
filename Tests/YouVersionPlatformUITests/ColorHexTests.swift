@@ -51,6 +51,7 @@ import UIKit
         #expect(Color.rgbValue(fromHex: "12345") == nil)
     }
 
+    /// Checks the yellow highlight against each dark Reader canvas and a custom black background.
     @Test(arguments: [
         ("121212", "4D4924"),
         ("2B3031", "555639"),
@@ -66,6 +67,7 @@ import UIKit
         #expect(resolved.opacity == 1)
     }
 
+    /// Verifies saved alpha, unchanged light fills and the fallback when no reading canvas is known.
     @Test
     func highlightPreservesSavedAlphaAndStandaloneCompositing() {
         let color = Color(hex: "80ffec5b")

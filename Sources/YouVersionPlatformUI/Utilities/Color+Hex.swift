@@ -109,16 +109,16 @@ extension Color {
         let amount: Float = background == Color(hex: "121212") ? 0.25 : 0.2
         let ink = resolve(in: EnvironmentValues())
         let canvas = background.resolve(in: EnvironmentValues())
-        func mix(_ component: Float, with base: Float) -> Double {
+        func mixedComponent(_ component: Float, with base: Float) -> Double {
             let backgroundByte = (base * 255).rounded()
             let highlightByte = (component * 255).rounded()
             return Double((backgroundByte + (highlightByte - backgroundByte) * amount).rounded()) / 255
         }
         return Color(
             .sRGB,
-            red: mix(ink.red, with: canvas.red),
-            green: mix(ink.green, with: canvas.green),
-            blue: mix(ink.blue, with: canvas.blue),
+            red: mixedComponent(ink.red, with: canvas.red),
+            green: mixedComponent(ink.green, with: canvas.green),
+            blue: mixedComponent(ink.blue, with: canvas.blue),
             opacity: Double(ink.opacity)
         )
     }
