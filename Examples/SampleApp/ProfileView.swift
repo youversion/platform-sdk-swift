@@ -5,15 +5,22 @@ struct ProfileView: View {
 #if !os(tvOS)
     @State private var contextProvider = ContextProvider()
 #endif
-    @State private var grantedPermissions: [String]?
+    @State private var profile: Profile?
     @State private var dataExchangeStatusText: String?
+
+    private struct Profile {
+        let name = YouVersionAPI.Users.currentUserName ?? String(localized: "profile.no_name")
+        let email = YouVersionAPI.Users.currentUserEmail ?? String(localized: "profile.no_email")
+        let avatarURL = YouVersionAPI.Users.currentUserProfilePicture.flatMap { URL(string: $0) }
+        let permissions: [String]
+    }
 
     var body: some View {
         NavigationStack {
             GeometryReader { geometry in
                 ScrollView {
-                    if let grantedPermissions {
-                        accountDetails(permissions: grantedPermissions)
+                    if let profile {
+                        accountDetails(profile)
                     } else {
                         signInPrompt
                             .frame(minHeight: geometry.size.height)
@@ -22,7 +29,11 @@ struct ProfileView: View {
             }
             .navigationTitle("tab.profile")
         }
-        .onAppear(perform: refreshPermissions)
+        .onAppear(perform: refreshProfile)
+        .onReceive(NotificationCenter.default.publisher(for: YouVersionPlatformConfiguration.authStateDidChangeNotification)) { _ in
+            dataExchangeStatusText = nil
+            refreshProfile()
+        }
     }
 
     private var signInPrompt: some View {
@@ -63,10 +74,10 @@ struct ProfileView: View {
             .accessibilityHidden(true)
     }
 
-    private func accountDetails(permissions: [String]) -> some View {
+    private func accountDetails(_ profile: Profile) -> some View {
         VStack(alignment: .leading, spacing: 24) {
             HStack(spacing: 12) {
-                AsyncImage(url: YouVersionAPI.Users.currentUserProfilePicture.flatMap { URL(string: $0) }) { image in
+                AsyncImage(url: profile.avatarURL) { image in
                     image.resizable().scaledToFill()
                 } placeholder: {
                     profileIcon
@@ -75,9 +86,9 @@ struct ProfileView: View {
                 .clipShape(Circle())
                 .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(YouVersionAPI.Users.currentUserName ?? String(localized: "profile.no_name"))
+                    Text(profile.name)
                         .font(.title3.weight(.semibold))
-                    Text(YouVersionAPI.Users.currentUserEmail ?? String(localized: "profile.no_email"))
+                    Text(profile.email)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -86,10 +97,10 @@ struct ProfileView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Granted permissions")
                     .font(.headline)
-                ForEach(permissions, id: \.self) { permission in
+                ForEach(profile.permissions, id: \.self) { permission in
                     Label(permissionLabel(permission), systemImage: "checkmark.circle")
                 }
-                if !permissions.contains("highlights") {
+                if !profile.permissions.contains("highlights") {
                     Button("profile.request_highlights_permission", action: requestHighlightsPermission)
                 }
                 if let dataExchangeStatusText {
@@ -99,7 +110,7 @@ struct ProfileView: View {
             }
             .padding(.horizontal, 8)
 
-            Button(action: doSignOut) {
+            Button(action: YouVersionAPI.Users.signOut) {
                 Text("profile.sign_out")
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 48)
@@ -120,8 +131,8 @@ struct ProfileView: View {
         return words.prefix(1).uppercased() + words.dropFirst()
     }
 
-    private func refreshPermissions() {
-        grantedPermissions = YouVersionPlatformConfiguration.authData?.permissionValues
+    private func refreshProfile() {
+        profile = YouVersionPlatformConfiguration.authData.map { Profile(permissions: $0.permissionValues) }
     }
 
     private func doSignIn() {
@@ -141,14 +152,7 @@ struct ProfileView: View {
             } catch {
                 print("Sign In failed: \(error.localizedDescription)")
             }
-            refreshPermissions()
         }
-    }
-    
-    private func doSignOut() {
-        YouVersionAPI.Users.signOut()
-        grantedPermissions = nil
-        dataExchangeStatusText = nil
     }
     
     private func requestHighlightsPermission() {
@@ -161,7 +165,7 @@ struct ProfileView: View {
                 let session = DataExchangeSession(contextProvider: contextProvider)
 #endif
                 _ = try await session.requestDataExchange(permissions: ["highlights"])
-                refreshPermissions()
+                refreshProfile()
             } catch {
                 dataExchangeStatusText = String(
                     format: String(localized: "profile.highlights_permission_failed"),
