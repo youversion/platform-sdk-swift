@@ -24,6 +24,15 @@ struct ReadAlongTrackingTests {
         #expect(tracking.shouldReveal(isVisible: false, changedCue: true, seekCount: seeks ? 1 : 0))
     }
 
+    /// Scrolling before playback must not hide the first narrated verse, even just after a drag.
+    @Test func scrollingBeforePlaybackStillRevealsFirstCue() {
+        let tracking = ReadAlongTracking()
+        let start = ContinuousClock.now
+        tracking.isScrolling = true
+        tracking.endDrag(at: start)
+        #expect(tracking.shouldReveal(isVisible: false, changedCue: true, seekCount: 0, at: start))
+    }
+
     /// Creating or rebuilding the marker cannot interrupt a manual scroll.
     @Test func initialSampleDoesNotImplySeek() {
         let tracking = ReadAlongTracking()

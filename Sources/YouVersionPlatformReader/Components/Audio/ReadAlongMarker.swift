@@ -8,7 +8,7 @@ final class ReadAlongTracking {
     var viewport = CGRect.zero
     var isScrolling = false {
         didSet {
-            if isScrolling && !isMarkerVisible {
+            if isScrolling && previousSeekCount != nil && !isMarkerVisible {
                 isSuspended = true
             }
         }
@@ -28,7 +28,7 @@ final class ReadAlongTracking {
     /// On iOS 17, drag completion precedes the final scroll offset updates.
     func endDrag(at instant: ContinuousClock.Instant = .now) {
         isScrolling = false
-        lastMovement = instant
+        lastMovement = previousSeekCount == nil ? nil : instant
     }
 
     /// Keep the swipe active while consecutive scroll samples are arriving.
