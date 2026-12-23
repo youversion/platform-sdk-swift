@@ -10,10 +10,31 @@ import Testing
         #expect(!layout.usesSystemToolbar)
     }
 
+    /// A shared stack or vertical toolbar owns top actions but never the bottom audio slot.
+    @Test(arguments: [false, true], [false, true])
+    func nativeAudioAndSearchPlacement(isCompact: Bool, hasAudio: Bool) {
+        for usesVerticalToolbar in [false, true] {
+            let usage: BibleReaderNavigationStackUsage = usesVerticalToolbar ? .justForReader : .shared
+            let top = ReaderNavigationLayout(navigationStackUsage: usage, tabLocation: .bottom,
+                                             hasVerticalToolbar: usesVerticalToolbar, showsPlayButton: hasAudio, isCompact: isCompact)
+            let bottom = ReaderNavigationLayout(navigationStackUsage: usage, tabLocation: .top,
+                                                hasVerticalToolbar: usesVerticalToolbar, showsPlayButton: hasAudio, isCompact: isCompact)
+            #expect(top.usesSystemToolbar && bottom.usesSystemToolbar)
+            #expect(!top.showsPlayBesidePicker)
+            #expect(top.actions == (isCompact && hasAudio ? [] : [.search]))
+            #expect(top.menuActions == (isCompact && hasAudio ? [.search] : []))
+            #expect(bottom.showsPlayBesidePicker == hasAudio)
+            #expect(bottom.actions == [.search])
+            #expect(bottom.menuActions.isEmpty)
+        }
+    }
+
+    /// Custom toolbars move Search to overflow only when Play occupies its slot.
     @Test(arguments: [false, true], [false, true])
     func searchMovesToOverflowOnlyOnCompactTopBars(isCompact: Bool, hasAudio: Bool) {
         let top = ReaderNavigationLayout(tabLocation: .bottom, hasVerticalToolbar: false, showsPlayButton: hasAudio, isCompact: isCompact)
         let bottom = ReaderNavigationLayout(tabLocation: .top, hasVerticalToolbar: false, showsPlayButton: hasAudio, isCompact: isCompact)
+        #expect(top.showsPlayBesidePicker == (!isCompact && hasAudio))
         #expect(top.upperAction == (isCompact && hasAudio ? nil : .search))
         #expect(top.menuActions == (isCompact && hasAudio ? [.search] : []))
         #expect(bottom.upperAction == .search)

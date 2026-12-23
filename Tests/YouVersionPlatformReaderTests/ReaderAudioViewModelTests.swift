@@ -13,6 +13,16 @@ struct ReaderAudioViewModelTests {
         defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
     }
 
+    /// An unresolved version must not leave a permanently disabled audio button after a previous success.
+    @Test func missingVersionClearsPlayButton() async {
+        let audio = ReaderAudioViewModel(playback: TestPlayback(), userDefaults: defaults)
+        await audio.update(for: chapter(1), provider: makeProvider())
+        #expect(audio.showsPlayButton)
+        await audio.update(for: ReaderAudioViewModel.LoadRequest(reference: nil, verseNumbers: []), provider: makeProvider())
+        #expect(!audio.showsPlayButton)
+    }
+
+    /// Simulates all four availability transitions with a delayed chapter response.
     @Test(arguments: [false, true], [false, true])
     func playButtonRetainsItsSlotUntilAvailabilityIsKnown(hadAudio: Bool, hasAudio: Bool) async throws {
         let pending = PendingChapter(recordingID: "recording")

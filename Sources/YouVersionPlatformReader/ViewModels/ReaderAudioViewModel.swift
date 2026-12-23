@@ -97,7 +97,7 @@ final class ReaderAudioViewModel {
 
     /// Indicates whether the visible reference has a playable recording.
     func isAvailable(for reference: BibleReference?) -> Bool {
-        reference != nil && loadedReference == reference && recording != nil
+        !isChangingChapter && reference != nil && loadedReference == reference && recording != nil
     }
 
     /// Loads audio for the visible text, requiring verse timings for ranges.
@@ -123,10 +123,13 @@ final class ReaderAudioViewModel {
             close()
         }
 
-        guard let reference else {
-            if !request.isWaitingForVersion {
+        defer {
+            if !Task.isCancelled && !request.isWaitingForVersion && recording == nil {
                 showsPlayButton = false
             }
+        }
+
+        guard let reference else {
             close()
             return
         }
@@ -136,7 +139,6 @@ final class ReaderAudioViewModel {
             let last = reference.verseEnd ?? first
             requestedVerses = request.verseNumbers.filter { $0 >= first && $0 <= last }
             guard requestedVerses.contains(first) && requestedVerses.contains(last) else {
-                showsPlayButton = false
                 close()
                 return
             }
@@ -188,12 +190,10 @@ final class ReaderAudioViewModel {
             }
             if recording == nil {
                 loadedReference = reference
-                showsPlayButton = false
                 close()
             }
         } catch {
             if !Task.isCancelled {
-                showsPlayButton = false
                 close()
             }
         }

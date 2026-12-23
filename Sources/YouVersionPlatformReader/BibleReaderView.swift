@@ -333,7 +333,7 @@ private struct ReaderContent: View {
                 tabLocation: tabLocation,
                 hasVerticalToolbar: hasVerticalToolbar,
                 showsPlayButton: audio.showsPlayButton,
-                isCompact: geometry.size.width < 600
+                isCompact: geometry.size.width < ReaderNavigationLayout.compactWidth
             )
             let sharesTopTabRow = tabLocation == .top && !layout.usesSystemToolbar
             mainScroller

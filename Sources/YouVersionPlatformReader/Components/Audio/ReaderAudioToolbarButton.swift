@@ -25,6 +25,7 @@ struct ReaderAudioToolbarButton: View {
                         .font(.body.weight(.semibold))
                         .readerIconButton()
                 }
+                .accessibilityLabel(String.localized(audio.isPlaying ? "audio.pause" : "audio.play"))
                 .accessibilityIdentifier("readerAudioCollapsedPlayPause")
             } else {
                 Button(action: audio.openLyrics) {
@@ -32,12 +33,13 @@ struct ReaderAudioToolbarButton: View {
                         .font(.body.weight(.semibold))
                         .readerIconButton()
                 }
+                .accessibilityLabel(String.localized("audio.play"))
                 .accessibilityIdentifier("readerAudioOpenLyrics")
             }
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .contain)
-        .modifier(ReaderNavigationCapsule())
+        .accessibilityValue(isEnabled ? "" : String.localized("loading"))
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.45)
     }

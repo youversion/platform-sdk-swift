@@ -19,6 +19,8 @@ enum BibleReaderNavigationAction: Equatable, Sendable {
 /// Keeping this separate from the views lets both custom controls and native items
 /// follow the same tab-placement rules as an iPad window is resized.
 struct ReaderNavigationLayout: Equatable {
+    static let compactWidth: CGFloat = 600
+
     let placement: BibleReaderNavigationPlacement
     let usesSystemToolbar: Bool
     let usesSystemChapterNavigation: Bool
@@ -47,6 +49,10 @@ struct ReaderNavigationLayout: Equatable {
         replacesSearch = placement == .topBar && isCompact && showsPlayButton
         usesSystemChapterNavigation = navigationStackUsage != .none && hasVerticalToolbar
         usesSystemToolbar = navigationStackUsage == .shared || usesSystemChapterNavigation
+    }
+
+    var showsPlayBesidePicker: Bool {
+        showsPlayButton && (placement == .bottomBar || (!usesSystemToolbar && !replacesSearch))
     }
 
     var actions: [BibleReaderNavigationAction] {
