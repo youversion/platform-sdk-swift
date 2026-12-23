@@ -31,6 +31,12 @@ func testUnvalidatedReference_fullRangeWithBook() throws {
     #expect(ref == expected)
 }
 
+/// Rejects different chapter endpoints before they can be reinterpreted as a single-chapter passage.
+@Test(arguments: ["GEN.1.3-GEN.2.5", "GEN.1.3-2.5", "GEN.1-2", "GEN.2.3-1.5", "GEN.2-1"])
+func testUnvalidatedReference_crossChapterRange(passageID: String) {
+    #expect(BibleReference.unvalidatedReference(with: passageID, versionId: 1) == nil)
+}
+
 @Test
 func testUnvalidatedReference_invalidBookMismatch() {
     let ref = BibleReference.unvalidatedReference(with: "GEN.1.3-EXO.1.5", versionId: 1)
@@ -43,9 +49,10 @@ func testUnvalidatedReference_invalidVerseOrder() {
     #expect(ref == nil)
 }
 
-@Test
-func testUnvalidatedReference_chapterOnly() throws {
-    let ref = try #require(BibleReference.unvalidatedReference(with: "GEN.1", versionId: 1))
+/// A repeated chapter endpoint still denotes the entire chapter.
+@Test(arguments: ["GEN.1", "GEN.1-1"])
+func testUnvalidatedReference_chapterOnly(passageID: String) throws {
+    let ref = try #require(BibleReference.unvalidatedReference(with: passageID, versionId: 1))
     let expected = BibleReference(versionId: 1, bookId: "GEN", chapter: 1)
     #expect(ref == expected)
     #expect(ref.verseStart == nil)

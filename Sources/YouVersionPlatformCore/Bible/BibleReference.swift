@@ -313,8 +313,8 @@ public struct BibleReference: Comparable, Codable, Hashable, Sendable, CustomDeb
         // GEN.1.3-1.5
         let patBCVCV = /(\w\w\w)\.(\d+)\.(\d+)-(\d+)\.(\d+)/
         if let match = passageId.wholeMatch(of: patBCVCV) {
-            let (_, bText, cText, vText, _, v2Text) = match.output
-            if let c = Int(cText), let v = Int(vText), let v2 = Int(v2Text) {
+            let (_, bText, cText, vText, endChapterText, v2Text) = match.output
+            if let c = Int(cText), c == Int(endChapterText), let v = Int(vText), let v2 = Int(v2Text) {
                 return reference(bookId: String(bText), chapter: c, verseStart: v, verseEnd: v2)
             }
             return nil
@@ -323,8 +323,8 @@ public struct BibleReference: Comparable, Codable, Hashable, Sendable, CustomDeb
         // GEN.1.3-GEN.1.5
         let patBCVBCV = /(\w\w\w)\.(\d+)\.(\d+)-(\w\w\w)\.(\d+)\.(\d+)/
         if let match = passageId.wholeMatch(of: patBCVBCV) {
-            let (_, bText, cText, vText, b2Text, _, v2Text) = match.output
-            if let c = Int(cText), let v = Int(vText), let v2 = Int(v2Text) {
+            let (_, bText, cText, vText, b2Text, endChapterText, v2Text) = match.output
+            if let c = Int(cText), c == Int(endChapterText), let v = Int(vText), let v2 = Int(v2Text) {
                 if String(bText) != String(b2Text) {
                     return nil
                 }
@@ -366,9 +366,9 @@ public struct BibleReference: Comparable, Codable, Hashable, Sendable, CustomDeb
         // GEN.1-2
         let patBCC = /(\w\w\w)\.(\d+)-(\d+)/
         if let match = passageId.wholeMatch(of: patBCC) {
-            let (_, bText, cText, _) = match.output
-            if let c = Int(cText) {
-                return reference(bookId: String(bText), chapter: c, verseStart: 1, verseEnd: 1)
+            let (_, bText, cText, endChapterText) = match.output
+            if let c = Int(cText), c == Int(endChapterText) {
+                return BibleReference(versionId: versionId, bookId: String(bText), chapter: c)
             }
             return nil
         }

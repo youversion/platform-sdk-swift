@@ -104,6 +104,13 @@ struct BibleVersionTests {
         #expect(reference.verseEnd == 2)
     }
 
+    /// A cross-chapter segment is invalid on its own and skipped in a list.
+    @Test
+    func referenceRejectsCrossChapterSegment() {
+        #expect(Self.version.reference(with: "GEN.2.1-3.2") == nil)
+        #expect(Self.version.reference(with: "GEN.1.1+GEN.2.1-3.2") == Self.version.reference(with: "GEN.1.1"))
+    }
+
     @Test
     func referenceSkipsInvalidSegments() throws {
         let reference = try #require(Self.version.reference(with: "GEN.3.7+GAN.3.8+GEN.3.8"))
