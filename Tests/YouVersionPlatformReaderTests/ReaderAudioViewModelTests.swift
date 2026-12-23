@@ -13,6 +13,33 @@ struct ReaderAudioViewModelTests {
         defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
     }
 
+    @Test(arguments: [false, true], [false, true])
+    func playButtonRetainsItsSlotUntilAvailabilityIsKnown(hadAudio: Bool, hasAudio: Bool) async throws {
+        let pending = PendingChapter(recordingID: "recording")
+        let provider = makeProvider(holding: pending, hasNextChapter: hasAudio)
+        let audio = ReaderAudioViewModel(playback: TestPlayback(), userDefaults: defaults)
+        #expect(!audio.showsPlayButton)
+        await audio.update(for: chapter(hadAudio ? 1 : 3), provider: provider)
+        await audio.update(for: ReaderAudioViewModel.LoadRequest(reference: nil, verseNumbers: [], isWaitingForVersion: true), provider: provider)
+        let next = chapter(2, versionID: 222)
+        let loading = Task { await audio.update(for: next, provider: provider) }
+        defer {
+            loading.cancel()
+            pending.release()
+        }
+
+        try await pending.arrival.wait()
+        #expect(audio.showsPlayButton == hadAudio)
+        #expect(!audio.isAvailable(for: next.reference))
+        audio.openLyrics()
+        #expect(!audio.isPlaying && !audio.showsLyrics)
+
+        pending.release()
+        await loading.value
+        #expect(audio.showsPlayButton == hasAudio)
+        #expect(audio.isAvailable(for: next.reference) == hasAudio)
+    }
+
     @Test func lyricsScrollProgressHoldsAtBothEnds() {
         let times = 10.0...30.0
         #expect(ReaderLyricsScrollTiming.fraction(at: 10, during: times) == 0)
@@ -385,7 +412,7 @@ struct ReaderAudioViewModelTests {
 
     private func makeProvider(
         hasTimings: Bool = true, alternateID: String = "alternate",
-        holding pending: PendingChapter? = nil
+        holding pending: PendingChapter? = nil, hasNextChapter: Bool = true
     ) -> BibleAudioSource.Provider {
         BibleAudioSource.Provider(
             loadCatalog: { versionID in
@@ -405,6 +432,9 @@ struct ReaderAudioViewModelTests {
                 }
                 if let pending, reference.chapter == 2 && entry.id == pending.recordingID {
                     await pending.hold()
+                }
+                if reference.chapter == 2 && !hasNextChapter {
+                    return nil
                 }
                 let cue = BibleAudioClip.Cue(
                     passageID: reference.chapterPassageId + ".1",

@@ -27,8 +27,11 @@ final class ReaderAudioViewModel {
     struct LoadRequest: Equatable {
         let reference: BibleReference?
         let verseNumbers: Set<Int>
+        var isWaitingForVersion = false
     }
 
+    /// Retains the last confirmed result while the replacement recording loads.
+    private(set) var showsPlayButton = false
     private(set) var loadedReference: BibleReference?
     private(set) var recordings: [BibleAudioRecording.Passage] = []
     private(set) var recording: BibleAudioRecording.Passage?
@@ -121,6 +124,9 @@ final class ReaderAudioViewModel {
         }
 
         guard let reference else {
+            if !request.isWaitingForVersion {
+                showsPlayButton = false
+            }
             close()
             return
         }
@@ -130,6 +136,7 @@ final class ReaderAudioViewModel {
             let last = reference.verseEnd ?? first
             requestedVerses = request.verseNumbers.filter { $0 >= first && $0 <= last }
             guard requestedVerses.contains(first) && requestedVerses.contains(last) else {
+                showsPlayButton = false
                 close()
                 return
             }
@@ -164,6 +171,7 @@ final class ReaderAudioViewModel {
                 self.loadedReference = reference
                 self.recordings = [passage]
                 self.recording = passage
+                self.showsPlayButton = true
                 if shouldPlay {
                     self.play()
                 }
@@ -180,10 +188,12 @@ final class ReaderAudioViewModel {
             }
             if recording == nil {
                 loadedReference = reference
+                showsPlayButton = false
                 close()
             }
         } catch {
             if !Task.isCancelled {
+                showsPlayButton = false
                 close()
             }
         }

@@ -18,7 +18,8 @@ extension BibleReaderViewModel {
         let reference = audioReference
         return ReaderAudioViewModel.LoadRequest(
             reference: reference,
-            verseNumbers: reference == nil ? [] : indexedVerseNumbers
+            verseNumbers: reference == nil ? [] : indexedVerseNumbers,
+            isWaitingForVersion: !showBookIntro && version?.id != self.reference.versionId
         )
     }
 

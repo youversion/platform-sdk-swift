@@ -2,13 +2,22 @@ import Testing
 @testable import YouVersionPlatformReader
 
 @Suite struct ReaderNavigationLayoutTests {
-    @Test func defaultsToBottomWithSearchBesidePickers() {
+    @Test func defaultsToBottomWithSearchInUpperBar() {
         let layout = ReaderNavigationLayout(tabLocation: .none, hasVerticalToolbar: false)
         #expect(layout.placement == .bottomBar)
-        #expect(layout.primaryAction == .search)
-        #expect(layout.upperAction == nil)
+        #expect(layout.upperAction == .search)
         #expect(layout.menuActions.isEmpty)
         #expect(!layout.usesSystemToolbar)
+    }
+
+    @Test(arguments: [false, true], [false, true])
+    func searchMovesToOverflowOnlyOnCompactTopBars(isCompact: Bool, hasAudio: Bool) {
+        let top = ReaderNavigationLayout(tabLocation: .bottom, hasVerticalToolbar: false, showsPlayButton: hasAudio, isCompact: isCompact)
+        let bottom = ReaderNavigationLayout(tabLocation: .top, hasVerticalToolbar: false, showsPlayButton: hasAudio, isCompact: isCompact)
+        #expect(top.upperAction == (isCompact && hasAudio ? nil : .search))
+        #expect(top.menuActions == (isCompact && hasAudio ? [.search] : []))
+        #expect(bottom.upperAction == .search)
+        #expect(bottom.menuActions.isEmpty)
     }
 
     @Test func horizontalTabsOverridePreferredEdge() {
@@ -17,7 +26,6 @@ import Testing
         let bottomTabs = ReaderNavigationLayout(tabLocation: .bottom, hasVerticalToolbar: false)
         #expect(topTabs.placement == .bottomBar)
         #expect(bottomTabs.placement == .topBar)
-        #expect(bottomTabs.primaryAction == nil)
         #expect(bottomTabs.upperAction == .search)
         #expect(bottomTabs.menuActions.isEmpty)
     }
@@ -43,7 +51,6 @@ import Testing
         #expect(layout.usesSystemChapterNavigation == (usage != .none && verticalPlacement))
         #expect(layout.placement == .topBar)
         if layout.usesSystemToolbar {
-            #expect(layout.primaryAction == nil)
             #expect(layout.upperAction == nil)
             #expect(layout.menuActions.isEmpty)
             #expect(layout.actions == [.search])
@@ -59,7 +66,6 @@ import Testing
                                             tabLocation: tabLocation, hasVerticalToolbar: false)
         #expect(layout.usesSystemToolbar)
         #expect(!layout.usesSystemChapterNavigation)
-        #expect(layout.primaryAction == nil)
         #expect(layout.upperAction == nil)
         #expect(layout.menuActions.isEmpty)
         #expect(layout.actions == [.search])
@@ -68,7 +74,6 @@ import Testing
     @Test func verticalPlacementKeepsCustomControlsByDefault() {
         let layout = ReaderNavigationLayout(tabLocation: .none, hasVerticalToolbar: true)
         #expect(!layout.usesSystemToolbar)
-        #expect(layout.primaryAction == .search)
     }
 
     @Test func otherTabPlacementHonorsPreference() {

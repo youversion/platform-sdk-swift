@@ -324,16 +324,18 @@ private struct ReaderContent: View {
     }
 
     var body: some View {
-        let layout = ReaderNavigationLayout(
-            preferredPlacement: preferredNavigationPlacement,
-            navigationStackUsage: navigationStackUsage,
-            tabLocation: tabLocation,
-            hasVerticalToolbar: hasVerticalToolbar
-        )
-        let sharesTopTabRow = tabLocation == .top && !layout.usesSystemToolbar
         let audioRequest = viewModel.audioRequest
         let isReaderCovered = lyricsPresentationID != nil && lyricsPresentationID == revealedLyricsPresentationID
         let reader = GeometryReader { geometry in
+            let layout = ReaderNavigationLayout(
+                preferredPlacement: preferredNavigationPlacement,
+                navigationStackUsage: navigationStackUsage,
+                tabLocation: tabLocation,
+                hasVerticalToolbar: hasVerticalToolbar,
+                showsPlayButton: audio.showsPlayButton,
+                isCompact: geometry.size.width < 600
+            )
+            let sharesTopTabRow = tabLocation == .top && !layout.usesSystemToolbar
             mainScroller
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .safeAreaInset(edge: .top, spacing: 0) {
