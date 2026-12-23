@@ -10,14 +10,16 @@ struct ProfileView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                if let grantedPermissions {
-                    accountDetails(permissions: grantedPermissions)
-                } else {
-                    signInPrompt
+            GeometryReader { geometry in
+                ScrollView {
+                    if let grantedPermissions {
+                        accountDetails(permissions: grantedPermissions)
+                    } else {
+                        signInPrompt
+                            .frame(minHeight: geometry.size.height)
+                    }
                 }
             }
-            .defaultScrollAnchor(grantedPermissions == nil ? .center : .top, for: .alignment)
             .navigationTitle("tab.profile")
         }
         .onAppear(perform: refreshPermissions)
