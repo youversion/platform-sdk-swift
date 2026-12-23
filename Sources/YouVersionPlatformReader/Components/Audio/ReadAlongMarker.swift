@@ -17,6 +17,13 @@ final class ReadAlongTracking {
     private var isMarkerVisible = false
     private var isSuspended = false
 
+    private var isDecelerating: Bool {
+        guard let lastMovement else {
+            return false
+        }
+        return lastMovement.duration(to: .now) < .milliseconds(120)
+    }
+
     /// On iOS 17, drag completion precedes the final scroll offset updates.
     func endDrag() {
         isScrolling = false
@@ -36,13 +43,6 @@ final class ReadAlongTracking {
             return marker.maxY > viewport.minY && marker.minY < viewport.maxY
         }
         return marker.minY >= viewport.minY - 1 && marker.maxY <= viewport.maxY + 1
-    }
-
-    private var isDecelerating: Bool {
-        guard let lastMovement else {
-            return false
-        }
-        return lastMovement.duration(to: .now) < .milliseconds(120)
     }
 
     /// Returns true only for a new destination that needs revealing.
