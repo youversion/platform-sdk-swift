@@ -368,7 +368,7 @@ public struct BibleReference: Comparable, Codable, Hashable, Sendable, CustomDeb
         if let match = passageId.wholeMatch(of: patBCC) {
             let (_, bText, cText, endChapterText) = match.output
             if let c = Int(cText), c == Int(endChapterText) {
-                return reference(bookId: String(bText), chapter: c, verseStart: 1, verseEnd: 1)
+                return BibleReference(versionId: versionId, bookId: String(bText), chapter: c)
             }
             return nil
         }

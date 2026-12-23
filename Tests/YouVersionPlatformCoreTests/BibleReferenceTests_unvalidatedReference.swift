@@ -49,9 +49,10 @@ func testUnvalidatedReference_invalidVerseOrder() {
     #expect(ref == nil)
 }
 
-@Test
-func testUnvalidatedReference_chapterOnly() throws {
-    let ref = try #require(BibleReference.unvalidatedReference(with: "GEN.1", versionId: 1))
+/// A repeated chapter endpoint still denotes the entire chapter.
+@Test(arguments: ["GEN.1", "GEN.1-1"])
+func testUnvalidatedReference_chapterOnly(passageID: String) throws {
+    let ref = try #require(BibleReference.unvalidatedReference(with: passageID, versionId: 1))
     let expected = BibleReference(versionId: 1, bookId: "GEN", chapter: 1)
     #expect(ref == expected)
     #expect(ref.verseStart == nil)
