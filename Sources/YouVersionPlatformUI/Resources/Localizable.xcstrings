@@ -1405,8 +1405,8 @@
         },
         "af" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "{{narrator}} (Gedramatiseerde weergawe)"
           }
         },
         "ar" : {
@@ -1465,8 +1465,8 @@
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "{{narrator}} (rramatizált)"
           }
         },
         "ig" : {
@@ -2402,7 +2402,7 @@
         "ig" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ọsọ nkpọ́ghachi"
+            "value" : "Ọsọ nkpọ́ghàchí"
           }
         },
         "it" : {
@@ -2588,7 +2588,7 @@
         "ig" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amaokwu gara aga"
+            "value" : "Amaokwu nke ágáfèrè"
           }
         },
         "it" : {
@@ -2767,14 +2767,14 @@
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Lejátszás állapota"
           }
         },
         "ig" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ọganihu nkpọ́ghachi"
+            "value" : "Ọganihu nkpọ́ghàchí"
           }
         },
         "it" : {
@@ -2953,8 +2953,8 @@
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Elalvási időzítő"
           }
         },
         "ig" : {
@@ -3325,8 +3325,8 @@
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Narrátor váltása"
           }
         },
         "ig" : {
@@ -3637,8 +3637,8 @@
         },
         "af" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Bybelverse: {{verses}}"
           }
         },
         "ar" : {
@@ -3697,8 +3697,8 @@
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "{{verses}}. vers"
           }
         },
         "ig" : {
@@ -14983,8 +14983,8 @@
         },
         "af" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Aantal notas: {{count}}"
           }
         },
         "ar" : {
@@ -15355,8 +15355,8 @@
         },
         "af" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Hierdie nota sal permanent uitgewis word. Die inhoud van jou ongestoorde nota sal behoue bly."
           }
         },
         "ar" : {
@@ -15415,8 +15415,8 @@
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Ez a jegyzet véglegesen törlődik. A nem mentett jegyzetszöveged megmarad."
           }
         },
         "ig" : {
@@ -15542,7 +15542,7 @@
         "af" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hierdie nota sal permanent uitgevee word."
+            "value" : "Hierdie nota sal permanent uitgewis word."
           }
         },
         "ar" : {
@@ -15913,8 +15913,8 @@
         },
         "af" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Verwyder"
           }
         },
         "ar" : {
@@ -16100,7 +16100,7 @@
         "af" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jou nota is nie gestoor nie. Wil jy jou veranderinge verwerp?"
+            "value" : "Jou nota is nie gestoor nie. Wil jy jou veranderinge verwwyder?"
           }
         },
         "ar" : {
@@ -16159,8 +16159,8 @@
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "A jegyzeted nincs mentve. Elveted a módosításokat?"
           }
         },
         "ig" : {
@@ -16286,7 +16286,7 @@
         "af" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verwerp nota?"
+            "value" : "Moet nota verwyder word?"
           }
         },
         "ar" : {
@@ -16657,8 +16657,8 @@
         },
         "af" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Voeg nota by …"
           }
         },
         "ar" : {
@@ -17216,7 +17216,7 @@
         "af" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Openbaar"
+            "value" : "Vir almal"
           }
         },
         "ar" : {
@@ -23228,7 +23228,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{{appName}} csatlakozni szeretne a YouVersion Biblia App fiókjához. Ez lehetővé teszi számukra, hogy lássák és kezeljék a Biblia App tevékenységedet. Szeretnéd folytatni?"
+            "value" : "{{appName}} szeretnél csatlakozni a YouVersion Bible App fiókodhoz. Így láthatják a Bible App tevékenységedet, és kapcsolatba léphetnek veled. Szeretnéd folytatni?"
           }
         },
         "ig" : {
@@ -24158,7 +24158,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Néhány kiemelésed még nem lett elmentve, és elvesznek, ha kijelentkezel. Biztosan ki szeretnél jelentkezni?"
+            "value" : "Néhány kiemelésed még nem lett elmentve, és ha kijelentkezel, elvesznek. Biztosan ki szeretnél jelentkezni?"
           }
         },
         "ig" : {
@@ -24344,7 +24344,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mentsük el a kiemeléseidet?"
+            "value" : "Mentsük a kiemeléseidet?"
           }
         },
         "ig" : {
