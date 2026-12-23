@@ -35,6 +35,7 @@ final class ReaderAudioViewModel {
     private(set) var loadedReference: BibleReference?
     private(set) var recordings: [BibleAudioRecording.Passage] = []
     private(set) var recording: BibleAudioRecording.Passage?
+    private(set) var seekCount = 0
     private(set) var showsLyrics = false
     private(set) var showsDrawer = false
     private(set) var hasOpenedAudio = false
@@ -325,6 +326,7 @@ final class ReaderAudioViewModel {
             return
         }
         let target = min(max(seconds, clip.startSeconds), clip.endSeconds)
+        seekCount += 1
         idlePosition = target
         playback.seek(clip: clip, ownerID: ownerID, to: target)
     }

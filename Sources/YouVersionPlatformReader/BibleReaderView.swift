@@ -107,11 +107,11 @@ public struct BibleReaderView: View {
         return copy
     }
 
-    /// Temporary API that enables the audio drawer in the Reader. Defaults to `false`.
-    /// By default, Play opens Lyrics and returning to the Reader ends playback.
-    package func audioDrawerUXEnabled(_ enabled: Bool) -> BibleReaderView {
+    /// Chooses how Play presents audio. Defaults to ``BibleReaderAudioMode/lyrics``.
+    /// Combine with ``audioBibleSelection(_:)`` to customize recording order in either mode.
+    public func audioMode(_ mode: BibleReaderAudioMode) -> BibleReaderView {
         var copy = self
-        copy.usesAudioDrawer = enabled
+        copy.usesAudioDrawer = mode == .drawer
         return copy
     }
 
@@ -298,6 +298,7 @@ private struct ReaderContent: View {
     @State private var verseScrollCoordinator: VerseScrollCoordinator
     @State private var isSignedIn = false
     @State private var audio = ReaderAudioViewModel()
+    @State private var readAlong = ReadAlongTracking()
     @State private var lyricsPresentationID: UUID?
     @State private var revealedLyricsPresentationID: UUID?
     @Environment(\.scenePhase) private var scenePhase
@@ -425,10 +426,10 @@ private struct ReaderContent: View {
                 moveAudio(to: next, shouldPlay: true)
             }
         }
-        .onDisappear(perform: audio.close)
+        .onDisappear(perform: closeAudio)
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
-                audio.close()
+                closeAudio()
             }
         }
         .environment(audio)
@@ -673,6 +674,15 @@ private struct ReaderContent: View {
         )
     }
 
+    private var keepsAudioControlsVisible: Bool {
+        usesAudioDrawer && audio.hasOpenedAudio
+    }
+
+    private func closeAudio() {
+        audio.close()
+        readAlong.resetSession()
+    }
+
     private var mainScroller: some View {
         ScrollViewReader { scrollProxy in
             ScrollView {
@@ -706,6 +716,7 @@ private struct ReaderContent: View {
                         }
                     }
                     .frame(maxWidth: BibleReaderView.contentMaximumWidth)
+                    .modifier(ReadAlongMarker(tracking: readAlong, scrollProxy: scrollProxy))
                     .padding(.vertical)
                     .padding(.horizontal, BibleReaderView.contentHorizontalPadding)
                     .frame(maxWidth: .infinity)
@@ -725,7 +736,8 @@ private struct ReaderContent: View {
                                 .onGeometryChange(for: CGFloat.self) { proxy in
                                     proxy.frame(in: .named("scrollView")).minY
                                 } action: { newOffset in
-                                    viewModel.handleScroll(offset: newOffset)
+                                    readAlong.trackDeceleration()
+                                    viewModel.handleScroll(offset: newOffset, keepsChromeVisible: keepsAudioControlsVisible)
                                 }
                         }
                     }
@@ -740,7 +752,8 @@ private struct ReaderContent: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .modifier(ReaderScrollTracking(viewModel: viewModel))
+            .modifier(ReadAlongViewport(tracking: readAlong))
+            .modifier(ReaderScrollTracking(viewModel: viewModel, keepsChromeVisible: keepsAudioControlsVisible))
             .onPreferenceChange(ChapterScrollAnchorsKey.self) { anchors in
                 verseScrollCoordinator.handleAnchors(anchors) { scrollProxy.scrollTo($0, anchor: .top) }
             }
