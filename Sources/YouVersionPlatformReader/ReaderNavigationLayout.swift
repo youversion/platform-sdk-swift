@@ -19,11 +19,14 @@ enum BibleReaderNavigationAction: Equatable, Sendable {
 /// Keeping this separate from the views lets both custom controls and native items
 /// follow the same tab-placement rules as an iPad window is resized.
 struct ReaderNavigationLayout: Equatable {
+    static let compactWidth: CGFloat = 600
+
     let placement: BibleReaderNavigationPlacement
     let usesSystemToolbar: Bool
     let usesSystemChapterNavigation: Bool
     let navigationStackUsage: BibleReaderNavigationStackUsage
-    let actions: [BibleReaderNavigationAction] = [.search]
+    let showsPlayButton: Bool
+    let replacesSearch: Bool
 
     /// Horizontal tabs take precedence so reader navigation stays on the opposite edge.
     /// Without a detected horizontal tab bar, use the host's preference. This also lets
@@ -33,38 +36,35 @@ struct ReaderNavigationLayout: Equatable {
     init(preferredPlacement: BibleReaderNavigationPlacement = .bottomBar,
          navigationStackUsage: BibleReaderNavigationStackUsage = .none,
          tabLocation: ReaderTabLocation,
-         hasVerticalToolbar: Bool) {
+         hasVerticalToolbar: Bool,
+         showsPlayButton: Bool = false,
+         isCompact: Bool = false) {
         switch tabLocation {
         case .top: placement = .bottomBar
         case .bottom: placement = .topBar
         case .none, .other: placement = preferredPlacement
         }
         self.navigationStackUsage = navigationStackUsage
+        self.showsPlayButton = showsPlayButton
+        replacesSearch = placement == .topBar && isCompact && showsPlayButton
         usesSystemChapterNavigation = navigationStackUsage != .none && hasVerticalToolbar
         usesSystemToolbar = navigationStackUsage == .shared || usesSystemChapterNavigation
     }
 
-    var primaryAction: BibleReaderNavigationAction? {
-        !usesSystemToolbar && placement == .bottomBar ? actions.first : nil
+    var showsPlayBesidePicker: Bool {
+        showsPlayButton && (placement == .bottomBar || (!usesSystemToolbar && !replacesSearch))
     }
 
-    /// Custom bottom navigation reserves its first action for the picker row.
-    /// Custom top navigation keeps Search beside the menu. Native toolbars own all actions.
+    var actions: [BibleReaderNavigationAction] {
+        replacesSearch ? [] : [.search]
+    }
+
     var upperAction: BibleReaderNavigationAction? {
-        if usesSystemToolbar {
-            return nil
-        }
-        if placement == .bottomBar {
-            return actions.dropFirst().first
-        }
-        return actions.contains(.search) ? .search : nil
+        usesSystemToolbar ? nil : actions.first
     }
 
     var menuActions: [BibleReaderNavigationAction] {
-        if usesSystemToolbar {
-            return []
-        }
-        return placement == .topBar ? actions.filter { $0 != upperAction } : Array(actions.dropFirst(2))
+        replacesSearch ? [.search] : []
     }
 
 }

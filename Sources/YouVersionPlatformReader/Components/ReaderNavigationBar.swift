@@ -17,8 +17,7 @@ struct ReaderNavigationBar: View {
     static let assumedTopTabRowBottomSpacing: CGFloat = 12
 
     @Environment(BibleReaderViewModel.self) private var viewModel
-    @Environment(ReaderAudioViewModel.self) private var audio
-    @Environment(\.readerAudioDrawerUXEnabled) private var usesAudioDrawer
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let layout: ReaderNavigationLayout
     let isUpperBar: Bool
     let width: CGFloat
@@ -34,6 +33,7 @@ struct ReaderNavigationBar: View {
                 lowerBar
             }
         }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: layout.showsPlayButton)
         .padding(.vertical, laysOutExpandedChrome ? Self.verticalPadding : 0)
         .background {
             if isUpperBar {
@@ -56,7 +56,7 @@ struct ReaderNavigationBar: View {
         let columnLeading = max(0, (width - BibleReaderView.contentMaximumWidth - 2 * BibleReaderView.contentHorizontalPadding) / 2)
         let leading = max(columnLeading + Self.leadingPadding, cornerInsets.leading)
         let trailing = max(12, cornerInsets.trailing)
-        let actionsWidth: CGFloat = layout.usesSystemToolbar ? 0 : (layout.upperAction == nil ? 44 : 96)
+        let actionsWidth: CGFloat = layout.usesSystemToolbar ? 0 : 96
         return Group {
             if layout.placement == .bottomBar {
                 upperActions
@@ -64,12 +64,14 @@ struct ReaderNavigationBar: View {
                     .padding(.leading, leading)
                     .padding(.trailing, trailing)
             } else {
-                let stacksActions = laysOutAudioButton && actionsWidth > 0 &&
+                let stacksActions = actionsWidth > 0 &&
                     width - leading - trailing - actionsWidth - audioWidth < 200
                 let pickerWidth = width - leading - trailing - (stacksActions ? 0 : actionsWidth) - audioWidth - 8
                 VStack(alignment: .trailing, spacing: 4) {
                     HStack(spacing: 8) {
-                        audioButton
+                        if layout.showsPlayBesidePicker {
+                            audioButton
+                        }
                         ReaderNavigationPickers(
                             width: min(preferredPickerWidth, max(0, pickerWidth)),
                             includesArrows: !layout.usesSystemChapterNavigation,
@@ -95,14 +97,8 @@ struct ReaderNavigationBar: View {
     private var lowerBar: some View {
         HStack(spacing: 8) {
             audioButton
-            if laysOutExpandedChrome, let action = layout.primaryAction, !laysOutAudioButton {
-                ReaderNavigationActionButton(action: action)
-                    .modifier(ReaderNavigationCapsule())
-                    .modifier(ChromeVisibility(isVisible: viewModel.showChrome))
-            }
             ReaderNavigationPickers(
-                width: min(width, Self.bottomBarMaximumWidth) - 24
-                    - (layout.primaryAction == nil || laysOutAudioButton ? 0 : 52) - audioWidth,
+                width: min(width, Self.bottomBarMaximumWidth) - 24 - audioWidth,
                 includesArrows: !layout.usesSystemChapterNavigation
             )
         }
@@ -120,22 +116,15 @@ struct ReaderNavigationBar: View {
         }
     }
 
-    private var laysOutAudioButton: Bool {
-        laysOutExpandedChrome && audio.isAvailable(for: viewModel.audioReference)
-    }
-
-    private var showsAudioDrawerControls: Bool {
-        usesAudioDrawer && audio.readerChrome.hasOpenedAudio
-    }
-
     private var audioWidth: CGFloat {
-        laysOutAudioButton ? (showsAudioDrawerControls && audio.isPlaying ? 96 : 52) : 0
+        laysOutExpandedChrome && layout.showsPlayBesidePicker ? 52 : 0
     }
 
     @ViewBuilder
     private var audioButton: some View {
-        if laysOutAudioButton {
-            ReaderAudioToolbarButton(showsDrawerControls: showsAudioDrawerControls)
+        if laysOutExpandedChrome && layout.showsPlayButton {
+            ReaderAudioToolbarButton()
+                .modifier(ReaderNavigationCapsule())
                 .modifier(ChromeVisibility(isVisible: viewModel.showChrome))
         }
     }
@@ -144,8 +133,8 @@ struct ReaderNavigationBar: View {
         HStack(spacing: 8) {
             if let action = layout.upperAction {
                 ReaderNavigationActionButton(action: action)
-            } else if layout.primaryAction == .search && (laysOutAudioButton || (usesAudioDrawer && audio.readerChrome.showsDrawer)) {
-                ReaderNavigationActionButton(action: .search)
+            } else if layout.replacesSearch {
+                audioButton
             }
             BibleReaderHeaderMenuView(actions: layout.menuActions)
         }
