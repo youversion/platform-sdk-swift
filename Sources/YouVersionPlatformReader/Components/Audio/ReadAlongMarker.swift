@@ -6,14 +6,54 @@ import YouVersionPlatformUI
 @Observable
 final class ReadAlongTracking {
     var viewport = CGRect.zero
-    var isScrolling = false
+    var isScrolling = false {
+        didSet {
+            if isScrolling && !isMarkerVisible {
+                isSuspended = true
+            }
+        }
+    }
+    @ObservationIgnored private var lastMovement: ContinuousClock.Instant?
+    private var isMarkerVisible = false
     private var isSuspended = false
+
+    /// On iOS 17, drag completion precedes the final scroll offset updates.
+    func endDrag() {
+        isScrolling = false
+        lastMovement = .now
+    }
+
+    /// Keep the swipe active while consecutive scroll samples are arriving.
+    func trackDeceleration() {
+        if lastMovement != nil {
+            lastMovement = isDecelerating ? .now : nil
+        }
+    }
+
+    /// Oversized text blocks cannot fit entirely in the viewport.
+    nonisolated static func isVisible(_ marker: CGRect, in viewport: CGRect) -> Bool {
+        if marker.height > viewport.height {
+            return marker.maxY > viewport.minY && marker.minY < viewport.maxY
+        }
+        return marker.minY >= viewport.minY - 1 && marker.maxY <= viewport.maxY + 1
+    }
+
+    private var isDecelerating: Bool {
+        guard let lastMovement else {
+            return false
+        }
+        return lastMovement.duration(to: .now) < .milliseconds(120)
+    }
 
     /// Returns true only for a new destination that needs revealing.
     func shouldReveal(isVisible: Bool, changedCue: Bool, didSeek: Bool) -> Bool {
+        isMarkerVisible = isVisible
+        if didSeek {
+            lastMovement = nil
+        }
         if didSeek || isVisible {
             isSuspended = false
-        } else if isScrolling {
+        } else if isScrolling || isDecelerating {
             isSuspended = true
         }
         return !isVisible && !isSuspended && (didSeek || changedCue)
@@ -21,6 +61,7 @@ final class ReadAlongTracking {
 }
 
 struct ReadAlongViewport: ViewModifier {
+    @GestureState private var isDragging = false
     @Environment(\.readerAudioDrawerUXEnabled) private var usesDrawer
     let tracking: ReadAlongTracking
 
@@ -35,9 +76,15 @@ struct ReadAlongViewport: ViewModifier {
                 }
             } else {
                 measured.simultaneousGesture(
-                    DragGesture().onChanged { _ in tracking.isScrolling = true }
-                        .onEnded { _ in tracking.isScrolling = false }
+                    DragGesture().updating($isDragging) { _, state, _ in state = true }
                 )
+                .onChange(of: isDragging) { _, dragging in
+                    if dragging {
+                        tracking.isScrolling = true
+                    } else {
+                        tracking.endDrag()
+                    }
+                }
             }
         } else {
             content
@@ -107,25 +154,27 @@ private struct ReadAlongBar: View {
         let animation: Animation? = reduceMotion ? nil : .easeInOut(duration: 0.25)
         let viewport = tracking.viewport
         let count = audio.seekCount
-        let expanded = audio.showsDrawer
+        let isExpanded = audio.showsDrawer
         return ZStack(alignment: .topLeading) {
             Capsule()
                 .fill(reader.readerTextPrimaryColor)
                 .frame(width: 3, height: frame.height)
-                .offset(x: -13, y: frame.minY)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.leading, -13)
+                .offset(y: frame.minY)
                 .animation(animation, value: frame)
             Color.clear
                 .frame(width: 1, height: frame.height)
                 .id(Target.verse)
                 .onGeometryChange(for: Sample.self) { proxy in
                     let rect = proxy.frame(in: .global)
-                    let isVisible = rect.minY >= viewport.minY - 1 && rect.maxY <= viewport.maxY + 1
-                    return Sample(verse: verse, isVisible: isVisible, seekCount: count, showsDrawer: expanded)
+                    let isVisible = ReadAlongTracking.isVisible(rect, in: viewport)
+                    return Sample(verse: verse, isVisible: isVisible, seekCount: count, showsDrawer: isExpanded)
                 } action: { new in
                     let old = previousSample
                     previousSample = new
-                    let changed = old?.verse != new.verse || old?.showsDrawer != new.showsDrawer
-                    if tracking.shouldReveal(isVisible: new.isVisible, changedCue: changed, didSeek: old?.seekCount != new.seekCount) {
+                    let hasChangedCue = old?.verse != new.verse || old?.showsDrawer != new.showsDrawer
+                    if tracking.shouldReveal(isVisible: new.isVisible, changedCue: hasChangedCue, didSeek: old?.seekCount != new.seekCount) {
                         withAnimation(animation) {
                             scrollProxy.scrollTo(Target.verse, anchor: .top)
                         }

@@ -27,12 +27,12 @@ extension EnvironmentValues {
 /// SwiftUI on iOS 17 exposes block bounds but cannot report individual text lines.
 struct ReadAlongBlock: ViewModifier {
     @Environment(\.tracksReadAlongBlocks) private var tracksBlocks
-    let block: BibleTextBlock
+    let text: BibleAttributedString
 
     func body(content: Content) -> some View {
         if tracksBlocks {
             content.anchorPreference(key: ReadAlongBlockKey.self, value: .bounds) { anchor in
-                let verses = Set(block.text.asAttributedString.runs[\.bibleReference].compactMap { $0.0?.verseStart })
+                let verses = Set(text.asAttributedString.runs[\.bibleReference].compactMap { $0.0?.verseStart })
                 return Dictionary(uniqueKeysWithValues: verses.map { ($0, [anchor]) })
             }
         } else {

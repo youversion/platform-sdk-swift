@@ -727,6 +727,7 @@ private struct ReaderContent: View {
                                 .onGeometryChange(for: CGFloat.self) { proxy in
                                     proxy.frame(in: .named("scrollView")).minY
                                 } action: { newOffset in
+                                    readAlong.trackDeceleration()
                                     viewModel.handleScroll(offset: newOffset, keepsChromeVisible: usesAudioDrawer && audio.hasOpenedAudio)
                                 }
                         }

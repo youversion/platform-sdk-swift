@@ -412,6 +412,7 @@ extension BibleTextView {
             textOptions: textOptions,
             darkMode: darkMode
         )
+        .modifier(ReadAlongBlock(text: block.text))
         .multilineTextAlignment(block.alignment)
         .padding(.leading, CGFloat(8 * block.headIndent))
         .padding(.top, ignoreMarginTop ? 0 : max(0, block.marginTop - previousMarginBottom))
@@ -443,6 +444,7 @@ extension BibleTextView {
                             textOptions: textOptions,
                             darkMode: darkMode
                         )
+                        .modifier(ReadAlongBlock(text: string))
                         .fixedSize(horizontal: isTrailingCell, vertical: true)
                         .frame(
                             maxWidth: index == 0 ? .infinity : nil,

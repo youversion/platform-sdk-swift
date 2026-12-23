@@ -236,7 +236,6 @@ public struct BibleTextView: View {
                         ignoreMarginBottom: trimsTrailingParagraphSpacing && index == blocks.count - 1,
                         previousMarginBottom: previousMarginBottom, darkMode: colorScheme == .dark
                     )
-                    .modifier(ReadAlongBlock(block: block))
                 }
             }
         }
