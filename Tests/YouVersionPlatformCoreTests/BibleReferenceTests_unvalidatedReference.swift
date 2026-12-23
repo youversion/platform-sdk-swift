@@ -31,6 +31,7 @@ func testUnvalidatedReference_fullRangeWithBook() throws {
     #expect(ref == expected)
 }
 
+/// Rejects different chapter endpoints before they can be reinterpreted as a single-chapter passage.
 @Test(arguments: ["GEN.1.3-GEN.2.5", "GEN.1.3-2.5", "GEN.1-2", "GEN.2.3-1.5", "GEN.2-1"])
 func testUnvalidatedReference_crossChapterRange(passageID: String) {
     #expect(BibleReference.unvalidatedReference(with: passageID, versionId: 1) == nil)
