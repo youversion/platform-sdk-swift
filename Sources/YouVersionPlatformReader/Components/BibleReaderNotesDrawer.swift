@@ -4,7 +4,7 @@ import YouVersionPlatformUI
 
 struct BibleReaderNotesDrawer: View {
     @Environment(BibleReaderViewModel.self) private var viewModel
-    @Bindable var draft: BibleReaderNoteDraft
+    let draft: BibleReaderNoteDraft
     @State private var noteToDelete: YouVersionNote?
     @State private var showingDeleteConfirmation = false
     @State private var composerHeight: CGFloat = 240
@@ -42,6 +42,11 @@ struct BibleReaderNotesDrawer: View {
             }
             .onChange(of: viewModel.noteIndicators.isLoading) { _, isLoading in
                 if isLoading {
+                    viewModel.syncNoteDraftWithIndicators()
+                }
+            }
+            .onChange(of: viewModel.isNotesSheetStranded) { _, isStranded in
+                if isStranded {
                     viewModel.syncNoteDraftWithIndicators()
                 }
             }
@@ -112,22 +117,35 @@ struct BibleReaderNotesDrawer: View {
                 .labelStyle(.titleAndIcon)
                 .disabled(draft.isBusy)
                 .modifier(NoteListRow())
+                .id(note.id)
         }
     }
 
-    private func notesList(@ViewBuilder leadingRows: () -> some View) -> some View {
-        List {
-            leadingRows()
-            if draft.showsSavedNotes && !draft.savedNotes.isEmpty {
-                savedNoteRows
+    private func notesList(@ViewBuilder leadingRows: @escaping () -> some View) -> some View {
+        ScrollViewReader { scrollProxy in
+            List {
+                leadingRows()
+                if draft.showsSavedNotes && !draft.savedNotes.isEmpty {
+                    savedNoteRows
+                }
             }
-        }
-        .listStyle(.plain)
+            .listStyle(.plain)
 #if !os(tvOS)
-        .scrollContentBackground(.hidden)
+            .scrollContentBackground(.hidden)
 #endif
-        .contentMargins(.vertical, 0, for: .scrollContent)
-        .scrollBounceBehavior(.basedOnSize)
+            .contentMargins(.vertical, 0, for: .scrollContent)
+            .scrollBounceBehavior(.basedOnSize)
+            .onAppear { scrollToLastEditedNote(with: scrollProxy) }
+        }
+    }
+
+    /// Brings the card the reader just edited back into view, if it is still listed.
+    /// Centered, because long notes above it grow once they measure themselves and would push it past the edge.
+    private func scrollToLastEditedNote(with scrollProxy: ScrollViewProxy) {
+        if let noteID = draft.lastEditedNoteID, draft.savedNotes.contains(where: { $0.id == noteID }) {
+            scrollProxy.scrollTo(noteID, anchor: .center)
+        }
+        draft.lastEditedNoteID = nil
     }
 
     private func save() async {
@@ -222,7 +240,7 @@ private struct NoteConfirmations: ViewModifier {
 /// The fields of a new note or an edited one, with Cancel and Save.
 private struct NoteFields: View {
     @Environment(BibleReaderViewModel.self) private var viewModel
-    @Bindable var draft: BibleReaderNoteDraft
+    let draft: BibleReaderNoteDraft
     let viewKey: NoteViewKey
     let onSave: () async -> Void
     @FocusState private var isFocused: Bool
@@ -343,7 +361,7 @@ private struct SavedNotesHeader: View {
 private struct NoteHeader: View {
     @Environment(BibleReaderViewModel.self) private var viewModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Bindable var draft: BibleReaderNoteDraft
+    let draft: BibleReaderNoteDraft
 
     var body: some View {
         let layout = dynamicTypeSize.isAccessibilitySize

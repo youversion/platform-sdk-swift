@@ -7,6 +7,7 @@ import Testing
 @MainActor
 struct BibleReaderNotesTests {
     private static let chapter = BibleReference(versionId: 3034, bookId: "JHN", chapter: 1)
+    private static let nextChapter = BibleReference(versionId: 3034, bookId: "JHN", chapter: 2)
     private static let verse = BibleReference(versionId: 3034, bookId: "JHN", chapter: 1, verse: 2)
     private let first = BibleReference(versionId: 3034, bookId: "JHN", chapter: 3, verse: 16)
     private let second = BibleReference(versionId: 3034, bookId: "JHN", chapter: 3, verse: 17)
@@ -778,30 +779,97 @@ struct BibleReaderNotesTests {
     func anotherChaptersNotesLeaveTheOpenListAlone() async throws {
         let viewModel = try await viewModelWithOpenNotes(isSavedNotesOnly: true)
         let draft = try #require(viewModel.noteDraft)
-        await viewModel.noteIndicators.load(BibleReference(versionId: 3034, bookId: "JHN", chapter: 2))
+        viewModel.reference = Self.nextChapter
+        await viewModel.noteIndicators.load(Self.nextChapter)
         viewModel.syncNoteDraftWithIndicators()
         #expect(viewModel.noteDraft === draft)
         #expect(draft.savedNotes.count == 2)
     }
 
     @Test(arguments: [false, true])
-    func anotherChaptersRefreshKeepsAnEmptiedListOpenUntilItsOwnRefresh(otherChapterFails: Bool) async throws {
+    func anEmptiedListClosesOnceTheReaderShowsAnotherChapter(advancesBeforeDeletion: Bool) async throws {
+        let server = NotesServer(page: try Self.notesPage(["second"]))
+        let (viewModel, draft) = try await viewModelWithLastSavedNote(on: server)
+        if advancesBeforeDeletion {
+            viewModel.reference = Self.nextChapter
+            viewModel.syncNoteDraftWithIndicators()
+            #expect(!viewModel.isNotesSheetStranded)
+            #expect(viewModel.noteDraft === draft)
+            #expect(await draft.delete(draft.savedNotes[0]))
+        } else {
+            #expect(await draft.delete(draft.savedNotes[0]))
+            #expect(!viewModel.isNotesSheetStranded)
+            #expect(viewModel.noteDraft === draft)
+            #expect(draft.showsSavedNotesProgress)
+            viewModel.reference = Self.nextChapter
+        }
+        #expect(viewModel.isNotesSheetStranded)
+        viewModel.syncNoteDraftWithIndicators()
+        #expect(viewModel.noteDraft == nil)
+        #expect(!viewModel.isNotesSheetStranded)
+    }
+
+    @Test(arguments: [false, true])
+    func anotherChaptersRefreshClosesAListItInterrupted(otherChapterFails: Bool) async throws {
         let server = NotesServer(page: try Self.notesPage(["second"]))
         let (viewModel, draft) = try await viewModelWithLastSavedNote(on: server)
         #expect(await draft.delete(draft.savedNotes[0]))
-
-        server.page = try Self.notesPage([])
-        server.error = otherChapterFails ? URLError(.notConnectedToInternet) : nil
-        await viewModel.noteIndicators.load(BibleReference(versionId: 3034, bookId: "JHN", chapter: 2))
-        #expect(viewModel.noteIndicators.hasLoadFailed == otherChapterFails)
+        server.holdsRequests = true
+        let interruptedRefresh = Task { await viewModel.noteIndicators.load(Self.chapter) }
+        while server.continuation == nil { await Task.yield() }
         viewModel.syncNoteDraftWithIndicators()
         #expect(viewModel.noteDraft === draft)
-        #expect(draft.showsSavedNotesProgress)
 
-        server.error = nil
-        await viewModel.noteIndicators.load(Self.chapter)
+        viewModel.reference = Self.nextChapter
+        server.holdsRequests = false
+        server.error = otherChapterFails ? URLError(.notConnectedToInternet) : nil
+        await viewModel.noteIndicators.load(Self.nextChapter)
+        #expect(viewModel.noteIndicators.hasLoadFailed == otherChapterFails)
         viewModel.syncNoteDraftWithIndicators()
         #expect(viewModel.noteDraft == nil)
+        server.continuation?.resume(returning: try Self.notesPage([]))
+        await interruptedRefresh.value
+    }
+
+    @Test
+    func aListThatCouldNotRefreshClosesOnceTheReaderShowsAnotherChapter() async throws {
+        let server = NotesServer(page: try Self.notesPage(["second"]))
+        let (viewModel, draft) = try await viewModelWithLastSavedNote(on: server)
+        #expect(await draft.delete(draft.savedNotes[0]))
+        server.error = URLError(.notConnectedToInternet)
+        await viewModel.noteIndicators.load(Self.chapter)
+        viewModel.syncNoteDraftWithIndicators()
+        #expect(draft.showsSavedNotesError)
+        #expect(!viewModel.isNotesSheetStranded)
+
+        viewModel.reference = Self.nextChapter
+        #expect(viewModel.isNotesSheetStranded)
+        viewModel.syncNoteDraftWithIndicators()
+        #expect(viewModel.noteDraft == nil)
+    }
+
+    @Test
+    func aComposerStaysOpenWhenTheReaderShowsAnotherChapter() async throws {
+        let viewModel = try await viewModelWithOpenNotes(isSavedNotesOnly: false)
+        let draft = try #require(viewModel.noteDraft)
+        draft.syncSavedNotes(with: [], hasLoadFailed: false)
+        viewModel.reference = Self.nextChapter
+        #expect(!viewModel.isNotesSheetStranded)
+        viewModel.syncNoteDraftWithIndicators()
+        #expect(viewModel.noteDraft === draft)
+    }
+
+    @Test
+    func leavingAnEditRemembersItsNoteUntilTheDraftIsInvalidated() async throws {
+        let viewModel = try await viewModelWithOpenNotes(isSavedNotesOnly: true)
+        let draft = try #require(viewModel.noteDraft)
+        let note = try #require(draft.savedNotes.last)
+        draft.openSavedNote(note)
+        #expect(draft.lastEditedNoteID == nil)
+        viewModel.requestLeaveNoteEdit()
+        #expect(draft.lastEditedNoteID == note.id)
+        draft.invalidate()
+        #expect(draft.lastEditedNoteID == nil)
     }
 
     @Test

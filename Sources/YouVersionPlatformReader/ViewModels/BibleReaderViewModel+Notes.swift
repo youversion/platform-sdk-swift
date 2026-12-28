@@ -87,8 +87,17 @@ extension BibleReaderViewModel {
         noteDraft = makeNoteDraft(references: [reference], referenceTitle: title, savedNotes: notes, isSavedNotesOnly: true)
     }
 
+    /// Whether the open list emptied and the Reader has moved to another chapter, so its own chapter will not refresh.
+    var isNotesSheetStranded: Bool {
+        guard let noteDraft else {
+            return false
+        }
+        return noteDraft.isSavedNotesListEmpty && reference.chapterReference != noteDraft.references.first?.chapterReference
+    }
+
     /// Lists the refreshed notes in the open draft, closing an emptied list once a refresh confirms nothing is left.
     /// While notes load, or once another chapter's notes replace them, the draft keeps the notes it lists.
+    /// A stranded list closes without waiting for a refresh.
     func syncNoteDraftWithIndicators() {
         guard let noteDraft else {
             return
@@ -98,7 +107,7 @@ extension BibleReaderViewModel {
             with: hasRefreshed ? savedNotes(on: noteDraft.selection) : noteDraft.savedNotes,
             hasLoadFailed: hasRefreshed && noteIndicators.hasLoadFailed
         )
-        if hasRefreshed && noteDraft.showsSavedNotesProgress {
+        if isNotesSheetStranded || (hasRefreshed && noteDraft.showsSavedNotesProgress) {
             finishNote(noteDraft)
         }
     }

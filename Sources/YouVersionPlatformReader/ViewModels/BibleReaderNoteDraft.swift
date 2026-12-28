@@ -62,6 +62,8 @@ final class BibleReaderNoteDraft: Identifiable {
     var showingSaveError = false
     private(set) var pendingConfirmation: NotePendingConfirmation?
     private(set) var editingNote: YouVersionNote?
+    /// The note the Edit view was last left from, until the list that replaces it has scrolled to that note.
+    var lastEditedNoteID: String?
     private var editingCount = 0
     /// Notes this draft deleted, which a refresh that started earlier may still return.
     private var forgottenNoteIDs: Set<String> = []
@@ -118,7 +120,7 @@ final class BibleReaderNoteDraft: Identifiable {
         case .edit: false
         }
     }
-    private var isSavedNotesListEmpty: Bool { view == .savedNotes && savedNotes.isEmpty }
+    var isSavedNotesListEmpty: Bool { view == .savedNotes && savedNotes.isEmpty }
     var showsSavedNotesProgress: Bool { isSavedNotesListEmpty && !hasSavedNotesLoadFailed }
     var showsSavedNotesError: Bool { isSavedNotesListEmpty && hasSavedNotesLoadFailed }
     var pendingDiscardDismissal: NoteDismissal? {
@@ -193,6 +195,7 @@ final class BibleReaderNoteDraft: Identifiable {
         isPublic = false
         colorHex = nil
         editingNote = nil
+        lastEditedNoteID = nil
         showingSaveError = false
         pendingConfirmation = nil
     }
@@ -232,6 +235,7 @@ final class BibleReaderNoteDraft: Identifiable {
         guard view == .edit && !isBusy else {
             return
         }
+        lastEditedNoteID = editingNote?.id
         editingNote = nil
         content = ""
         isPublic = false
