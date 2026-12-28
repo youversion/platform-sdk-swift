@@ -6,6 +6,8 @@ import Testing
 
 @MainActor
 struct BibleReaderNotesTests {
+    private static let chapter = BibleReference(versionId: 3034, bookId: "JHN", chapter: 1)
+    private static let verse = BibleReference(versionId: 3034, bookId: "JHN", chapter: 1, verse: 2)
     private let first = BibleReference(versionId: 3034, bookId: "JHN", chapter: 3, verse: 16)
     private let second = BibleReference(versionId: 3034, bookId: "JHN", chapter: 3, verse: 17)
 
@@ -834,9 +836,6 @@ struct BibleReaderNotesTests {
         let viewModel = BibleReaderViewModelTestSupport.makeViewModel(isSignedIn: true, hasPermission: { _ in hasWritePermission })
         #expect(viewModel.hasSavedNoteActions == (hasWritePermission || isSignInEnabled))
     }
-
-    private static let chapter = BibleReference(versionId: 3034, bookId: "JHN", chapter: 1)
-    private static let verse = BibleReference(versionId: 3034, bookId: "JHN", chapter: 1, verse: 2)
 
     /// Opens the sheet on a verse with two saved notes, from its note marker or from the Save action.
     private func viewModelWithOpenNotes(isSavedNotesOnly: Bool) async throws -> BibleReaderViewModel {
