@@ -92,6 +92,25 @@ import YouVersionPlatformUI
 
         #expect(translatedCount > 1)
     }
+
+    /// Confirms every translated localization of `allLanguagesTab` preserves the `{{count}}` token.
+    @Test
+    func allLanguagesTabKeepsCountTokenInAllLocalizations() {
+        let languageCodes = Bundle.YouVersionUIBundle.localizations.filter { $0 != "Base" }
+        var translatedCount = 0
+
+        for languageCode in languageCodes {
+            let template = localizedString(forKey: "allLanguagesTab", languageCode: languageCode)
+            if template.isEmpty {
+                continue
+            }
+            translatedCount += 1
+            #expect(template != "allLanguagesTab", "\(languageCode) is missing allLanguagesTab")
+            #expect(template.contains("{{count}}"), "\(languageCode) template is missing {{count}}")
+        }
+
+        #expect(translatedCount > 1)
+    }
 }
 
 private func localizedString(
