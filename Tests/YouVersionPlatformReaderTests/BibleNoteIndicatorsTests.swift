@@ -198,9 +198,12 @@ struct BibleNoteIndicatorsTests {
             return try await withCheckedThrowingContinuation { continuation = $0 }
         })
         await model.load(chapter)
+        #expect(!model.isLoading)
+        let loadRevision = model.loadRevision
         isRefreshing = true
         let task = Task { await model.load(chapter) }
         while continuation == nil { await Task.yield() }
+        #expect(model.isLoading)
         YouVersionPlatformConfiguration.saveAuthData(
             accessToken: "rotated-test-token", refreshToken: nil, idToken: idToken,
             expiryDate: nil, permissions: ["read_notes"]
@@ -210,6 +213,8 @@ struct BibleNoteIndicatorsTests {
         await task.value
         #expect(model.hasNotes(for: verse(3)))
         #expect(!model.hasLoadFailed)
+        #expect(!model.isLoading)
+        #expect(model.loadRevision == loadRevision)
     }
 
     @Test(arguments: ["other-user", "signed-out", "no-access", "unknown-user"])

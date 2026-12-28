@@ -54,8 +54,10 @@ struct BibleReaderNoteAccountTests {
     func refreshingTheSameAccountPreservesItsDraft() throws {
         let state = NoteAccountState()
         let model = makeViewModel(state: state)
-        model.showNotes(for: reference, notes: [try savedNote()])
+        let note = try savedNote()
+        model.showNotes(for: reference, notes: [note])
         let draft = try #require(model.noteDraft)
+        draft.openSavedNote(note)
         draft.content = "Keep this reflection"
 
         state.account = BibleReaderViewModelTestSupport.makeAccount(userID: "first-user", accessToken: "refreshed-token")
@@ -63,6 +65,7 @@ struct BibleReaderNoteAccountTests {
 
         #expect(model.noteDraft === draft)
         #expect(!draft.isInvalidated)
+        #expect(draft.view == .edit)
         #expect(draft.content == "Keep this reflection")
         #expect(!draft.savedNotes.isEmpty)
     }
@@ -84,6 +87,31 @@ struct BibleReaderNoteAccountTests {
         #expect(draft.savedNotes.isEmpty)
         #expect(draft.content.isEmpty)
         #expect(!draft.canSave)
+    }
+
+    @Test(arguments: [false, true])
+    func losingReadAccessClosesAnOpenedNoteOrListWhoseSavedNotesEmptied(isEditing: Bool) throws {
+        let state = NoteAccountState()
+        let model = makeViewModel(state: state)
+        let note = try savedNote()
+        model.showNotes(for: reference, notes: [note])
+        let draft = try #require(model.noteDraft)
+        if isEditing {
+            draft.openSavedNote(note)
+        }
+        draft.syncSavedNotes(with: [], hasLoadFailed: false)
+        model.notesAuthenticationDidChange()
+        #expect(model.noteDraft === draft)
+        #expect(draft.savedNotes.isEmpty)
+        #expect(draft.view == (isEditing ? .edit : .savedNotes))
+
+        state.hasReadPermission = false
+        model.notesAuthenticationDidChange()
+
+        #expect(model.noteDraft == nil)
+        #expect(draft.isInvalidated)
+        #expect(draft.editingNote == nil)
+        #expect(draft.content.isEmpty)
     }
 
     @Test

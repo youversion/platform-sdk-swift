@@ -11,6 +11,11 @@ final class BibleNoteIndicatorsModel {
     private let hasAccess: @MainActor () -> Bool
     private let notesPage: @MainActor (BibleReference, String?) async throws -> YouVersionNoteCollection
     private(set) var hasLoadFailed = false
+    private(set) var isLoading = false
+    /// The chapter the latest load was for, even when that load failed, or `nil` before any load and after `clear()`.
+    private(set) var chapter: BibleReference?
+    /// Counts finished loads and clears. An invalidated or cancelled load settles nothing, so it is not counted.
+    private(set) var loadRevision = 0
 
     /// Creates a chapter Notes loader with an access check and a paginated Notes API client.
     init(
@@ -41,7 +46,10 @@ final class BibleNoteIndicatorsModel {
     func clear() {
         requestID = UUID()
         snapshot = nil
+        chapter = nil
         hasLoadFailed = false
+        isLoading = false
+        loadRevision += 1
     }
 
     /// Invalidates pending requests, retaining a snapshot only while its account still has read access.
@@ -52,6 +60,7 @@ final class BibleNoteIndicatorsModel {
         } else {
             requestID = UUID()
             hasLoadFailed = false
+            isLoading = false
         }
     }
 
@@ -66,6 +75,13 @@ final class BibleNoteIndicatorsModel {
         requestID = UUID()
         hasLoadFailed = false
         let loadingRequestID = requestID
+        self.chapter = chapter
+        isLoading = true
+        defer {
+            if loadingRequestID == requestID {
+                isLoading = false
+            }
+        }
         do {
             var notes: [YouVersionNote] = []
             var token: String?
@@ -89,6 +105,7 @@ final class BibleNoteIndicatorsModel {
                 return references.contains { $0.versionId == chapter.versionId && $0.bookId == chapter.bookId && $0.chapter == chapter.chapter }
             }
             snapshot = Snapshot(chapter: chapter, account: requestAccount, notes: cachedNotes)
+            loadRevision += 1
         } catch {
             guard !Task.isCancelled && loadingRequestID == requestID && BibleReaderAccount.current == requestAccount else {
                 return
@@ -96,8 +113,9 @@ final class BibleNoteIndicatorsModel {
             switch error {
             case YouVersionAPIError.notPermitted, YouVersionAPIError.missingAuthentication:
                 clear()
+                self.chapter = chapter
             default:
-                break
+                loadRevision += 1
             }
             hasLoadFailed = true
             YouVersionPlatformLogger.error("Could not load Notes indicators: \(error)", category: "BibleText")
