@@ -97,14 +97,16 @@ private struct HighlightChip: View {
             Circle()
                 .fill(viewModel.readerCanvasPrimaryColor)
                 .overlay {
-                    Circle().fill(color.highlightFill(isDarkTheme: isDarkTheme))
+                    Circle().fill(color.highlightFill(isDarkTheme: isDarkTheme, background: viewModel.readerCanvasPrimaryColor))
                 }
-                .overlay(Circle().strokeBorder(isDarkTheme ? .white.opacity(0.2) : .black.opacity(0.2), lineWidth: 1))
-                .frame(width: 36, height: 36)
+                .overlay(Circle().strokeBorder(viewModel.readerCanvasPrimaryColor, lineWidth: 2))
+                .frame(width: 26, height: 26)
                 .overlay {
                     if isSelected {
                         Image("highlight_checkmark", bundle: .YouVersionUIBundle)
+                            .resizable()
                             .renderingMode(.template)
+                            .frame(width: 15, height: 15)
                             .foregroundStyle(isDarkTheme || color.isDarkHighlight ? .white : Color(hex: "121212"))
                     }
                 }
