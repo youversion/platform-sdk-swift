@@ -13,6 +13,9 @@ struct ReaderSystemToolbar: ToolbarContent {
                 if layout.usesSystemChapterNavigation {
                     chapterNavigation
                 }
+                if layout.placement == .topBar && layout.showsPlayButton {
+                    ReaderAudioToolbarButton()
+                }
                 ForEach(layout.actions, id: \.self) { action in
                     ReaderNavigationActionButton(action: action, isMenuItem: true)
                 }
@@ -20,7 +23,7 @@ struct ReaderSystemToolbar: ToolbarContent {
 #if compiler(>=6.4) && os(iOS)
             if #available(iOS 27.0, *) {
                 ToolbarOverflowMenu {
-                    ReaderMenuItems()
+                    menuItems
                 }
             } else {
                 fallbackMenu
@@ -34,13 +37,21 @@ struct ReaderSystemToolbar: ToolbarContent {
     private var fallbackMenu: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
             Menu {
-                ReaderMenuItems()
+                menuItems
             } label: {
                 Image(systemName: "ellipsis.circle")
             }
             .accessibilityLabel(String.localized("moreMenuAriaLabel"))
             .accessibilityIdentifier("readerMenuBtn")
         }
+    }
+
+    @ViewBuilder
+    private var menuItems: some View {
+        ForEach(layout.menuActions, id: \.self) { action in
+            ReaderNavigationActionButton(action: action, isMenuItem: true)
+        }
+        ReaderMenuItems()
     }
 
     private var chapterNavigation: some View {

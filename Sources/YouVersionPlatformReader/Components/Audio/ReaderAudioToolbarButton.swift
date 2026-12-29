@@ -5,39 +5,42 @@ import YouVersionPlatformUI
 struct ReaderAudioToolbarButton: View {
     @Environment(ReaderAudioViewModel.self) private var audio
     @Environment(BibleReaderViewModel.self) private var reader
-    let showsDrawerControls: Bool
+    @Environment(\.readerAudioDrawerUXEnabled) private var usesAudioDrawer
 
     var body: some View {
-        if audio.isAvailable(for: reader.audioReference) {
-            HStack(spacing: 0) {
-                if showsDrawerControls {
-                    if audio.isPlaying {
-                        Button(action: audio.toggleDrawer) {
-                            Image(systemName: "chevron.up")
-                                .font(.body.weight(.semibold))
-                                .readerIconButton()
-                        }
-                        .accessibilityLabel(String.localized("audio.expandControls"))
-                        .accessibilityIdentifier("readerAudioExpand")
-                    }
-                    Button(action: audio.togglePlayback) {
-                        Image(systemName: audio.isPlaying ? "pause.fill" : "play.fill")
+        let isEnabled = audio.isAvailable(for: reader.audioReference)
+        HStack(spacing: 0) {
+            if usesAudioDrawer && audio.readerChrome.hasOpenedAudio {
+                if audio.isPlaying {
+                    Button(action: audio.toggleDrawer) {
+                        Image(systemName: "chevron.up")
                             .font(.body.weight(.semibold))
                             .readerIconButton()
                     }
-                    .accessibilityIdentifier("readerAudioCollapsedPlayPause")
-                } else {
-                    Button(action: audio.openLyrics) {
-                        Image(systemName: "play.fill")
-                            .font(.body.weight(.semibold))
-                            .readerIconButton()
-                    }
-                    .accessibilityIdentifier("readerAudioOpenLyrics")
+                    .accessibilityLabel(String.localized("audio.expandControls"))
+                    .accessibilityIdentifier("readerAudioExpand")
                 }
+                Button(action: audio.togglePlayback) {
+                    Image(systemName: audio.isPlaying ? "pause.fill" : "play.fill")
+                        .font(.body.weight(.semibold))
+                        .readerIconButton()
+                }
+                .accessibilityLabel(String.localized(audio.isPlaying ? "audio.pause" : "audio.play"))
+                .accessibilityIdentifier("readerAudioCollapsedPlayPause")
+            } else {
+                Button(action: audio.openLyrics) {
+                    Image(systemName: "play.fill")
+                        .font(.body.weight(.semibold))
+                        .readerIconButton()
+                }
+                .accessibilityLabel(String.localized("audio.play"))
+                .accessibilityIdentifier("readerAudioOpenLyrics")
             }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .contain)
-            .modifier(ReaderNavigationCapsule())
         }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .contain)
+        .accessibilityValue(isEnabled ? "" : String.localized("loading"))
+        .disabled(!isEnabled)
+        .opacity(isEnabled ? 1 : 0.45)
     }
 }

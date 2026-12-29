@@ -62,6 +62,19 @@ import Testing
         #expect(viewModel.showChrome)
     }
 
+    /// Only a resolved version awaiting reference alignment should retain the previous audio slot.
+    @Test func audioRequestDistinguishesMissingVersionsFromPendingAlignment() {
+        let viewModel = Support.makeViewModel()
+        #expect(!viewModel.audioRequest.isWaitingForVersion)
+        viewModel.versionsViewModel.switchToVersion(Support.makeBibleVersion(id: Support.versionId + 1))
+        #expect(viewModel.audioRequest.isWaitingForVersion)
+        viewModel.showBookIntro = true
+        #expect(!viewModel.audioRequest.isWaitingForVersion)
+        viewModel.showBookIntro = false
+        viewModel.versionsViewModel.switchToVersion(Support.makeBibleVersion(id: Support.versionId))
+        #expect(!viewModel.audioRequest.isWaitingForVersion)
+    }
+
     @Test
     func audioRequestUsesIndexedVerseIDsFromTheMatchingChapter() throws {
         let index = """

@@ -27,8 +27,11 @@ final class ReaderAudioViewModel {
     struct LoadRequest: Equatable {
         let reference: BibleReference?
         let verseNumbers: Set<Int>
+        var isWaitingForVersion = false
     }
 
+    /// Retains the last confirmed result while the replacement recording loads.
+    private(set) var showsPlayButton = false
     private(set) var loadedReference: BibleReference?
     private(set) var recordings: [BibleAudioRecording.Passage] = []
     private(set) var recording: BibleAudioRecording.Passage?
@@ -94,7 +97,7 @@ final class ReaderAudioViewModel {
 
     /// Indicates whether the visible reference has a playable recording.
     func isAvailable(for reference: BibleReference?) -> Bool {
-        reference != nil && loadedReference == reference && recording != nil
+        !isChangingChapter && reference != nil && loadedReference == reference && recording != nil
     }
 
     /// Loads audio for the visible text, requiring verse timings for ranges.
@@ -118,6 +121,12 @@ final class ReaderAudioViewModel {
 
         if chapterTransition == nil {
             close()
+        }
+
+        defer {
+            if !Task.isCancelled && !request.isWaitingForVersion && recording == nil {
+                showsPlayButton = false
+            }
         }
 
         guard let reference else {
@@ -164,6 +173,7 @@ final class ReaderAudioViewModel {
                 self.loadedReference = reference
                 self.recordings = [passage]
                 self.recording = passage
+                self.showsPlayButton = true
                 if shouldPlay {
                     self.play()
                 }
