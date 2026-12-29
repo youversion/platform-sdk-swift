@@ -1405,8 +1405,8 @@
         },
         "af" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "{{narrator}} (Gedramatiseerde weergawe)"
           }
         },
         "ar" : {
@@ -1465,8 +1465,8 @@
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "{{narrator}} (rramatizált)"
           }
         },
         "ig" : {
@@ -2402,7 +2402,7 @@
         "ig" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ọsọ nkpọ́ghachi"
+            "value" : "Ọsọ nkpọ́ghàchí"
           }
         },
         "it" : {
@@ -2588,7 +2588,7 @@
         "ig" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amaokwu gara aga"
+            "value" : "Amaokwu nke ágáfèrè"
           }
         },
         "it" : {
@@ -2767,14 +2767,14 @@
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Lejátszás állapota"
           }
         },
         "ig" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ọganihu nkpọ́ghachi"
+            "value" : "Ọganihu nkpọ́ghàchí"
           }
         },
         "it" : {
@@ -2953,8 +2953,8 @@
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Elalvási időzítő"
           }
         },
         "ig" : {
@@ -3325,8 +3325,8 @@
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Narrátor váltása"
           }
         },
         "ig" : {
@@ -3637,8 +3637,8 @@
         },
         "af" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Bybelverse: {{verses}}"
           }
         },
         "ar" : {
@@ -3697,8 +3697,8 @@
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "{{verses}}. vers"
           }
         },
         "ig" : {
@@ -5856,192 +5856,6 @@
           }
         }
       }
-    },
-    "bibleText.connectionIssue" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We’re having difficulties with your connection. Please download a Bible version when you’re online."
-          }
-        },
-        "af" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ons ondervind probleme met jou verbinding. Laai asseblief 'n Bybelweergawe af wanneer jy aanlyn is."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "نواجه صعوبات في اتصالك. يرجى تنزيل إصدار من الكتاب المقدس عندما تكون متصلاً بالإنترنت."
-          }
-        },
-        "cy" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rydym yn cael anawsterau gyda'th gysylltiad. Lawrlwytha fersiwn o'r Beibl pan fyddi ar-lein."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wir haben Probleme mit deiner Verbindung. Bitte lade eine Bibelversion herunter, wenn du online bist."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estamos teniendo dificultades con tu conexión. Por favor, descarga una versión de la Biblia cuando estés en línea."
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estamos teniendo dificultades con tu conexión. Por favor descarga una versión de la Biblia cuando estés en línea."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nous rencontrons des difficultés avec votre connexion. Veuillez télécharger une version de la Bible lorsque vous êtes en ligne."
-          }
-        },
-        "ig" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anyị nà-ènwé nsogbu na njikọ ịntanetị gị. Biko budata ụdị-nsụgharị Akwụkwọ Nsọ mgbe ị nọ n'ịntanetị."
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "연결에 문제가 발생했습니다. 온라인 상태일 때 성경 번역본을 다운로드하세요."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estamos tendo dificuldades com a conexão. Baixe uma versão da Bíblia quando estiver on-line."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "У нас возникли проблемы с вашим подключением. Пожалуйста, скачайте перевод Библии, когда будете в сети."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vi har problem med din anslutning. Ladda gärna ner en bibelversion när du är online."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bağlantınızda sorun yaşıyoruz. Lütfen çevrimiçiyken bir Kutsal Kitap versiyonu indirin."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chúng tôi đang gặp sự cố với kết nối của bạn. Vui lòng tải xuống một phiên bản Kinh Thánh khi bạn trực tuyến."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的连接出现问题。请在联网时才下载圣经译本。"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "我們與你的連線出現了問題。請於在線時下載聖經譯本。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的連線發生問題。請在上線時才下載聖經譯本。"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Máme potíže s vaším připojením. Stáhněte si verzi Bible, když budete online."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yhteydessäsi on ongelmia. Lataa Raamatun versio, kun olet verkossa."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Si sono verificati problemi con la tua connessione. Scarica una versione della Bibbia quando sei online."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We ondervinden problemen met je verbinding. Download een Bijbelvertaling wanneer je online bent."
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vi har problemer med tilkoblingen. Last ned en bibelutgave når du er tilkoblet internett."
-          }
-        },
-        "sr-Latn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Imamo poteškoća sa vašom vezom. Preuzmite prevod Biblije kada budete na mreži."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Виникли проблеми з вашим з'єднанням. Будь ласка, завантажте переклад Біблії, коли будете онлайн."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estamos a ter dificuldades com a sua ligação. Por favor, descarregue uma versão da Bíblia quando estiver online."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "接続に問題が発生しています。オンラインのときに聖書の訳をダウンロードしてください。"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sunt ceva dificultăți cu conexiunea ta. Te rugăm să descarci o versiune a Bibliei când ești conectat."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Probléma merült fel az internetkapcsolattal. Kérjük, tölts le egy Bibliafordítást, amikor újra online vagy."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
-          }
-        }
-      },
-      "comment" : "Connection error message in Bible text view."
     },
     "bibleVersionsHeading" : {
       "comment" : "Heading for Bible versions selection screen.",
@@ -10320,192 +10134,6 @@
           }
         }
       }
-    },
-    "languageList.allWithCount" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "af" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "cy" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "ig" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "sr-Latn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ (%1$d)"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
-          }
-        }
-      },
-      "comment" : "Language tab with count; %1$d is count, %2$@ is section name (e.g. All)."
     },
     "learnMore" : {
       "comment" : "Link label for additional information.",
@@ -14983,8 +14611,8 @@
         },
         "af" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Aantal notas: {{count}}"
           }
         },
         "ar" : {
@@ -15355,8 +14983,8 @@
         },
         "af" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Hierdie nota sal permanent uitgewis word. Die inhoud van jou ongestoorde nota sal behoue bly."
           }
         },
         "ar" : {
@@ -15415,8 +15043,8 @@
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Ez a jegyzet véglegesen törlődik. A nem mentett jegyzetszöveged megmarad."
           }
         },
         "ig" : {
@@ -15542,7 +15170,7 @@
         "af" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hierdie nota sal permanent uitgevee word."
+            "value" : "Hierdie nota sal permanent uitgewis word."
           }
         },
         "ar" : {
@@ -15913,8 +15541,8 @@
         },
         "af" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Verwyder"
           }
         },
         "ar" : {
@@ -16100,7 +15728,7 @@
         "af" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jou nota is nie gestoor nie. Wil jy jou veranderinge verwerp?"
+            "value" : "Jou nota is nie gestoor nie. Wil jy jou veranderinge verwwyder?"
           }
         },
         "ar" : {
@@ -16159,8 +15787,8 @@
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "A jegyzeted nincs mentve. Elveted a módosításokat?"
           }
         },
         "ig" : {
@@ -16286,7 +15914,7 @@
         "af" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verwerp nota?"
+            "value" : "Moet nota verwyder word?"
           }
         },
         "ar" : {
@@ -16657,8 +16285,8 @@
         },
         "af" : {
           "stringUnit" : {
-            "state" : "needs_translation",
-            "value" : ""
+            "state" : "translated",
+            "value" : "Voeg nota by …"
           }
         },
         "ar" : {
@@ -17216,7 +16844,7 @@
         "af" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Openbaar"
+            "value" : "Vir almal"
           }
         },
         "ar" : {
@@ -23228,7 +22856,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{{appName}} csatlakozni szeretne a YouVersion Biblia App fiókjához. Ez lehetővé teszi számukra, hogy lássák és kezeljék a Biblia App tevékenységedet. Szeretnéd folytatni?"
+            "value" : "{{appName}} szeretnél csatlakozni a YouVersion Bible App fiókodhoz. Így láthatják a Bible App tevékenységedet, és kapcsolatba léphetnek veled. Szeretnéd folytatni?"
           }
         },
         "ig" : {
@@ -24158,7 +23786,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Néhány kiemelésed még nem lett elmentve, és elvesznek, ha kijelentkezel. Biztosan ki szeretnél jelentkezni?"
+            "value" : "Néhány kiemelésed még nem lett elmentve, és ha kijelentkezel, elvesznek. Biztosan ki szeretnél jelentkezni?"
           }
         },
         "ig" : {
@@ -24344,7 +23972,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mentsük el a kiemeléseidet?"
+            "value" : "Mentsük a kiemeléseidet?"
           }
         },
         "ig" : {
