@@ -6,6 +6,9 @@ import Testing
 
 @MainActor
 struct BibleReaderNotesTests {
+    private static let chapter = BibleReference(versionId: 3034, bookId: "JHN", chapter: 1)
+    private static let nextChapter = BibleReference(versionId: 3034, bookId: "JHN", chapter: 2)
+    private static let verse = BibleReference(versionId: 3034, bookId: "JHN", chapter: 1, verse: 2)
     private let first = BibleReference(versionId: 3034, bookId: "JHN", chapter: 3, verse: 16)
     private let second = BibleReference(versionId: 3034, bookId: "JHN", chapter: 3, verse: 17)
 
@@ -341,7 +344,7 @@ struct BibleReaderNotesTests {
     }
 
     @Test
-    func indicatorOpensBlankComposerForTappedVerseWithSavedNotes() throws {
+    func indicatorOpensOnlyTheTappedVersesSavedNotes() throws {
         let note = try JSONDecoder().decode(YouVersionNote.self, from: Data("""
         {"id":"original","content":"Original text","status":"public","color":"ffec5b",
          "passage":{"bible_id":3034,"passage_id":"JHN.3.16-17"}}
@@ -353,9 +356,9 @@ struct BibleReaderNotesTests {
         #expect(!viewModel.showingVerseActionsDrawer)
         #expect(draft.savedNotes == [note])
         #expect(draft.references == [second])
-        #expect(draft.content.isEmpty)
-        #expect(!draft.isPublic)
-        #expect(draft.colorHex == nil)
+        #expect(draft.isSavedNotesOnly)
+        #expect(draft.view == .savedNotes)
+        #expect(draft.showsSavedNotes)
         #expect(!draft.canSave)
     }
 
@@ -572,6 +575,363 @@ struct BibleReaderNotesTests {
         #expect(viewModel.noteDraft == nil)
     }
 
+    @Test(arguments: [false, true])
+    func openingASavedNoteSwitchesTheSheetToItsOwnEditView(isSavedNotesOnly: Bool) async throws {
+        let viewModel = try await viewModelWithOpenNotes(isSavedNotesOnly: isSavedNotesOnly)
+        viewModel.versionsViewModel.switchToVersion(BibleReaderViewModelTestSupport.makeBibleVersion(id: 3034))
+        let draft = try #require(viewModel.noteDraft)
+        let note = try #require(draft.savedNotes.first { $0.id == "spanning" })
+        let originKey = draft.viewKey
+        #expect(draft.view == (isSavedNotesOnly ? .savedNotes : .composer))
+        #expect(draft.showsSavedNotes)
+        #expect(draft.isDeletable(note))
+
+        draft.openSavedNote(note)
+        let firstEditKey = draft.viewKey
+        #expect(viewModel.noteDraft === draft)
+        #expect(draft.view == .edit)
+        #expect(draft.content == note.content)
+        #expect(firstEditKey != originKey)
+        #expect(!draft.showsSavedNotes)
+        #expect(!draft.isDeletable(note))
+        #expect(await draft.delete(note) == false)
+        #expect(viewModel.noteEditorReferenceTitle(for: draft) == viewModel.noteReferenceTitle(for: note.references ?? []))
+        #expect(viewModel.noteEditorReferenceTitle(for: draft) != draft.referenceTitle)
+
+        viewModel.requestLeaveNoteEdit()
+        draft.openSavedNote(note)
+        #expect(draft.view == .edit)
+        #expect(draft.viewKey != firstEditKey)
+    }
+
+    @Test(arguments: [false, true])
+    func leavingAnUnchangedEditReturnsToWhereTheNoteWasOpened(isSavedNotesOnly: Bool) async throws {
+        let viewModel = try await viewModelWithOpenNotes(isSavedNotesOnly: isSavedNotesOnly)
+        let draft = try #require(viewModel.noteDraft)
+        let note = try #require(draft.savedNotes.first)
+        draft.openSavedNote(note)
+        viewModel.requestLeaveNoteEdit()
+        #expect(viewModel.noteDraft === draft)
+        #expect(draft.view == (isSavedNotesOnly ? .savedNotes : .composer))
+        #expect(draft.pendingConfirmation == nil)
+        #expect(draft.content.isEmpty)
+        #expect(!draft.isPublic)
+        #expect(draft.colorHex == nil)
+        #expect(!draft.hasChanges)
+        #expect(draft.savedNotes.count == 2)
+    }
+
+    @Test(arguments: [false, true])
+    func leavingAChangedEditAsksBeforeReturningToWhereTheNoteWasOpened(isSavedNotesOnly: Bool) async throws {
+        let viewModel = try await viewModelWithOpenNotes(isSavedNotesOnly: isSavedNotesOnly)
+        let draft = try #require(viewModel.noteDraft)
+        let note = try #require(draft.savedNotes.first)
+        draft.openSavedNote(note)
+        draft.content = "Edited"
+        viewModel.requestLeaveNoteEdit()
+        #expect(draft.pendingConfirmation == .discard(.back))
+        #expect(draft.view == .edit)
+
+        draft.showingDiscardConfirmation = false
+        #expect(draft.pendingConfirmation == nil)
+        #expect(draft.view == .edit)
+        #expect(draft.content == "Edited")
+
+        viewModel.requestLeaveNoteEdit()
+        let dismissal = try #require(draft.pendingDiscardDismissal)
+        viewModel.confirmDiscardNote(dismissal)
+        #expect(viewModel.noteDraft === draft)
+        #expect(draft.view == (isSavedNotesOnly ? .savedNotes : .composer))
+        #expect(draft.content.isEmpty)
+        #expect(draft.pendingConfirmation == nil)
+    }
+
+    @Test(arguments: [false, true])
+    func closingAChangedEditAsksBeforeClosingTheWholeSheet(isSavedNotesOnly: Bool) async throws {
+        let viewModel = try await viewModelWithOpenNotes(isSavedNotesOnly: isSavedNotesOnly)
+        let draft = try #require(viewModel.noteDraft)
+        viewModel.selectedVerses = draft.selection
+        draft.openSavedNote(try #require(draft.savedNotes.first))
+        draft.content = "Edited"
+        viewModel.requestDismissNote()
+        #expect(draft.pendingConfirmation == .discard(.close))
+        #expect(viewModel.noteDraft === draft)
+
+        viewModel.confirmDiscardNote(try #require(draft.pendingDiscardDismissal))
+        #expect(viewModel.noteDraft == nil)
+        #expect(viewModel.selectedVerses.isEmpty)
+    }
+
+    @Test
+    func revertingAnEditWithdrawsTheDiscardQuestion() async throws {
+        let viewModel = try await viewModelWithOpenNotes(isSavedNotesOnly: true)
+        let draft = try #require(viewModel.noteDraft)
+        let note = try #require(draft.savedNotes.first)
+        draft.openSavedNote(note)
+        draft.content = "Edited"
+        viewModel.requestLeaveNoteEdit()
+        draft.content = note.content
+        #expect(!draft.showingDiscardConfirmation)
+    }
+
+    @Test(arguments: [false, true])
+    func openingASavedNoteOverComposerChangesAsksToReplaceThem(changesColor: Bool) async throws {
+        let viewModel = try await viewModelWithOpenNotes(isSavedNotesOnly: false)
+        let draft = try #require(viewModel.noteDraft)
+        let note = try #require(draft.savedNotes.first)
+        if changesColor {
+            draft.colorHex = "ffec5b"
+        } else {
+            draft.isPublic = true
+        }
+        draft.openSavedNote(note)
+        #expect(draft.pendingConfirmation == .replace(noteID: note.id))
+        #expect(draft.showingReplaceConfirmation)
+        #expect(draft.view == .composer)
+
+        draft.cancelReplace()
+        #expect(draft.pendingConfirmation == nil)
+        #expect(draft.view == .composer)
+        #expect(draft.hasChanges)
+
+        draft.openSavedNote(note)
+        draft.confirmReplace(noteID: try #require(draft.pendingReplacementNoteID))
+        #expect(draft.pendingConfirmation == nil)
+        #expect(draft.view == .edit)
+        #expect(draft.editingNote == note)
+        #expect(!draft.hasChanges)
+    }
+
+    @Test
+    func replaceQuestionGoesAwayWithItsNote() async throws {
+        let viewModel = try await viewModelWithOpenNotes(isSavedNotesOnly: false)
+        let draft = try #require(viewModel.noteDraft)
+        let note = try #require(draft.savedNotes.first)
+        draft.isPublic = true
+        draft.openSavedNote(note)
+        draft.syncSavedNotes(with: draft.savedNotes.filter { $0.id != note.id }, hasLoadFailed: false)
+        #expect(draft.pendingConfirmation == nil)
+        draft.confirmReplace(noteID: note.id)
+        #expect(draft.view == .composer)
+        #expect(draft.isPublic)
+    }
+
+    @Test
+    func typingInTheComposerHidesItsSavedNotes() async throws {
+        let viewModel = try await viewModelWithOpenNotes(isSavedNotesOnly: false)
+        let draft = try #require(viewModel.noteDraft)
+        draft.content = "Reflection"
+        #expect(!draft.showsSavedNotes)
+        draft.content = ""
+        #expect(draft.showsSavedNotes)
+    }
+
+    @Test(arguments: [false, true])
+    func deletingTheLastSavedNoteWaitsForARefreshBeforeClosing(refreshFails: Bool) async throws {
+        let server = NotesServer(page: try Self.notesPage(["second"]))
+        let (viewModel, draft) = try await viewModelWithLastSavedNote(on: server)
+        #expect(await draft.delete(draft.savedNotes[0]))
+        #expect(viewModel.noteDraft === draft)
+        #expect(draft.showsSavedNotesProgress)
+
+        server.holdsRequests = true
+        let refresh = Task { await viewModel.noteIndicators.load(Self.chapter) }
+        while server.continuation == nil { await Task.yield() }
+        #expect(viewModel.noteIndicators.isLoading)
+        viewModel.syncNoteDraftWithIndicators()
+        #expect(viewModel.noteDraft === draft)
+        #expect(draft.savedNotes.isEmpty)
+        #expect(draft.showsSavedNotesProgress)
+
+        if refreshFails {
+            server.continuation?.resume(throwing: URLError(.notConnectedToInternet))
+        } else {
+            server.continuation?.resume(returning: try Self.notesPage([]))
+        }
+        await refresh.value
+        viewModel.syncNoteDraftWithIndicators()
+        #expect(!viewModel.noteIndicators.isLoading)
+        #expect((viewModel.noteDraft === draft) == refreshFails)
+        #expect(draft.showsSavedNotesError == refreshFails)
+        #expect(!refreshFails || !draft.showsSavedNotesProgress)
+    }
+
+    @Test
+    func aRefusedRefreshKeepsTheEmptiedListOpenAndALaterOneRecovers() async throws {
+        let server = NotesServer(page: try Self.notesPage(["second"]))
+        let (viewModel, draft) = try await viewModelWithLastSavedNote(on: server)
+        #expect(await draft.delete(draft.savedNotes[0]))
+        server.error = YouVersionAPIError.notPermitted
+        await viewModel.noteIndicators.load(Self.chapter)
+        viewModel.syncNoteDraftWithIndicators()
+        #expect(viewModel.noteDraft === draft)
+        #expect(draft.showsSavedNotesError)
+
+        server.error = nil
+        server.page = try Self.notesPage(["spanning", "second"])
+        await viewModel.noteIndicators.load(Self.chapter)
+        viewModel.syncNoteDraftWithIndicators()
+        #expect(draft.savedNotes.map(\.id) == ["spanning"])
+        #expect(!draft.showsSavedNotesError)
+    }
+
+    @Test
+    func anotherChaptersNotesLeaveTheOpenListAlone() async throws {
+        let viewModel = try await viewModelWithOpenNotes(isSavedNotesOnly: true)
+        let draft = try #require(viewModel.noteDraft)
+        viewModel.reference = Self.nextChapter
+        await viewModel.noteIndicators.load(Self.nextChapter)
+        viewModel.syncNoteDraftWithIndicators()
+        #expect(viewModel.noteDraft === draft)
+        #expect(draft.savedNotes.count == 2)
+    }
+
+    @Test(arguments: [false, true])
+    func anEmptiedListClosesOnceTheReaderShowsAnotherChapter(advancesBeforeDeletion: Bool) async throws {
+        let server = NotesServer(page: try Self.notesPage(["second"]))
+        let (viewModel, draft) = try await viewModelWithLastSavedNote(on: server)
+        if advancesBeforeDeletion {
+            viewModel.reference = Self.nextChapter
+            viewModel.syncNoteDraftWithIndicators()
+            #expect(!viewModel.isNotesSheetStranded)
+            #expect(viewModel.noteDraft === draft)
+            #expect(await draft.delete(draft.savedNotes[0]))
+        } else {
+            #expect(await draft.delete(draft.savedNotes[0]))
+            #expect(!viewModel.isNotesSheetStranded)
+            #expect(viewModel.noteDraft === draft)
+            #expect(draft.showsSavedNotesProgress)
+            viewModel.reference = Self.nextChapter
+        }
+        #expect(viewModel.isNotesSheetStranded)
+        viewModel.syncNoteDraftWithIndicators()
+        #expect(viewModel.noteDraft == nil)
+        #expect(!viewModel.isNotesSheetStranded)
+    }
+
+    @Test(arguments: [false, true])
+    func anotherChaptersRefreshClosesAListItInterrupted(otherChapterFails: Bool) async throws {
+        let server = NotesServer(page: try Self.notesPage(["second"]))
+        let (viewModel, draft) = try await viewModelWithLastSavedNote(on: server)
+        #expect(await draft.delete(draft.savedNotes[0]))
+        server.holdsRequests = true
+        let interruptedRefresh = Task { await viewModel.noteIndicators.load(Self.chapter) }
+        while server.continuation == nil { await Task.yield() }
+        viewModel.syncNoteDraftWithIndicators()
+        #expect(viewModel.noteDraft === draft)
+
+        viewModel.reference = Self.nextChapter
+        server.holdsRequests = false
+        server.error = otherChapterFails ? URLError(.notConnectedToInternet) : nil
+        await viewModel.noteIndicators.load(Self.nextChapter)
+        #expect(viewModel.noteIndicators.hasLoadFailed == otherChapterFails)
+        viewModel.syncNoteDraftWithIndicators()
+        #expect(viewModel.noteDraft == nil)
+        server.continuation?.resume(returning: try Self.notesPage([]))
+        await interruptedRefresh.value
+    }
+
+    @Test
+    func aListThatCouldNotRefreshClosesOnceTheReaderShowsAnotherChapter() async throws {
+        let server = NotesServer(page: try Self.notesPage(["second"]))
+        let (viewModel, draft) = try await viewModelWithLastSavedNote(on: server)
+        #expect(await draft.delete(draft.savedNotes[0]))
+        server.error = URLError(.notConnectedToInternet)
+        await viewModel.noteIndicators.load(Self.chapter)
+        viewModel.syncNoteDraftWithIndicators()
+        #expect(draft.showsSavedNotesError)
+        #expect(!viewModel.isNotesSheetStranded)
+
+        viewModel.reference = Self.nextChapter
+        #expect(viewModel.isNotesSheetStranded)
+        viewModel.syncNoteDraftWithIndicators()
+        #expect(viewModel.noteDraft == nil)
+    }
+
+    @Test
+    func aComposerStaysOpenWhenTheReaderShowsAnotherChapter() async throws {
+        let viewModel = try await viewModelWithOpenNotes(isSavedNotesOnly: false)
+        let draft = try #require(viewModel.noteDraft)
+        draft.syncSavedNotes(with: [], hasLoadFailed: false)
+        viewModel.reference = Self.nextChapter
+        #expect(!viewModel.isNotesSheetStranded)
+        viewModel.syncNoteDraftWithIndicators()
+        #expect(viewModel.noteDraft === draft)
+    }
+
+    @Test
+    func leavingAnEditRemembersItsNoteUntilTheDraftIsInvalidated() async throws {
+        let viewModel = try await viewModelWithOpenNotes(isSavedNotesOnly: true)
+        let draft = try #require(viewModel.noteDraft)
+        let note = try #require(draft.savedNotes.last)
+        draft.openSavedNote(note)
+        #expect(draft.lastEditedNoteID == nil)
+        viewModel.requestLeaveNoteEdit()
+        #expect(draft.lastEditedNoteID == note.id)
+        draft.invalidate()
+        #expect(draft.lastEditedNoteID == nil)
+    }
+
+    @Test
+    func leavingAnEditClosesAListThatEmptiedMeanwhile() async throws {
+        let server = NotesServer(page: try Self.notesPage(["second"]))
+        let (viewModel, draft) = try await viewModelWithLastSavedNote(on: server)
+        draft.openSavedNote(draft.savedNotes[0])
+        server.page = try Self.notesPage([])
+        await viewModel.noteIndicators.load(Self.chapter)
+        viewModel.syncNoteDraftWithIndicators()
+        #expect(viewModel.noteDraft === draft)
+        #expect(draft.view == .edit)
+        viewModel.requestLeaveNoteEdit()
+        #expect(viewModel.noteDraft == nil)
+    }
+
+    @Test(arguments: [false, true], [false, true])
+    func savedNoteActionsNeedWriteAccessOrSignIn(hasWritePermission: Bool, isSignInEnabled: Bool) {
+        let wasEnabled = YouVersionPlatformConfiguration.isSignInEnabled
+        func configure(isSignInEnabled: Bool) {
+            YouVersionPlatformConfiguration.configure(
+                appKey: YouVersionPlatformConfiguration.appKey, apiHost: YouVersionPlatformConfiguration.apiHost,
+                appName: YouVersionPlatformConfiguration.appName, isSignInEnabled: isSignInEnabled,
+                signInPromptMessage: YouVersionPlatformConfiguration.signInPromptMessage,
+                permittedLanguageTags: YouVersionPlatformConfiguration.permittedLanguageTags,
+                permittedVersionIds: YouVersionPlatformConfiguration.permittedVersionIds,
+                excludedVersionIds: YouVersionPlatformConfiguration.excludedVersionIds
+            )
+        }
+        configure(isSignInEnabled: isSignInEnabled)
+        defer { configure(isSignInEnabled: wasEnabled) }
+        let viewModel = BibleReaderViewModelTestSupport.makeViewModel(isSignedIn: true, hasPermission: { _ in hasWritePermission })
+        #expect(viewModel.hasSavedNoteActions == (hasWritePermission || isSignInEnabled))
+    }
+
+    /// Opens the sheet on a verse with two saved notes, from its note marker or from the Save action.
+    private func viewModelWithOpenNotes(isSavedNotesOnly: Bool) async throws -> BibleReaderViewModel {
+        let viewModel = try await viewModelWithSavedNotes()
+        if isSavedNotesOnly {
+            viewModel.showNotes(for: Self.verse, notes: viewModel.noteIndicators.notes(for: Self.verse))
+        } else {
+            viewModel.selectedVerses = [Self.verse]
+            viewModel.startNote()
+        }
+        return viewModel
+    }
+
+    /// Opens the list of saved notes the server returns, with deletions that always succeed.
+    private func viewModelWithLastSavedNote(on server: NotesServer) async throws -> (BibleReaderViewModel, BibleReaderNoteDraft) {
+        let noteIndicators = BibleNoteIndicatorsModel(hasAccess: { true }) { _, _ in try await server.response() }
+        await noteIndicators.load(Self.chapter)
+        let viewModel = BibleReaderViewModelTestSupport.makeViewModel(
+            isSignedIn: true, hasPermission: { _ in true }, noteIndicators: noteIndicators
+        )
+        let draft = BibleReaderNoteDraft(
+            references: [Self.verse], referenceTitle: "John 1:2", savedNotes: noteIndicators.notes(for: Self.verse),
+            isSavedNotesOnly: true, account: nil, currentAccount: { nil }, deleteNote: { _ in }
+        )
+        viewModel.noteDraft = draft
+        return (viewModel, draft)
+    }
+
     @Test
     func disabledSignInHidesOnlyAccountActions() {
         let custom = BibleReaderVerseAction(id: "custom", title: "Custom", image: Image(systemName: "star")) { _ in }
@@ -618,5 +978,27 @@ private final class GrantedPermissions {
 
     init(values: Set<String>) {
         self.values = values
+    }
+}
+
+@MainActor
+private final class NotesServer {
+    var page: YouVersionNoteCollection
+    var error: (any Error)?
+    var holdsRequests = false
+    private(set) var continuation: CheckedContinuation<YouVersionNoteCollection, any Error>?
+
+    init(page: YouVersionNoteCollection) {
+        self.page = page
+    }
+
+    func response() async throws -> YouVersionNoteCollection {
+        if holdsRequests {
+            return try await withCheckedThrowingContinuation { continuation = $0 }
+        }
+        if let error {
+            throw error
+        }
+        return page
     }
 }

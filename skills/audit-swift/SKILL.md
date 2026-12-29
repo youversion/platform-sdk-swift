@@ -55,7 +55,7 @@ For naming guidance (types, functions, parameters, properties, cases), load the 
 ## Comments and dead code
 
 - Don't add inline comments inside functions, but don't delete existing inline comments.
-- Do add DocC comments to new, non-private functions, but not on SwiftUI initializers and body.
+- Do add DocC comments to new, non-private functions, except on SwiftUI initializers, SwiftUI `body`, and test functions (`@Test` / test methods).
 - No author attribution comment blocks (`// Created by`).
 - Don't leave unused code.
 - Do not leave commented-out code in place.

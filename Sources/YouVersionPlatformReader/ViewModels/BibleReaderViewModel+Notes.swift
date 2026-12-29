@@ -12,6 +12,11 @@ extension BibleReaderViewModel {
         savedNotes(on: selectedVerses)
     }
 
+    /// Whether saved notes can be opened for editing and deleted: the reader can write notes, or can sign in to.
+    var hasSavedNoteActions: Bool {
+        hasNotesPermission || YouVersionPlatformConfiguration.isSignInEnabled
+    }
+
     private func savedNotes(on verses: Set<BibleReference>) -> [YouVersionNote] {
         guard hasReadNotesPermission else {
             return []
@@ -72,14 +77,39 @@ extension BibleReaderViewModel {
         }
     }
 
-    /// Opens a new composer for the tapped verse, alongside its previously saved notes.
+    /// Opens the tapped verse's saved notes, without a composer.
     func showNotes(for reference: BibleReference, notes: [YouVersionNote]) {
         guard isSignedIn && !notes.isEmpty else {
             return
         }
         let title = version?.displayTitle(for: reference, includesVersionAbbreviation: false) ?? reference.passageId
         showingVerseActionsDrawer = false
-        noteDraft = makeNoteDraft(references: [reference], referenceTitle: title, savedNotes: notes)
+        noteDraft = makeNoteDraft(references: [reference], referenceTitle: title, savedNotes: notes, isSavedNotesOnly: true)
+    }
+
+    /// Whether the open list emptied and the Reader has moved to another chapter, so its own chapter will not refresh.
+    var isNotesSheetStranded: Bool {
+        guard let noteDraft else {
+            return false
+        }
+        return noteDraft.isSavedNotesListEmpty && reference.chapterReference != noteDraft.references.first?.chapterReference
+    }
+
+    /// Lists the refreshed notes in the open draft, closing an emptied list once a refresh confirms nothing is left.
+    /// While notes load, or once another chapter's notes replace them, the draft keeps the notes it lists.
+    /// A stranded list closes without waiting for a refresh.
+    func syncNoteDraftWithIndicators() {
+        guard let noteDraft else {
+            return
+        }
+        let hasRefreshed = !noteIndicators.isLoading && noteIndicators.chapter == noteDraft.references.first?.chapterReference
+        noteDraft.syncSavedNotes(
+            with: hasRefreshed ? savedNotes(on: noteDraft.selection) : noteDraft.savedNotes,
+            hasLoadFailed: hasRefreshed && noteIndicators.hasLoadFailed
+        )
+        if isNotesSheetStranded || (hasRefreshed && noteDraft.showsSavedNotesProgress) {
+            finishNote(noteDraft)
+        }
     }
 
     /// Opens the captured draft when authentication granted the `write_notes` OAuth scope.
@@ -105,7 +135,7 @@ extension BibleReaderViewModel {
     /// Clears drafts on account replacement or loss of access to their saved notes, preserving unbound selections.
     func notesAuthenticationDidChange() {
         if let noteDraft, signedInAccount == nil || noteDraft.account != signedInAccount ||
-            (!noteDraft.savedNotes.isEmpty && !hasReadNotesPermission) {
+            ((!noteDraft.savedNotes.isEmpty || noteDraft.view != .composer) && !hasReadNotesPermission) {
             noteDraft.invalidate()
             self.noteDraft = nil
             invalidateNotesSignIn()
@@ -131,9 +161,11 @@ extension BibleReaderViewModel {
         isNoteAuthorizationPending = false
     }
 
-    private func makeNoteDraft(references: [BibleReference], referenceTitle: String, savedNotes: [YouVersionNote] = []) -> BibleReaderNoteDraft {
+    private func makeNoteDraft(
+        references: [BibleReference], referenceTitle: String, savedNotes: [YouVersionNote], isSavedNotesOnly: Bool = false
+    ) -> BibleReaderNoteDraft {
         BibleReaderNoteDraft(
-            references: references, referenceTitle: referenceTitle, savedNotes: savedNotes,
+            references: references, referenceTitle: referenceTitle, savedNotes: savedNotes, isSavedNotesOnly: isSavedNotesOnly,
             account: signedInAccount, currentAccount: { [weak self] in self?.signedInAccount }
         )
     }
@@ -148,16 +180,31 @@ extension BibleReaderViewModel {
         showingVerseActionsDrawer = !selectedVerses.isEmpty
     }
 
-    /// Requests dismissal, confirming when any composer field has changed.
+    /// Requests closing the sheet, confirming when any field has changed.
     func requestDismissNote() {
-        guard let noteDraft, !noteDraft.isBusy else {
-            return
-        }
-        if noteDraft.hasChanges {
-            noteDraft.showingDiscardConfirmation = true
-        } else {
+        if noteDraft?.requestDismissal(.close) == true {
             discardNote()
         }
+    }
+
+    /// Requests a return from the Edit view to where the note was opened, confirming when any field has changed.
+    func requestLeaveNoteEdit() {
+        if let noteDraft, noteDraft.view == .edit && noteDraft.requestDismissal(.back) {
+            leaveNoteEdit()
+        }
+    }
+
+    /// Discards unsaved changes and finishes the dismissal the reader confirmed.
+    func confirmDiscardNote(_ dismissal: NoteDismissal) {
+        switch dismissal {
+        case .back: leaveNoteEdit()
+        case .close: discardNote()
+        }
+    }
+
+    private func leaveNoteEdit() {
+        noteDraft?.leaveEdit()
+        syncNoteDraftWithIndicators()
     }
 
     /// Discards this draft and clears the verse selection.
