@@ -21,10 +21,7 @@ struct NotePassage: Codable, Sendable {
         let passageID = try container.decode(String.self, forKey: .passageID)
         let components = passageID.components(separatedBy: "+")
         let references = components.compactMap { value -> BibleReference? in
-            guard value.wholeMatch(of: /[A-Z0-9]{3}\.[1-9][0-9]*\.[1-9][0-9]*(?:-[1-9][0-9]*)?/) != nil else {
-                return nil
-            }
-            return BibleReference.unvalidatedReference(with: value, versionId: bibleID)
+            strictVerseReference(value, bibleID: bibleID)
         }
         guard references.count == components.count, let references = normalizedNoteReferences(references) else {
             throw DecodingError.dataCorruptedError(forKey: .passageID, in: container, debugDescription: "Invalid Notes passage selection")
@@ -48,13 +45,7 @@ struct NotePassage: Codable, Sendable {
     }
 
     private static func compactPassageID(for references: [BibleReference]) -> String {
-        references.map { reference in
-            guard let start = reference.verseStart, let end = reference.verseEnd else {
-                return reference.chapterPassageId
-            }
-            let verseID = "\(reference.chapterPassageId).\(start)"
-            return start == end ? verseID : "\(verseID)-\(end)"
-        }.joined(separator: "+")
+        references.map(\.compactPassageID).joined(separator: "+")
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -65,20 +56,9 @@ struct NotePassage: Codable, Sendable {
 
 /// Validates Notes selections for Core and Reader, normalizing ranges without filling gaps.
 package func normalizedNoteReferences(_ references: [BibleReference], allowsChapter: Bool = false) -> [BibleReference]? {
-    guard let first = references.first, first.chapter > 0 && first.bookId.wholeMatch(of: /[A-Z0-9]{3}/) != nil else {
-        return nil
-    }
-    guard references.allSatisfy({ reference in
-        guard reference.versionId == first.versionId && reference.bookId == first.bookId && reference.chapter == first.chapter else {
-            return false
-        }
-        if reference.verseStart == nil && reference.verseEnd == nil {
-            return allowsChapter
-        }
-        guard let start = reference.verseStart, let end = reference.verseEnd else {
-            return false
-        }
-        return start > 0 && end >= start && end < Int.max
+    guard let first = references.first, references.allSatisfy({ reference in
+        reference.versionId == first.versionId && reference.bookId == first.bookId && reference.chapter == first.chapter
+            && reference.isValidCompactPassage(allowsChapter: allowsChapter)
     }) else {
         return nil
     }
@@ -86,4 +66,12 @@ package func normalizedNoteReferences(_ references: [BibleReference], allowsChap
         return [first.chapterReference]
     }
     return BibleReference.referencesByMerging(references: references)
+}
+
+/// Parses one compact verse or verse range shared by Notes and Tags.
+func strictVerseReference(_ value: String, bibleID: Int) -> BibleReference? {
+    guard value.wholeMatch(of: /[A-Z0-9]{3}\.[1-9][0-9]*\.[1-9][0-9]*(?:-[1-9][0-9]*)?/) != nil else {
+        return nil
+    }
+    return BibleReference.unvalidatedReference(with: value, versionId: bibleID)
 }

@@ -134,6 +134,25 @@ public struct BibleReference: Comparable, Codable, Hashable, Sendable, CustomDeb
     @available(*, deprecated, renamed: "chapterPassageId")
     public var chapterUSFM: String? { chapterPassageId }
 
+    /// Formats a chapter, verse or same-chapter range such as JHN.3.16-18 for Notes and Tags.
+    var compactPassageID: String {
+        guard let verseStart, let verseEnd, verseStart != verseEnd else {
+            return passageId
+        }
+        return "\(chapterPassageId).\(verseStart)-\(verseEnd)"
+    }
+
+    /// Checks the reference bounds and book code accepted by Notes and Tags.
+    func isValidCompactPassage(allowsChapter: Bool = false) -> Bool {
+        guard chapter > 0 && bookId.wholeMatch(of: /[A-Z0-9]{3}/) != nil else {
+            return false
+        }
+        guard let verseStart, let verseEnd else {
+            return allowsChapter && self.verseStart == nil && self.verseEnd == nil
+        }
+        return verseStart > 0 && verseEnd >= verseStart && verseEnd < Int.max
+    }
+
     public var passageId: String {
         if let verseStart {
             if let verseEnd, verseStart != verseEnd {

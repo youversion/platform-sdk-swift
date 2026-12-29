@@ -25,7 +25,7 @@ struct APIRequestDiagnostics {
         components?.user = nil
         components?.password = nil
         components?.fragment = nil
-        if let path = components?.percentEncodedPath, let id = audioBibleID(in: path) {
+        if let path = components?.percentEncodedPath, let id = sensitivePathSegment(in: path) {
             components?.percentEncodedPath = path.replacingCharacters(in: id.startIndex..<id.endIndex, with: "%5Bredacted%5D")
         }
         let queryItems = components?.queryItems?.map { item in
@@ -55,20 +55,20 @@ struct APIRequestDiagnostics {
             return "Received non-HTTP response for \(summary): \(type(of: response))"
         }
         var message = "Received HTTP \(response.statusCode) for \(summary) (\(data.count) bytes)"
-        for field in ["content-type", "x-request-id", "x-correlation-id", "x-cloud-trace-context", "traceparent"] {
+        for field in ["content-type", "x-request-id", "x-correlation-id", "x-yvp-correlation-id", "x-cloud-trace-context", "traceparent"] {
             if let value = response.value(forHTTPHeaderField: field) {
                 message += " \(field)=\(value)"
             }
         }
         if !(200..<300).contains(response.statusCode) {
-            let audioBibleID = request.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }
-                .flatMap { Self.audioBibleID(in: $0.percentEncodedPath) }.map(String.init)
+            let encodedID = request.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }
+                .flatMap { Self.sensitivePathSegment(in: $0.percentEncodedPath) }.map(String.init)
             let secrets = (request.allHTTPHeaderFields ?? [:]).filter { isSensitive($0.key) }.values.flatMap { value in
                 let parts = value.split(separator: " ", maxSplits: 1)
                 return parts.count == 2 && ["bearer", "basic"].contains(parts[0].lowercased()) ? [value, String(parts[1])] : [value]
             } + (request.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }?.queryItems ?? [])
                 .filter { isSensitive($0.name) || $0.name == "code" }.compactMap(\.value) + (request.httpBody.map(bodyCredentials) ?? []) +
-                [audioBibleID, audioBibleID?.removingPercentEncoding].compactMap { $0 }
+                [encodedID, encodedID?.removingPercentEncoding].compactMap { $0 }
             let body: String
             if data.isEmpty {
                 body = "<empty>"
@@ -124,9 +124,8 @@ struct APIRequestDiagnostics {
         }
     }
 
-    private static func audioBibleID(in path: String) -> Substring? {
-        let prefix = "/v1/audio-bibles/"
-        guard path.hasPrefix(prefix) else {
+    private static func sensitivePathSegment(in path: String) -> Substring? {
+        guard let prefix = ["/v1/audio-bibles/", "/v1-beta/tags/"].first(where: { path.hasPrefix($0) }) else {
             return nil
         }
         return path.dropFirst(prefix.count).split(separator: "/", maxSplits: 1).first
@@ -140,7 +139,7 @@ struct APIRequestDiagnostics {
     private static func isSensitive(_ name: String) -> Bool {
         let name = name.lowercased().replacingOccurrences(of: "-", with: "_")
         return name.contains("token") || name.contains("key") || name.contains("authorization") || name.contains("secret") ||
-            ["password", "client_secret", "code_verifier", "content", "title", "tags", "input"].contains(name)
+            ["password", "client_secret", "code_verifier", "content", "title", "tags", "label", "input"].contains(name)
     }
 
     private static func bodyCredentials(_ data: Data) -> [String] {

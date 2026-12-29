@@ -6,6 +6,25 @@ import Testing
 @testable import YouVersionPlatformCore
 
 struct APIRequestDiagnosticsTests {
+    @Test(arguments: [true, false])
+    func tagErrorsPreserveCorrelationAndRedactEchoedLabels(isCreation: Bool) throws {
+        let url = try #require(URLBuilder.tagsURL(label: isCreation ? nil : "private label"))
+        var request = URLRequest(url: url)
+        if isCreation {
+            request.httpMethod = "POST"
+            request.httpBody = Data(#"{"label":"private label"}"#.utf8)
+        }
+        let response = try #require(HTTPURLResponse(
+            url: url, statusCode: 400, httpVersion: nil, headerFields: ["X-YVP-Correlation-Id": "trace-id"]
+        ))
+        let body = Data(#"{"message":"Invalid private label","label":"another label"}"#.utf8)
+        let summary = APIRequestDiagnostics.responseSummary(request, data: body, response: response)
+        #expect(summary.contains("x-yvp-correlation-id=trace-id"))
+        #expect(summary.contains("Invalid [redacted]"))
+        #expect(!summary.contains("private"))
+        #expect(!summary.contains("another label"))
+    }
+
     @Test
     func audioResourceIDsAreRedactedFromPathsAndErrorPayloads() throws {
         let url = try #require(URL(string: "https://api.example.test/v1/audio-bibles/opaque%2Eaudio%2Fid/books/JHN/chapters/3"))

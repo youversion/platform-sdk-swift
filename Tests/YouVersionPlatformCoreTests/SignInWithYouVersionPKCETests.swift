@@ -45,7 +45,10 @@ import Testing
 
         let request = try SignInWithYouVersionPKCEAuthorizationRequestBuilder.make(
             appKey: "test-app",
-            permissions: ["profile", "highlights", YouVersionAPI.Users.readNotesPermission, YouVersionAPI.Users.writeNotesPermission],
+            permissions: [
+                "profile", "highlights", YouVersionAPI.Users.readNotesPermission, YouVersionAPI.Users.writeNotesPermission,
+                YouVersionAPI.Users.readTagsPermission, YouVersionAPI.Users.writeTagsPermission
+            ],
             redirectURL: redirectURL
         )
 
@@ -53,7 +56,7 @@ import Testing
         let queryItemsArray = try #require(components.queryItems)
         let queryItems = Dictionary(uniqueKeysWithValues: queryItemsArray.map { ($0.name, $0.value ?? "") })
 
-        #expect(queryItems["scope"] == "openid profile read_notes write_notes")
+        #expect(queryItems["scope"] == "openid profile read_notes read_tags write_notes write_tags")
         #expect(queryItems["requested_permissions"] == "highlights")
     }
 }

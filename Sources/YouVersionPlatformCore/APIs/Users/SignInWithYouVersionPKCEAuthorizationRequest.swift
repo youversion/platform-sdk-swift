@@ -39,7 +39,9 @@ public enum SignInWithYouVersionPKCEAuthorizationRequestBuilder {
         "profile",
         "email",
         YouVersionAPI.Users.readNotesPermission,
-        YouVersionAPI.Users.writeNotesPermission
+        YouVersionAPI.Users.writeNotesPermission,
+        YouVersionAPI.Users.readTagsPermission,
+        YouVersionAPI.Users.writeTagsPermission
     ]
 
     public static func make(
